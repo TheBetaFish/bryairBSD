@@ -1,0 +1,101 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 28, 2026
+.Dt BEDIT 1
+.Os
+.Sh NAME
+.Nm bedit
+.Nd edit text, with the keys of desktop programs
+.Sh SYNOPSIS
+.Nm
+.Op Fl nr
+.Op Fl t Ar width
+.Op Cm + Ns Ar line
+.Op Ar file | Fl
+.Sh DESCRIPTION
+.Nm
+is a text editor for the terminal.
+What you type goes into the text, and commands are Ctrl with a letter.
+.Pp
+The file is a hyphen to start with what comes from the standard input.
+Text is UTF-8.
+Bytes that aren't are shown in red, and saved as they were.
+.Pp
+The options are:
+.Bl -tag -width indent
+.It Fl n
+Show line numbers.
+.It Fl r
+Only look; don't allow changes.
+.It Fl t Ar width
+Show tabs as wide as this.
+The default is 8.
+.It Cm + Ns Ar line
+Start at this line.
+.El
+.Sh KEYS
+.Bl -tag -width "Ctrl-Left, Right" -compact
+.It ^S
+Save.
+.It ^O
+Save under another name.
+.It ^Q
+Quit.
+.It ^Z, ^Y
+Undo, redo.
+There is no limit to how much.
+.It ^X, ^C, ^V
+Cut, copy, paste.
+Without a selection, cut and copy take the whole line.
+.It ^A
+Select everything.
+.It Shift with a movement
+Select.
+.It ^Space
+Start a selection that grows with every movement, for terminals that don't pass
+on Shift, such as the console.
+.It Escape
+Stop selecting.
+.It ^F
+Find.
+Capital letters are only told apart from small ones if there is one in the text to
+find.
+.It F3, ^N
+The next match.
+.It Shift-F3, ^P
+The previous match.
+.It ^R
+Find and replace.
+.It ^L, ^G
+Go to a line.
+.It Ctrl-Left, Right
+A word left, right.
+.It Ctrl-Home, End
+The start, the end of the text.
+.It Tab, Shift-Tab
+Move the selected lines in, out.
+.It ^K
+Delete the line.
+.It ^W
+Delete the word before the cursor.
+.It F2
+Show line numbers, or stop doing that.
+.It F1
+Help.
+.El
+.Sh FILES
+.Bl -tag -width indent
+.It Pa .name.bedit-copy
+A second copy of the text, while a file is being saved.
+It is still there afterwards only if that went wrong.
+.It Pa .name.bedit-rescued1
+Unsaved text from when the terminal went away or the system shut down.
+.El
+.Sh SEE ALSO
+.Xr bpager 1 ,
+.Xr ee 1 ,
+.Xr vi 1
+.Sh BUGS
+The clipboard is
+.Nm Ap s
+own.
+To paste from other programs, use the terminal's paste command.

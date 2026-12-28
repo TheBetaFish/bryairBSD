@@ -1,0 +1,71 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 28, 2026
+.Dt BRYAIR-UTILS 7
+.Os
+.Sh NAME
+.Nm bryair-utils
+.Nd utilities written for bryairBSD
+.Sh DESCRIPTION
+These are written from scratch and under the 0BSD license.
+.Pp
+Programs that
+.Fx
+doesn't have are used like any other:
+.Xr bedit 1 ,
+.Xr bpager 1
+and
+.Xr pidof 1 .
+.Pp
+Programs that
+.Fx
+does have are in
+.Pa /usr/libexec/bryair ,
+and the system's own are what you get unless you ask for these.
+To try them in a shell:
+.Pp
+.Dl env PATH=/usr/libexec/bryair:$PATH sh
+.Pp
+They follow the system's manual pages, except for this:
+.Bl -tag -width sysctl
+.It Cm killall
+A script is found by its own name.
+With
+.Fl m ,
+the name is an extended regular expression.
+Kernel processes are never chosen.
+.It Cm mount
+There is no
+.Fl -libxo .
+A device such as
+.Ql host:/path
+is of type nfs unless
+.Fl t
+says otherwise.
+Options that a file system doesn't know by name, but the kernel does, such as
+.Cm noatime
+on
+.Xr tmpfs 4 ,
+are no error.
+.It Cm ps
+There are no
+.Fl -libxo , M , N
+and
+.Fl Z ,
+and the
+.Cm label
+keyword only shows a hyphen.
+Lines are only cut off at the edge of a terminal, and not in a pipe.
+Columns are as wide as they need to be.
+.It Cm sysctl
+With
+.Fl a ,
+a few more binary values are shown.
+.El
+.Pp
+Error messages are worded differently.
+.Sh FILES
+.Bl -tag -width /usr/libexec/bryair -compact
+.It Pa /usr/libexec/bryair
+.El
+.Sh SEE ALSO
+.Xr toybox 1

@@ -1,0 +1,11 @@
+/*
+ * SPDX-License-Identifier: 0BSD
+ */
+
+comment = "Utilities written for bryairBSD"
+
+desc = <<EOD
+The bedit(1) text editor, the bpager(1) text viewer, pidof(1), and new versions of
+killall, mount, ps and sysctl, which are installed in /usr/libexec/bryair next to
+the system's own. See bryair-utils(7).
+EOD

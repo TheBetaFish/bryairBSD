@@ -1,0 +1,59 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 28, 2026
+.Dt PIDOF 1
+.Os
+.Sh NAME
+.Nm pidof
+.Nd find the process IDs of a program
+.Sh SYNOPSIS
+.Nm
+.Op Fl qsx
+.Op Fl d Ar separator
+.Op Fl j Ar jail
+.Op Fl o Ar pid Ns Op , Ns Ar pid ...
+.Ar name ...
+.Sh DESCRIPTION
+.Nm
+prints the process IDs of all running programs called
+.Ar name ,
+the newest first.
+A
+.Ar name
+with a slash in it is the full path of a program.
+Scripts are found by their own name.
+.Pp
+The options are:
+.Bl -tag -width indent
+.It Fl d Ar separator
+Print
+.Ar separator
+between process IDs, and not a space.
+.It Fl j Ar jail
+Only look in the jail with this name or ID.
+Jail 0 is the host.
+.It Fl o Ar pid
+Leave out this process ID.
+.Cm %PPID
+stands for the process that started
+.Nm ,
+such as the shell of a script.
+.It Fl q
+Print nothing; only the exit status tells whether there was one.
+.It Fl s
+Print only the newest process of each name.
+.It Fl x
+Does nothing.
+It is accepted because other systems need it to find scripts.
+.El
+.Sh EXIT STATUS
+0 if something was found, 1 if not, and 2 for a wrong option.
+.Sh EXAMPLES
+Wait until no
+.Xr make 1
+is running:
+.Pp
+.Dl while pidof -q make; do sleep 1; done
+.Sh SEE ALSO
+.Xr killall 1 ,
+.Xr pgrep 1 ,
+.Xr ps 1

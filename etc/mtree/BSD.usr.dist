@@ -179,6 +179,8 @@
                 ..
             ..
         ..
+        bryair		tags=package=bryair-utils
+        ..
         bsdinstall
         ..
         dwatch

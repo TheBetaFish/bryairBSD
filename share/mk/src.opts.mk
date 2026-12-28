@@ -71,6 +71,7 @@ __DEFAULT_YES_OPTIONS = \
     BOOT \
     BOOTPARAMD \
     BOOTPD \
+    BRYAIR_UTILS \
     BSDINSTALL \
     BSNMP \
     CALENDAR \

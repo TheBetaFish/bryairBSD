@@ -103,6 +103,7 @@ SUBDIR.${MK_AUTOFS}+=		autofs
 SUBDIR.${MK_BLOCKLIST}+=	blocklist
 SUBDIR.${MK_BLUETOOTH}+=	bluetooth
 SUBDIR.${MK_BOOT}+=		bootloader
+SUBDIR.${MK_BRYAIR_UTILS}+=	bryair-utils
 SUBDIR.${MK_BSDINSTALL}+=	bsdinstall
 SUBDIR.${MK_BSNMP}+=		bsnmp
 SUBDIR.${MK_CCD}+=		ccdconfig

@@ -1,0 +1,2 @@
+Do not build or install bryairBSD's own utilities, described in
+.Xr bryair-utils 7 .

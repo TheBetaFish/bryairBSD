@@ -31,6 +31,19 @@ the 2-clause BSD license, which asks you to keep its copyright notice. See
 [COPYRIGHT](../COPYRIGHT) and the notices in the files themselves. Changes made to one
 of those files stay under that file's license.
 
+## Our own utilities
+
+These are written from scratch, from manual pages and system headers, and are 0BSD:
+
+- `bedit`, a text editor with the keys desktop programs use (Ctrl-S saves, Ctrl-Z undoes)
+- `bpager`, for reading text a screen at a time
+- `pidof`, which FreeBSD doesn't have
+- `ps`, `killall`, `sysctl` and `mount`, in `/usr/libexec/bryair` until they have proven
+  themselves. FreeBSD's are still the ones you get by default
+
+They get everything from the kernel directly, and need no `/proc`. Building with
+`WITHOUT_BRYAIR_UTILS` leaves them out.
+
 ## toybox
 
 [toybox](https://landley.net/toybox/) has 0BSD versions of many of the small commands
