@@ -57,6 +57,21 @@ with `WITHOUT_TOYBOX` leaves it out.
 It builds the way FreeBSD does: see [FreeBSD's README](../README.md) and
 [the handbook](https://docs.freebsd.org/en/books/handbook/cutting-edge/#makeworld).
 
+## Trying it in a virtual machine
+
+On Linux, this builds everything and makes a disk image that boots with BIOS or UEFI:
+
+```sh
+tools/bryair/make-image.sh
+```
+
+It needs no root, and first checks that everything it uses is installed. When it's done,
+it prints the command that starts the image in QEMU. Everything it makes goes in
+`bryairbsd-build`, next to the source. `tools/bryair/make-image.sh -h` has the options.
+
+The image is for testing. It has no desktop, installer or compiler yet, and root has no
+password.
+
 ## Thanks
 
 To the FreeBSD Project, for more than thirty years of work that this starts from.
