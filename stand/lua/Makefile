@@ -23,6 +23,8 @@ FILES=	cli.lua \
 	loader.lua \
 	gfx-beastie.lua \
 	gfx-beastiebw.lua \
+	gfx-bryair.lua \
+	gfx-bryairbw.lua \
 	gfx-fbsdbw.lua \
 	gfx-install.lua \
 	gfx-orb.lua \

@@ -34,6 +34,7 @@ local screen = require("screen")
 
 local drawer = {}
 
+local bryair_brand
 local fbsd_brand
 local none
 
@@ -320,7 +321,7 @@ local function drawbox()
 	local y = menu_position.y - 1
 	local w = frame_size.w
 	local menu_header = loader.getenv("loader_menu_title") or
-	    "Welcome to FreeBSD"
+	    "Welcome to bryairBSD"
 	local menu_header_align = loader.getenv("loader_menu_title_align")
 	local menu_header_x
 
@@ -455,6 +456,14 @@ local function drawitem(func)
 	loader.setenv("console", console)
 end
 
+bryair_brand = {
+"  _                          _        ____   ____   ____",
+" | |__   _ __  _   _   __ _ (_) _ __ | __ ) / ___| |  _ \\",
+" | '_ \\ | '__|| | | | / _` || || '__||  _ \\ \\___ \\ | | | |",
+" | |_) || |   | |_| || (_| || || |   | |_) | ___) || |_| |",
+" |_.__/ |_|    \\__, | \\__,_||_||_|   |____/ |____/ |____/",
+"               |___/"
+}
 fbsd_brand = {
 "  ______               ____   _____ _____  ",
 " |  ____|             |  _ \\ / ____|  __ \\ ",
@@ -498,6 +507,14 @@ menu_name_handlers = {
 branddefs = {
 	-- Indexed by valid values for loader_brand in loader.conf(5). Valid
 	-- keys are: graphic (table depicting graphic)
+	["bryair"] = {
+		ascii = {
+			image = bryair_brand,
+		},
+		fb = {
+			image = "/boot/images/bryairbsd-brand.png",
+		},
+	},
 	["fbsd"] = {
 		ascii = {
 			image = fbsd_brand,
@@ -541,9 +558,9 @@ default_shift = {x = 0, y = 0}
 shift = default_shift
 
 -- Module exports
-drawer.default_brand = 'fbsd'
-drawer.default_color_logodef = 'orb'
-drawer.default_bw_logodef = 'orbbw'
+drawer.default_brand = 'bryair'
+drawer.default_color_logodef = 'bryair'
+drawer.default_bw_logodef = 'bryairbw'
 -- For when things go terribly wrong; this def should be present here in the
 -- drawer module in case it's a filesystem issue.
 drawer.default_fallback_logodef = 'none'
