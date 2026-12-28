@@ -31,6 +31,14 @@ the 2-clause BSD license, which asks you to keep its copyright notice. See
 [COPYRIGHT](../COPYRIGHT) and the notices in the files themselves. Changes made to one
 of those files stay under that file's license.
 
+## toybox
+
+[toybox](https://landley.net/toybox/) has 0BSD versions of many of the small commands
+that come from FreeBSD. It is in the system as `/usr/bin/toybox`, with a link for each of
+its commands in `/usr/libexec/toybox`. FreeBSD's commands are still the ones you get by
+default. toybox's will replace them one at a time, where they do the same job. Building
+with `WITHOUT_TOYBOX` leaves it out.
+
 ## Building
 
 It builds the way FreeBSD does: see [FreeBSD's README](../README.md) and
@@ -39,5 +47,8 @@ It builds the way FreeBSD does: see [FreeBSD's README](../README.md) and
 ## Thanks
 
 To the FreeBSD Project, for more than thirty years of work that this starts from.
+
+To Rob Landley and everyone who worked on toybox, for giving it away under 0BSD.
+
 bryairBSD is a separate project, and isn't affiliated with or endorsed by FreeBSD.
 Please don't send FreeBSD bug reports about bryairBSD.

@@ -8881,6 +8881,16 @@ OLD_DIRS+=usr/tests/usr.bin/yacc/yacc
 OLD_DIRS+=usr/tests/usr.bin/yacc
 .endif
 
+.if ${MK_TOYBOX} == no
+.include "${SRCTOP}/usr.bin/toybox/generated/toys.mk"
+OLD_FILES+=usr/bin/toybox
+.for _toy in ${TOYS}
+OLD_FILES+=usr/libexec/toybox/${_toy}
+.endfor
+OLD_FILES+=usr/share/man/man1/toybox.1.gz
+OLD_DIRS+=usr/libexec/toybox
+.endif
+
 .if ${MK_UNBOUND} == no
 OLD_FILES+=etc/rc.d/local_unbound
 OLD_FILES+=etc/unbound

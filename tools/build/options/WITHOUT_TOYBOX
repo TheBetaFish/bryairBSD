@@ -1,0 +1,4 @@
+Do not build or install
+.Xr toybox 1
+and its links in
+.Pa /usr/libexec/toybox .

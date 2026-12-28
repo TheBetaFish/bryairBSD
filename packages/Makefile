@@ -152,6 +152,7 @@ SUBDIR.${MK_TCSH}+=		csh
 SUBDIR.${MK_TELNET}+=		telnet
 SUBDIR.${MK_TESTS}+=		tests
 SUBDIR.${MK_TESTS_SUPPORT}+=	atf kyua
+SUBDIR.${MK_TOYBOX}+=		toybox
 SUBDIR.${MK_UNBOUND}+=		local-unbound
 SUBDIR.${MK_VI}+=		vi
 SUBDIR.${MK_VT}+=		vt-data

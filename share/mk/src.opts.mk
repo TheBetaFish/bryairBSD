@@ -186,6 +186,7 @@ __DEFAULT_YES_OPTIONS = \
     TELNET \
     TEXTPROC \
     TFTP \
+    TOYBOX \
     UNBOUND \
     USB \
     UTMPX \

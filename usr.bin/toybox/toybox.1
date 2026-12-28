@@ -1,0 +1,70 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 28, 2026
+.Dt TOYBOX 1
+.Os
+.Sh NAME
+.Nm toybox
+.Nd many small commands in one program
+.Sh SYNOPSIS
+.Nm
+.Nm
+.Ar command
+.Op Ar argument ...
+.Nm
+.Cm help
+.Op Ar command
+.Sh DESCRIPTION
+.Nm
+contains its own versions of many ordinary commands, such as
+.Cm ls ,
+.Cm head
+and
+.Cm wc .
+Run without arguments it lists them.
+Otherwise it runs
+.Ar command ,
+so that
+.Ql toybox wc file
+counts the words in
+.Ar file .
+.Pp
+There is also a link for each command in
+.Pa /usr/libexec/toybox .
+To prefer these commands to the system's own in a shell, put that directory first in
+.Ev PATH .
+Scripts written for
+.Fx
+may then stop working, because some commands lack options that the system's have.
+.Sh FILES
+.Bl -tag -width /usr/libexec/toybox
+.It Pa /usr/libexec/toybox
+links to
+.Nm ,
+one per command
+.El
+.Sh EXAMPLES
+Show how to use
+.Nm Ap s
+.Cm seq :
+.Pp
+.Dl toybox help seq
+.Pp
+Use only
+.Nm Ap s
+commands where there is a choice:
+.Pp
+.Dl env PATH=/usr/libexec/toybox:$PATH sh
+.Sh SEE ALSO
+.Xr crunchgen 1 ,
+.Xr intro 1
+.Pp
+.Lk https://landley.net/toybox/
+.Sh AUTHORS
+.An Rob Landley Aq Mt rob@landley.net
+and many others.
+.Sh CAVEATS
+Commands that need Linux's
+.Pa /proc
+or
+.Pa /sys
+are left out.
