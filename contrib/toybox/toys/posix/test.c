@@ -143,6 +143,7 @@ void test_main(void)
 
   toys.exitval = 2;
   if (CFG_TOYBOX && *toys.which->name=='[') {
+    s = "[";
     if (toys.optc) for (s = toys.optargs[--toys.optc]; *s==']'; s++);
     if (*s) error_exit("Missing ']'");
   }

@@ -1,7 +1,8 @@
 toybox 0.8.15 (commit a57b091d05ec366dcd4dd737784c03761cb6a4b1, 2 October 2026)
 from https://github.com/landley/toybox, 0BSD, by Rob Landley and others.
 
-Nothing in here is changed. Left out:
+One line is changed: toys/posix/test.c has 's = "[";', because [ without any
+arguments crashed. Left out:
 
   kconfig/   from the Linux kernel and GPL. toybox has its own replacement in
              scripts/kconfig.c, which is what gets used.
@@ -12,4 +13,5 @@ toys/pending holds unfinished commands. None are built, but the script that
 writes the list of commands needs to see them.
 
 The build is in usr.bin/toybox. To update: replace the files here, change the
-version above, and run usr.bin/toybox/update.sh.
+version above, make the change to test.c again unless toybox has fixed it, and
+run usr.bin/toybox/update.sh.
