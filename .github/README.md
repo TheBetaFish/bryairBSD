@@ -5,15 +5,16 @@ and support for Mac programs. Everything written for it is
 [0BSD](https://opensource.org/license/0bsd), which we think is the one truly free
 license.
 
-**It's at the very beginning.** Right now this repository is FreeBSD 16-CURRENT, and
-the parts that make it bryairBSD are still to come. There is nothing to install yet.
+**It's at the very beginning.** Right now this repository is FreeBSD 16-CURRENT with a
+few utilities of our own. A disk image with the desktop can be made for a virtual machine,
+but there is nothing to install yet.
 
 ## The plan
 
 | Part | State |
 | --- | --- |
 | Mac programs, through [PReV](https://github.com/TheBetaFish/PReV) | Runs many command-line programs on Linux. It compiles for bryairBSD, but hasn't been run there yet |
-| Desktop environment | Planned |
+| Desktop environment, [BDE](https://github.com/TheBetaFish/BDE) | Works, with a terminal, files, a text editor and other small apps. Only root can use it so far |
 | Web browser | Planned |
 | Installer that sets up a desktop, not a server | Planned |
 
@@ -69,8 +70,14 @@ It needs no root, and first checks that everything it uses is installed. When it
 it prints the command that starts the image in QEMU. Everything it makes goes in
 `bryairbsd-build`, next to the source. `tools/bryair/make-image.sh -h` has the options.
 
-The image is for testing. It has no desktop, installer or compiler yet, and root has no
-password.
+The image starts with [the desktop](https://github.com/TheBetaFish/BDE), which the script
+gets from its own repository. "Quit the Desktop" in the menu goes to a text console, and
+there `service bde start` brings it back. `-n` makes an image without it, and `-d` uses a
+copy of its source that you have.
+
+It's for testing. The desktop starts as root without asking for a password, even if you
+set one, because it has no login screen yet. `sysrc bde_enable=NO` turns that off. Root
+has no password, and there is no installer or compiler.
 
 ## Thanks
 

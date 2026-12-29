@@ -1,0 +1,38 @@
+#!/bin/sh
+# SPDX-License-Identifier: 0BSD
+#
+# Starts the desktop with the system, on a console of its own (Alt+F9).
+# Alt+F1 is a text console. make-image.sh puts this in /etc/rc.d.
+
+# PROVIDE: bde
+# REQUIRE: LOGIN
+# KEYWORD: nojail shutdown
+
+. /etc/rc.subr
+
+name="bde"
+desc="Desktop"
+rcvar="bde_enable"
+pidfile="/var/run/${name}.pid"
+procname="/usr/bin/bryair-desktop"
+command="/usr/sbin/daemon"
+start_cmd="bde_start"
+bde_svcj="NO"
+
+load_rc_config $name
+: ${bde_enable:="NO"}
+# No login prompt runs on this one.
+: ${bde_console:="/dev/ttyv8"}
+
+# The desktop needs the screen, the keyboard and the mouse, which are root's.
+bde_start()
+{
+	startmsg "Starting ${desc}."
+	env -i HOME=/root USER=root LOGNAME=root LANG=C.UTF-8 TERM=xterm \
+	    SHELL="$(pw usershow root | cut -d : -f 10)" \
+	    PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin \
+	    "$command" -c -p "$pidfile" -o "/var/log/${name}.log" \
+	    "$procname" <>"$bde_console"
+}
+
+run_rc_command "$1"

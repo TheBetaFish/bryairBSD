@@ -10,13 +10,15 @@ set -eu
 usage()
 {
 	cat <<-'X'
-	usage: make-image.sh [-h] [-b dir] [-f raw|qcow2] [-j jobs] [-k kernel]
-	                     [-s size] [-w dir] [make argument ...]
+	usage: make-image.sh [-hn] [-b dir] [-d dir] [-f raw|qcow2] [-j jobs]
+	                     [-k kernel] [-s size] [-w dir] [make argument ...]
 
 	  -b dir     where clang, ld.lld and llvm-nm are (default: looked for)
+	  -d dir     the desktop's source (default: the newest from GitHub)
 	  -f format  kind of disk image: qcow2 (default) or raw
 	  -j jobs    how much to build at the same time (default: every processor)
 	  -k kernel  kernel configuration (default: GENERIC-NODEBUG)
+	  -n         no desktop
 	  -s size    size of the main file system (default: 3g)
 	  -w dir     folder for everything it makes, about 6 GB
 	             (default: bryairbsd-build, next to the source)
@@ -33,14 +35,17 @@ die()
 }
 
 bindir= format=qcow2 jobs=$(nproc 2>/dev/null || echo 2) kernel=GENERIC-NODEBUG
-size=3g work=
-while getopts b:f:hj:k:s:w: opt; do
+size=3g work= desktop=yes desktop_src=
+desktop_url=https://github.com/TheBetaFish/BDE.git
+while getopts b:d:f:hj:k:ns:w: opt; do
 	case $opt in
 	b) bindir=$OPTARG ;;
+	d) desktop_src=$OPTARG ;;
 	f) format=$OPTARG ;;
 	h) usage; exit 0 ;;
 	j) jobs=$OPTARG ;;
 	k) kernel=$OPTARG ;;
+	n) desktop=no ;;
 	s) size=$OPTARG ;;
 	w) work=$OPTARG ;;
 	*) usage >&2; exit 2 ;;
@@ -58,6 +63,11 @@ esac
 
 src=$(cd "$(dirname "$0")/../.." && pwd -P)
 [ -f "$src/sys/amd64/conf/$kernel" ] || die "no such kernel: $kernel"
+
+if [ $desktop = yes ] && [ -n "$desktop_src" ]; then
+	[ -f "$desktop_src/src/desk.c" ] || die "the desktop's source isn't in $desktop_src"
+	desktop_src=$(cd "$desktop_src" && pwd -P)
+fi
 
 # FreeBSD's makefiles split on spaces.
 work=${work:-$(dirname "$src")/bryairbsd-build}
@@ -105,6 +115,9 @@ for tool in python3 cc c++ cpp bash bc bunzip2 bzip2 cmp comm fmt gzip hostname 
     m4 patch stat strip time unxz which xz; do
 	in_path $tool || missing="$missing $tool"
 done
+if [ $desktop = yes ] && [ -z "$desktop_src" ]; then
+	in_path git || missing="$missing git"
+fi
 for header in archive.h bzlib.h openssl/ssl.h; do
 	echo "#include <$header>" | cc -E -x c - >/dev/null 2>&1 ||
 	    missing="$missing $header"
@@ -113,9 +126,9 @@ if [ -n "$missing" ]; then
 	cat >&2 <<-X
 	make-image.sh: missing:$missing
 	On Arch Linux and CachyOS:
-	  sudo pacman -S --needed base-devel bc clang inetutils libarchive lld llvm openssl python time
+	  sudo pacman -S --needed base-devel bc clang git inetutils libarchive lld llvm openssl python time
 	On Ubuntu and Debian:
-	  sudo apt install bc bzip2 clang g++ hostname libarchive-dev libbz2-dev libssl-dev lld llvm m4 patch python3 time xz-utils
+	  sudo apt install bc bzip2 clang g++ git hostname libarchive-dev libbz2-dev libssl-dev lld llvm m4 patch python3 time xz-utils
 	X
 	exit 1
 fi
@@ -149,7 +162,10 @@ step()
 }
 
 # The compiler, the debugger, 32-bit programs and the test suite are left out
-# to save time.
+# to save time. FreeBSD's loader for BIOS has only text unless it's told to have
+# pictures, and without them the kernel's screen can't show a desktop either. It
+# has to stay under 505,000 bytes, so starting from ZFS is left out to make room:
+# the image's disk is UFS. ZFS itself is still there for other disks.
 build()
 {
 	target=$1
@@ -162,6 +178,7 @@ build()
 	    WITHOUT_CLANG=yes WITHOUT_LLD=yes WITHOUT_LLDB=yes \
 	    WITHOUT_LLVM_BINUTILS=yes WITHOUT_LIB32=yes WITHOUT_TESTS=yes \
 	    WITHOUT_DEBUG_FILES=yes WITHOUT_KERNEL_SYMBOLS=yes WITHOUT_CTF=yes \
+	    WITHOUT_LOADER_BIOS_TEXTONLY=yes WITHOUT_LOADER_ZFS=yes \
 	    "$target" "$@"
 }
 
@@ -182,9 +199,12 @@ configure()
 	cat >"$root/etc/fstab" <<-'X'
 	/dev/gpt/rootfs	/	ufs	rw,noatime	1	1
 	X
+	# With BIOS the screen is for text unless this asks for something else.
+	# With UEFI it stays as it is.
 	cat >"$root/boot/loader.conf" <<-'X'
 	boot_multicons="YES"
 	autoboot_delay="3"
+	vbe_max_resolution="1280x800"
 	X
 	# With this file there, the first start grows the file system to
 	# fill the disk.
@@ -192,6 +212,56 @@ configure()
 	for file in etc/rc.conf etc/fstab boot/loader.conf firstboot; do
 		echo "./$file type=file uname=root gname=wheel mode=0644"
 	done >>"$root/METALOG"
+}
+
+# The desktop has a repository of its own. This gets a copy to build in.
+desktop_get()
+{
+	copy=$work/desktop
+	if [ -n "$desktop_src" ]; then
+		rm -rf "${copy:?}"
+		mkdir "$copy"
+		(cd "$desktop_src" && tar cf - --exclude=.git .) | tar xf - -C "$copy"
+	elif [ -d "$copy/.git" ]; then
+		git -C "$copy" fetch --depth 1 origin HEAD
+		git -C "$copy" reset --hard FETCH_HEAD
+		git -C "$copy" clean -fdx
+	else
+		rm -rf "${copy:?}"
+		git clone --depth 1 "$desktop_url" "$copy"
+	fi
+}
+
+# It goes in /usr, as it's a part of the system.
+desktop_install()
+{
+	new=$work/desktop-root
+	rm -rf "${new:?}"
+	mkdir "$new"
+	release=$(sed -n 's/^REVISION="\(.*\)"/\1/p' "$src/sys/conf/newvers.sh")
+	set -- "$MAKEOBJDIRPREFIX/bmake-install/bin/bmake" -C "$work/desktop" \
+	    CC="$bindir/clang --target=x86_64-unknown-freebsd$release --sysroot=$obj/tmp -B$bindir -fuse-ld=lld" \
+	    AR="$bindir/llvm-ar" CFLAGS=-O2 PREFIX=/usr DESTDIR="$new"
+	env -u MAKEOBJDIRPREFIX "$@" clean
+	env -u MAKEOBJDIRPREFIX "$@" -j "$jobs" all
+	env -u MAKEOBJDIRPREFIX "$@" install
+	"$bindir/llvm-strip" "$new"/usr/bin/*
+	install -d "$new/etc/rc.d"
+	install -m 755 "$src/tools/bryair/bde.rc" "$new/etc/rc.d/bde"
+
+	(cd "$new" && find . -type d) | while read -r dir; do
+		[ -d "$root/$dir" ] && continue
+		mkdir "$root/$dir"
+		echo "$dir type=dir uname=root gname=wheel mode=0755"
+	done >>"$root/METALOG"
+	(cd "$new" && find . -type f) | while read -r file; do
+		[ ! -e "$root/$file" ] || die "$file is already in the system"
+		mode=0644
+		[ ! -x "$new/$file" ] || mode=0755
+		cp "$new/$file" "$root/$file"
+		echo "$file type=file uname=root gname=wheel mode=$mode"
+	done >>"$root/METALOG"
+	echo 'bde_enable="YES"' >>"$root/etc/rc.conf"
 }
 
 make_image()
@@ -218,6 +288,10 @@ make_image()
 }
 
 echo "Building with clang $version from $bindir, in $work"
+# This is first, so that it doesn't fail after an hour.
+if [ $desktop = yes ]; then
+	step desktop-get "Getting the desktop" desktop_get
+fi
 step world "Building the system" build buildworld "$@"
 step kernel "Building the kernel" build buildkernel "$@"
 
@@ -228,13 +302,25 @@ step installworld "Installing the system" install_target installworld "$@"
 step installkernel "Installing the kernel" install_target installkernel "$@"
 step distribution "Installing the settings" install_target distribution "$@"
 step configure "Adding the image's own settings" configure
+if [ $desktop = yes ]; then
+	step desktop "Adding the desktop" desktop_install
+fi
 step image "Making the disk image" make_image
 
 cat <<X
 $(date +%H:%M:%S)  Done: $image
 
 To start it:
-  qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2G -drive file=$image,format=$format,if=virtio -nic user,model=virtio-net-pci
+  qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2G -drive file=$image,format=$format,if=virtio -nic user,model=virtio-net-pci -device qemu-xhci -device usb-tablet
 
-Log in as root. There is no password until you set one with passwd.
 X
+if [ $desktop = yes ]; then
+	cat <<-'X'
+	It starts with the desktop, without asking who you are. "Quit the Desktop" in the
+	menu goes to a text console, where "service bde start" brings it back. To always
+	start with the text console:
+	  sysrc bde_enable=NO
+
+	X
+fi
+echo "On the text console, log in as root. There is no password until you set one with passwd."
