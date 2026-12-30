@@ -249,10 +249,11 @@ desktop_install()
 	"$bindir/llvm-strip" "$new"/usr/bin/*
 	install -d "$new/etc/rc.d"
 	install -m 755 "$src/tools/bryair/bde.rc" "$new/etc/rc.d/bde"
-	# Programs from packages look for this one.
+	# Programs from packages look for this one. 49 is where unknown fonts
+	# become sans-serif, and 60 is where the packages' own choices start.
 	install -d "$new/usr/local/etc/fonts/conf.d"
 	install -m 644 "$src/tools/bryair/fonts.conf" \
-	    "$new/usr/local/etc/fonts/conf.d/10-bryair.conf"
+	    "$new/usr/local/etc/fonts/conf.d/59-bryair.conf"
 
 	(cd "$new" && find . -type d) | while read -r dir; do
 		[ -d "$root/$dir" ] && continue
