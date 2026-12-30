@@ -17,7 +17,7 @@ usage()
 	  -d dir     the desktop's source (default: the newest from GitHub)
 	  -f format  kind of disk image: qcow2 (default) or raw
 	  -j jobs    how much to build at the same time (default: every processor)
-	  -k kernel  kernel configuration (default: GENERIC-NODEBUG)
+	  -k kernel  kernel configuration (default: BRYAIR)
 	  -n         no desktop
 	  -s size    size of the disk, 4g or more (default: 16g). The image
 	             is much smaller, as empty space takes none
@@ -35,7 +35,7 @@ die()
 	exit 1
 }
 
-bindir= format=qcow2 jobs=$(nproc 2>/dev/null || echo 2) kernel=GENERIC-NODEBUG
+bindir= format=qcow2 jobs=$(nproc 2>/dev/null || echo 2) kernel=BRYAIR
 size=16g work= desktop=yes desktop_src=
 desktop_url=https://github.com/TheBetaFish/BDE.git
 while getopts b:d:f:hj:k:ns:w: opt; do
@@ -98,8 +98,11 @@ if [ -z "$bindir" ]; then
 	done
 fi
 missing=
+version=
 if [ -z "$bindir" ]; then
 	missing=" clang ld.lld llvm-nm"
+elif [ ! -x "$bindir/lld-link" ]; then
+	missing=" lld-link"
 else
 	version=$(clang_version "$bindir") || die "no clang, ld.lld and llvm-nm in $bindir"
 	[ "$version" -ge 19 ] || die "clang 19 or newer is needed, and $bindir has $version"
@@ -163,10 +166,7 @@ step()
 }
 
 # The compiler, the debugger, 32-bit programs and the test suite are left out
-# to save time. FreeBSD's loader for BIOS has only text unless it's told to have
-# pictures, and without them the kernel's screen can't show a desktop either. It
-# has to stay under 505,000 bytes, so starting from ZFS is left out to make room:
-# the image's disk is UFS. ZFS itself is still there for other disks.
+# to save time, and FreeBSD's loader is because we have our own.
 build()
 {
 	target=$1
@@ -179,7 +179,7 @@ build()
 	    WITHOUT_CLANG=yes WITHOUT_LLD=yes WITHOUT_LLDB=yes \
 	    WITHOUT_LLVM_BINUTILS=yes WITHOUT_LIB32=yes WITHOUT_TESTS=yes \
 	    WITHOUT_DEBUG_FILES=yes WITHOUT_KERNEL_SYMBOLS=yes WITHOUT_CTF=yes \
-	    WITHOUT_LOADER_BIOS_TEXTONLY=yes WITHOUT_LOADER_ZFS=yes \
+	    WITHOUT_BOOT=yes \
 	    "$target" "$@"
 }
 
@@ -200,18 +200,30 @@ configure()
 	cat >"$root/etc/fstab" <<-'X'
 	/dev/gpt/rootfs	/	ufs	rw,noatime	1	1
 	X
-	# With BIOS the screen is for text unless this asks for something else.
-	# With UEFI it stays as it is.
-	cat >"$root/boot/loader.conf" <<-'X'
-	boot_multicons="YES"
-	autoboot_delay="3"
-	vbe_max_resolution="1280x800"
-	X
+	echo 'boot_multicons="YES"' >"$root/boot/loader.conf"
+	# Messages would only be in the way of the desktop. The loader's menu
+	# can show them, and so does any key.
+	if [ $desktop = yes ]; then
+		echo 'boot_mute="YES"' >>"$root/boot/loader.conf"
+	fi
+	cp "$src/sys/amd64/conf/GENERIC.hints" "$root/boot/device.hints"
 	# With this file there, the first start grows the file system to
 	# fill the disk.
 	: >"$root/firstboot"
-	for file in etc/rc.conf etc/fstab boot/loader.conf firstboot; do
+	for file in etc/rc.conf etc/fstab boot/loader.conf boot/device.hints \
+	    firstboot; do
 		echo "./$file type=file uname=root gname=wheel mode=0644"
+	done >>"$root/METALOG"
+}
+
+# Our own loader, in stand/bryair. The system has a copy, to put on other disks.
+loader()
+{
+	env -u MAKEOBJDIRPREFIX "$MAKEOBJDIRPREFIX/bmake-install/bin/bmake" \
+	    -C "$src/stand/bryair" BIN="$bindir/" O="$work/loader" all
+	for file in boot.efi boot.mbr boot.bin; do
+		cp "$work/loader/$file" "$root/boot/$file"
+		echo "./boot/$file type=file uname=root gname=wheel mode=0444"
 	done >>"$root/METALOG"
 }
 
@@ -249,6 +261,7 @@ desktop_install()
 	"$bindir/llvm-strip" "$new"/usr/bin/*
 	install -d "$new/etc/rc.d"
 	install -m 755 "$src/tools/bryair/bde.rc" "$new/etc/rc.d/bde"
+	install -m 755 "$src/tools/bryair/bootlogo.rc" "$new/etc/rc.d/bootlogo"
 	# Programs from packages look for this one. 49 is where unknown fonts
 	# become sans-serif, and 60 is where the packages' own choices start.
 	install -d "$new/usr/local/etc/fonts/conf.d"
@@ -280,14 +293,14 @@ make_image()
 	    "$work/root.ufs" METALOG)
 
 	mkdir -p "$work/esp/EFI/BOOT"
-	cp "$obj/stand/efi/loader_lua/loader_lua.efi" "$work/esp/EFI/BOOT/BOOTX64.EFI"
+	cp "$work/loader/boot.efi" "$work/esp/EFI/BOOT/BOOTX64.EFI"
 	# 33292k is the smallest FAT32, which is what UEFI asks for.
 	makefs -t msdos -o fat_type=32,sectors_per_cluster=1,volume_label=EFISYS \
 	    -s 33292k "$work/esp.fat" "$work/esp"
 
 	# The first start grows the file system to the size of the disk.
-	mkimg -s gpt -f "$format" --capacity "$size" -b "$obj/stand/i386/pmbr/pmbr" \
-	    -p freebsd-boot/bootfs:="$obj/stand/i386/gptboot/gptboot" \
+	mkimg -s gpt -f "$format" --capacity "$size" -b "$work/loader/boot.mbr" \
+	    -p freebsd-boot/bootfs:="$work/loader/boot.bin" \
 	    -p efi/efiboot0:="$work/esp.fat" \
 	    -p freebsd-ufs/rootfs:="$work/root.ufs" -o "$image.new"
 	mv "$image.new" "$image"
@@ -308,6 +321,7 @@ mkdir "$root"
 step installworld "Installing the system" install_target installworld "$@"
 step installkernel "Installing the kernel" install_target installkernel "$@"
 step distribution "Installing the settings" install_target distribution "$@"
+step loader "Adding the loader" loader
 step configure "Adding the image's own settings" configure
 if [ $desktop = yes ]; then
 	step desktop "Adding the desktop" desktop_install
@@ -323,11 +337,12 @@ To start it:
 X
 if [ $desktop = yes ]; then
 	cat <<-'X'
-	It starts with the desktop, without asking who you are. "Quit the Desktop" in the
-	menu goes to a text console, where "service bde start" brings it back. To always
-	start with the text console:
+	The first time, it asks for your name and a password, for you and for root.
+	Ctrl+Alt+F1 goes to a text console, and Alt+F9 back. To always start with the
+	text console, as root:
 	  sysrc bde_enable=NO
 
 	X
+else
+	echo "Log in as root. There is no password until you set one with passwd."
 fi
-echo "On the text console, log in as root. There is no password until you set one with passwd."

@@ -21,6 +21,8 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | --- | --- |
 | Desktop ([BDE](https://github.com/TheBetaFish/BDE)) | Our own, 0BSD |
 | Vulkan headers and loader | Our own, 0BSD |
+| Boot loader | Our own, 0BSD, for UEFI and BIOS. It's in `stand/bryair` |
+| Login screen and making accounts | Our own, 0BSD, part of the desktop. FreeBSD's `pw` writes the list of accounts |
 | Small commands | 37 replaced by toybox's, see below |
 | `ps`, `killall`, `sysctl`, `mount` | Ours are ready to be compared. FreeBSD's are still the default |
 | Compression with xz | FreeBSD already uses XZ Utils, whose library and main commands are 0BSD |

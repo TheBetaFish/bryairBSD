@@ -24,15 +24,15 @@ load_rc_config $name
 # No login prompt runs on this one.
 : ${bde_console:="/dev/ttyv8"}
 
-# The desktop needs the screen, the keyboard and the mouse, which are root's.
+# This part is root: it shows the login screen, and starts the desktop as the user
+# who logged in.
 bde_start()
 {
 	startmsg "Starting ${desc}."
 	env -i HOME=/root USER=root LOGNAME=root LANG=C.UTF-8 TERM=xterm \
-	    SHELL="$(pw usershow root | cut -d : -f 10)" \
 	    PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin \
 	    "$command" -c -p "$pidfile" -o "/var/log/${name}.log" \
-	    "$procname" <>"$bde_console"
+	    "$procname" -l <>"$bde_console"
 }
 
 run_rc_command "$1"

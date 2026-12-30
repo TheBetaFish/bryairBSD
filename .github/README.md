@@ -59,6 +59,18 @@ It has no layers yet, which developers use to check their programs, and the head
 have the extensions for coding video. `man libvulkan` has the details. Building with
 `WITHOUT_VULKAN` leaves it out.
 
+## The boot loader
+
+`stand/bryair` has our own boot loader, written for bryairBSD and 0BSD. It starts with UEFI
+and with older firmware (BIOS), reads the disk, and starts the kernel. Press a key while
+the logo is there for a menu: it can show the kernel's messages, start for repairs, or
+start the system from before an update. "Start for repairs" gives whoever sits at the
+computer full access without a password, as in FreeBSD.
+
+It reads `/boot/loader.conf` like FreeBSD's does. `autoboot_delay` is how many seconds it
+waits for a key. It only knows UFS so far, not ZFS or encrypted disks, and FreeBSD's loader
+is still in the source for those.
+
 ## toybox
 
 [toybox](https://landley.net/toybox/) has 0BSD versions of many of the small commands
@@ -87,13 +99,13 @@ it prints the command that starts the image in QEMU. Everything it makes goes in
 `bryairbsd-build`, next to the source. `tools/bryair/make-image.sh -h` has the options.
 
 The image starts with [the desktop](https://github.com/TheBetaFish/BDE), which the script
-gets from its own repository. "Quit the Desktop" in the menu goes to a text console, and
-there `service bde start` brings it back. `-n` makes an image without it, and `-d` uses a
-copy of its source that you have.
+gets from its own repository. The first time, it asks for your name and a password, and
+makes your account. root gets the same password. After that there's a login screen, and
+Settings, Accounts adds more people. Ctrl+Alt+F1 goes to a text console, and Alt+F9 back.
+`-n` makes an image without the desktop, and `-d` uses a copy of its source that you have.
 
-It's for testing. The desktop starts as root without asking for a password, even if you
-set one, because it has no login screen yet. `sysrc bde_enable=NO` turns that off. Root
-has no password, and there is no installer or compiler.
+It's for testing. There is no installer or compiler. Until there's an account, root has no
+password, and an image without the desktop leaves it to you to set one.
 
 ## Thanks
 
