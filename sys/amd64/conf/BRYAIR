@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: 0BSD
+#
+# bryairBSD's kernel: FreeBSD's usual one, without its slow checks, and with our
+# logo on the screen while it starts and stops.
+
+include		GENERIC-NODEBUG
+
+ident		BRYAIR
+
+options 	DEV_SPLASH

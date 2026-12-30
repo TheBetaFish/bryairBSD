@@ -181,6 +181,23 @@ extern struct vt_font vt_font_default;
 static struct vt_font vt_font_loader;
 static struct vt_font *vt_font_assigned = &vt_font_default;
 
+static void vt_hide_splash(struct vt_device *vd);
+
+static int
+sysctl_vt_splash(SYSCTL_HANDLER_ARGS)
+{
+	int error, on;
+
+	on = (main_vd->vd_flags & VDF_SPLASH) != 0;
+	error = sysctl_handle_int(oidp, &on, 0, req);
+	if (error == 0 && req->newptr != NULL && on == 0)
+		vt_hide_splash(main_vd);
+	return (error);
+}
+SYSCTL_PROC(_kern_vt, OID_AUTO, splash, CTLTYPE_INT | CTLFLAG_RW |
+    CTLFLAG_MPSAFE, NULL, 0, sysctl_vt_splash, "I",
+    "Is the boot logo on the screen? 0 takes it away");
+
 #ifndef SC_NO_CUTPASTE
 extern struct vt_mouse_cursor vt_default_mouse_pointer;
 #endif
@@ -620,6 +637,7 @@ vt_window_switch(struct vt_window *vw)
 	vt_suspend_flush_timer(vd);
 
 	vd->vd_curwindow = vw;
+	vd->vd_flags &= ~VDF_SPLASH;
 	vd->vd_flags |= VDF_INVALID;
 	cv_broadcast(&vd->vd_winswitch);
 	VT_UNLOCK(vd);
@@ -906,6 +924,9 @@ vt_processkey(keyboard_t *kbd, struct vt_device *vd, int c)
 		/* Other keys ignored for RELKEY event. */
 		return (0);
 #endif
+
+	/* Any key shows what is behind the boot logo. */
+	vt_hide_splash(vd);
 
 	if (vt_machine_kbdevent(vd, c))
 		return (0);
@@ -2143,8 +2164,14 @@ vtterm_opened(struct terminal *tm, int opened)
 	struct vt_window *vw = tm->tm_softc;
 	struct vt_device *vd = vw->vw_device;
 
+	/*
+	 * A quiet start keeps the boot logo while the system's scripts run. It
+	 * goes away with a key, another window, or kern.vt.splash=0.
+	 */
+	if ((boothowto & RB_MUTE) == 0)
+		vt_hide_splash(vd);
+
 	VT_LOCK(vd);
-	vd->vd_flags &= ~VDF_SPLASH;
 	if (opened)
 		vw->vw_flags |= VWF_OPENED;
 	else {
@@ -2152,6 +2179,23 @@ vtterm_opened(struct terminal *tm, int opened)
 		/* TODO: finish ACQ/REL */
 	}
 	VT_UNLOCK(vd);
+}
+
+/* Show the current window's text in place of the boot logo. */
+static void
+vt_hide_splash(struct vt_device *vd)
+{
+	bool hidden;
+
+	VT_LOCK(vd);
+	hidden = (vd->vd_flags & VDF_SPLASH) != 0;
+	if (hidden) {
+		vd->vd_flags &= ~VDF_SPLASH;
+		vd->vd_flags |= VDF_INVALID;
+	}
+	VT_UNLOCK(vd);
+	if (hidden && vd->vd_curwindow != NULL)
+		vt_resume_flush_timer(vd->vd_curwindow, 0);
 }
 
 static int
