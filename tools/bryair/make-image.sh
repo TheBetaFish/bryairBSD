@@ -19,7 +19,8 @@ usage()
 	  -j jobs    how much to build at the same time (default: every processor)
 	  -k kernel  kernel configuration (default: GENERIC-NODEBUG)
 	  -n         no desktop
-	  -s size    size of the main file system (default: 3g)
+	  -s size    size of the disk, 4g or more (default: 16g). The image
+	             is much smaller, as empty space takes none
 	  -w dir     folder for everything it makes, about 6 GB
 	             (default: bryairbsd-build, next to the source)
 
@@ -35,7 +36,7 @@ die()
 }
 
 bindir= format=qcow2 jobs=$(nproc 2>/dev/null || echo 2) kernel=GENERIC-NODEBUG
-size=3g work= desktop=yes desktop_src=
+size=16g work= desktop=yes desktop_src=
 desktop_url=https://github.com/TheBetaFish/BDE.git
 while getopts b:d:f:hj:k:ns:w: opt; do
 	case $opt in
@@ -241,13 +242,17 @@ desktop_install()
 	release=$(sed -n 's/^REVISION="\(.*\)"/\1/p' "$src/sys/conf/newvers.sh")
 	set -- "$MAKEOBJDIRPREFIX/bmake-install/bin/bmake" -C "$work/desktop" \
 	    CC="$bindir/clang --target=x86_64-unknown-freebsd$release --sysroot=$obj/tmp -B$bindir -fuse-ld=lld" \
-	    AR="$bindir/llvm-ar" CFLAGS=-O2 PREFIX=/usr DESTDIR="$new"
+	    HOSTCC="$bindir/clang" AR="$bindir/llvm-ar" CFLAGS=-O2 PREFIX=/usr DESTDIR="$new"
 	env -u MAKEOBJDIRPREFIX "$@" clean
 	env -u MAKEOBJDIRPREFIX "$@" -j "$jobs" all
 	env -u MAKEOBJDIRPREFIX "$@" install
 	"$bindir/llvm-strip" "$new"/usr/bin/*
 	install -d "$new/etc/rc.d"
 	install -m 755 "$src/tools/bryair/bde.rc" "$new/etc/rc.d/bde"
+	# Programs from packages look for this one.
+	install -d "$new/usr/local/etc/fonts/conf.d"
+	install -m 644 "$src/tools/bryair/fonts.conf" \
+	    "$new/usr/local/etc/fonts/conf.d/10-bryair.conf"
 
 	(cd "$new" && find . -type d) | while read -r dir; do
 		[ -d "$root/$dir" ] && continue
@@ -270,7 +275,7 @@ make_image()
 	PATH=$tools/usr/sbin:$tools/usr/bin:$tools/bin:$PATH
 
 	(cd "$root" && makefs -B little -D -N "$root/etc" -t ffs \
-	    -o version=2,label=bryair,softupdates=1 -s "$size" \
+	    -o version=2,label=bryair,softupdates=1 -s 3g \
 	    "$work/root.ufs" METALOG)
 
 	mkdir -p "$work/esp/EFI/BOOT"
@@ -279,7 +284,8 @@ make_image()
 	makefs -t msdos -o fat_type=32,sectors_per_cluster=1,volume_label=EFISYS \
 	    -s 33292k "$work/esp.fat" "$work/esp"
 
-	mkimg -s gpt -f "$format" -b "$obj/stand/i386/pmbr/pmbr" \
+	# The first start grows the file system to the size of the disk.
+	mkimg -s gpt -f "$format" --capacity "$size" -b "$obj/stand/i386/pmbr/pmbr" \
 	    -p freebsd-boot/bootfs:="$obj/stand/i386/gptboot/gptboot" \
 	    -p efi/efiboot0:="$work/esp.fat" \
 	    -p freebsd-ufs/rootfs:="$work/root.ufs" -o "$image.new"
