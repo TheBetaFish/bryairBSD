@@ -3,8 +3,8 @@
 # toybox: many small commands in one 0BSD program.
 #
 # It is installed as /usr/bin/toybox, with one link per command in
-# /usr/libexec/toybox. That isn't in anybody's PATH, so FreeBSD's own commands
-# stay in charge until they are replaced one by one.
+# /usr/libexec/toybox, which isn't in anybody's PATH. The commands in replaced.mk
+# take the place of FreeBSD's.
 #
 # generated/ comes from update.sh. The list of commands is in toybox.config.
 
@@ -14,6 +14,8 @@ TOYBOXDIR=	${SRCTOP}/contrib/toybox
 LINKDIR=	/usr/libexec/toybox
 
 PROG=	toybox
+
+.include "replaced.mk"
 
 .include "generated/toys.mk"
 
@@ -35,6 +37,20 @@ toy_${_src:T:R}.o: ${TOYBOXDIR}/${_src}
 .for _toy in ${TOYS}
 SYMLINKS+=	../../bin/toybox ${LINKDIR}/${_toy}
 .endfor
+
+# Those that replace FreeBSD's are hard links: with a symbolic link, ps(1) and
+# others would call all of them toybox. /bin has a copy of its own, as /usr can be
+# on another disk, which may not be there yet when these are needed.
+SCRIPTS=	toybox
+SCRIPTSDIR=	/bin
+.for _cmd in ${REPLACED_BIN}
+LINKS+=	/bin/toybox /bin/${_cmd}
+.endfor
+.for _cmd in ${REPLACED_USRBIN}
+LINKS+=	${BINDIR}/toybox ${BINDIR}/${_cmd}
+.endfor
+.PATH:	${.CURDIR}/man
+MAN=	toybox.1 ${REPLACED_BIN:=.1} ${REPLACED_USRBIN:=.1}
 
 # "generated/..." is looked up here, everything else in contrib. toybox relies on
 # char being unsigned and on type punning.

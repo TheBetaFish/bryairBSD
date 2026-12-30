@@ -2,3 +2,8 @@ Do not build or install
 .Xr toybox 1
 and its links in
 .Pa /usr/libexec/toybox .
+The commands that it has instead of
+.Fx Ap s
+are then
+.Fx Ap s
+again.

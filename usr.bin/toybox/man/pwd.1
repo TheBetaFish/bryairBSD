@@ -1,0 +1,20 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt PWD 1
+.Os
+.Sh NAME
+.Nm pwd
+.Nd show the current directory
+.Sh SYNOPSIS
+.Nm
+[\-L|\-P]
+.Sh DESCRIPTION
+.Bd -literal
+Print working (current) directory.
+
+\-L	Use shell's path from $PWD (when applicable)
+\-P	Print canonical absolute path
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

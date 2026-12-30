@@ -1,0 +1,27 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt WC 1
+.Os
+.Sh NAME
+.Nm wc
+.Nd count lines, words and characters
+.Sh SYNOPSIS
+.Nm
+[\-Llwcm] [FILE...]
+.Sh DESCRIPTION
+.Bd -literal
+Count lines, words, and characters in input.
+
+\-L	Show max line length
+\-l	Show lines
+\-w	Show words
+\-c	Show bytes
+\-m	Show characters
+
+By default outputs lines, words, bytes, and filename for each
+argument (or from stdin if none). Displays only either bytes
+or characters.
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

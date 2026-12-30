@@ -1,0 +1,20 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt SLEEP 1
+.Os
+.Sh NAME
+.Nm sleep
+.Nd wait for some time
+.Sh SYNOPSIS
+.Nm
+DURATION...
+.Sh DESCRIPTION
+.Bd -literal
+Wait before exiting.
+
+DURATION can be a decimal fraction. An optional suffix can be "m"
+(minutes), "h" (hours), "d" (days), or "s" (seconds, the default).
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

@@ -1,0 +1,20 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt TEE 1
+.Os
+.Sh NAME
+.Nm tee
+.Nd copy the input to files and to the output
+.Sh SYNOPSIS
+.Nm
+[\-ai] [FILE...]
+.Sh DESCRIPTION
+.Bd -literal
+Copy stdin to each listed file, and also to stdout.
+
+\-a	Append to files
+\-i	Ignore SIGINT
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

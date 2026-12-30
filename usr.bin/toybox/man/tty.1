@@ -1,0 +1,20 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt TTY 1
+.Os
+.Sh NAME
+.Nm tty
+.Nd show the terminal's name
+.Sh SYNOPSIS
+.Nm
+[\-s]
+.Sh DESCRIPTION
+.Bd -literal
+Show filename of terminal connected to stdin. If none print "not a tty"
+and exit with nonzero status.
+
+\-s	Silent, exit code only
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

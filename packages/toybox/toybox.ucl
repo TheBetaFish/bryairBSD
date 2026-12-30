@@ -6,6 +6,6 @@ comment = "Many small commands in one program"
 
 desc = <<EOD
 toybox(1) is a single program with its own versions of many ordinary commands.
-They are installed in /usr/libexec/toybox, next to the system's commands and not
-in place of them.
+Some of them, such as mkdir and wc, are the system's. The others are installed in
+/usr/libexec/toybox, next to the system's commands.
 EOD

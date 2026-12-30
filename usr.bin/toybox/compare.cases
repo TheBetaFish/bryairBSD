@@ -1,0 +1,389 @@
+basename /usr/lib/x.c
+basename /usr/lib/x.c .c
+basename /
+basename //
+basename ""
+basename a/b/
+basename -s .c a.c b/c.c c.h
+basename -a a/b c/d
+basename .c .c
+basename a.c c a
+basename
+basename -x
+basename -- -a
+dirname /usr/lib/x.c
+dirname /
+dirname //
+dirname ""
+dirname a
+dirname a/b/
+dirname a//b
+dirname a/b c/d /e
+dirname
+dirname -x a
+dirname -- -a/b
+factor 1 2 12 97 1000000007
+factor 0
+factor 18446744073709551557
+factor 18446744073709551616
+factor -h 64 72
+factor abc
+factor -5
+echo "12 15" | $D/factor
+factor 340282366920938463463374607431768211456
+false
+false --help
+false x
+true
+true --help
+true x
+fsync f1
+fsync nofile
+fsync f1 f2
+fsync d
+fsync
+logname
+logname x
+mkfifo p1; ls -l p1 | cut -c1-10; rm -f p1
+mkfifo -m 600 p1; ls -l p1 | cut -c1-10; rm -f p1
+mkfifo -m u=rw,g=r p1; ls -l p1 | cut -c1-10; rm -f p1
+umask 077; $D/mkfifo p1 p2; ls -l p1 p2 | cut -c1-10; rm -f p1 p2
+umask 077; $D/mkfifo -m 666 p1; ls -l p1 | cut -c1-10; rm -f p1
+mkfifo f1
+mkfifo f1 p9; ls p9; rm -f p9
+mkfifo
+mkfifo nodir/x
+mkfifo -m zz p1; ls p1
+nice $D/nice
+nice
+nice -n 5 $D/nice
+nice -n 5 $D/nice -n 3 $D/nice
+nice -5 $D/nice
+nice -n -5 $D/nice
+nice -n 5
+nice -n x true
+nice nothere
+nice ./f1
+nice -n 40 $D/nice
+nice sh -c "exit 7"
+nohup echo hi
+nohup sh -c "echo err >&2"
+nohup nothere
+nohup ./f1
+nohup sh -c "exit 7"
+nohup
+nohup sh -c "kill -HUP \$\$; echo alive"
+paste f1 f2
+paste -d , f1 f2
+paste -d ,: f1 f2 f1
+paste -s f1 f2
+paste -s -d ,: f1 f2
+paste -d '\n' f1 f2
+paste -d '\0' f1 f2
+paste -d '\t\\' f1 f2 f1
+paste - - < f1
+paste - f2 < f1
+paste f1 empty
+paste empty empty
+paste nofile f1
+paste f1 nofile
+paste nonl nonl
+paste -s nonl f1
+paste -s empty f1
+paste -d , -- f1 f2
+paste
+printf 'a\nb' | $D/paste -s -d + -
+printenv HOME
+printenv NOTHERE
+FOO=bar $D/printenv FOO
+env -i A=1 B=2 $D/printenv
+env -i A=1 B=2 $D/printenv B
+env -i A=1 B=2 $D/printenv A B
+env -i "A=x
+y" $D/printenv
+pwd
+pwd -P
+pwd -L
+cd link && $D/pwd
+cd link && $D/pwd -P
+cd link && $D/pwd -L
+cd link && PWD=/tmp $D/pwd -L
+cd link && PWD=/nonsense $D/pwd -L
+cd link && unset PWD; $D/pwd -L
+pwd -x
+pwd a
+rev f1
+rev f1 f2
+rev < f1
+rev nofile
+rev nonl
+rev empty
+printf 'h\303\244llo\n' | $D/rev
+printf 'h\303\244llo\n' | LC_ALL=C.UTF-8 $D/rev
+rev f1 nofile f2
+rmdir e1; ls -d e1; mkdir -p e1
+rmdir -p q1/q2/q3; ls -d q1; mkdir -p q1/q2/q3
+rmdir d
+rmdir nofile
+rmdir f1
+rmdir e1 d; ls -d e1; mkdir -p e1
+rmdir -v e1; mkdir -p e1
+rmdir -pv q1/q2/q3; mkdir -p q1/q2/q3
+rmdir
+rmdir e1/; mkdir -p e1
+sleep 0
+sleep 0.1
+sleep .1
+sleep 0.1s
+sleep 0.1 0.1
+sleep 0.001m
+sleep x
+sleep 1x
+sleep -1
+sleep ""
+sleep
+sleep -- 0
+sync
+sync f1
+tee < f1
+tee o1 < f1; cat o1; rm -f o1
+tee o1 o2 < f1; cat o1 o2; rm -f o1 o2
+cp f1 o1; $D/tee -a o1 < f2; cat o1; rm -f o1
+tee nodir/x < f1
+tee nodir/x o1 < f1; cat o1; rm -f o1
+tee -i o1 < f1; rm -f o1
+tee - < f2
+tee -x < f1
+tee d < f1
+tee o1 < bin1 | cksum; rm -f o1
+tsort < pairs
+tsort pairs
+tsort -q cyc
+tsort cyc
+tsort empty
+tsort odd
+tsort nofile
+echo "a a" | $D/tsort
+printf 'a b\nb c\na c\nd e\n' | $D/tsort
+tty < /dev/null
+tty -s < /dev/null
+tty -x < /dev/null
+tty > /dev/null
+wc f1
+wc -l f1
+wc -w f1
+wc -c f1
+wc -m f1
+wc -L f1
+wc -lw f1
+wc -lc f1 f2
+wc f1 f2 empty
+wc < f1
+wc -l < f1
+wc -c < bin1
+wc nofile
+wc f1 nofile f2
+wc nonl
+wc empty
+wc big
+printf 'h\303\244llo w\n' | $D/wc -m
+printf 'h\303\244llo w\n' | LC_ALL=C.UTF-8 $D/wc -m
+printf 'h\303\244llo w\n' | LC_ALL=C.UTF-8 $D/wc -L
+printf 'a\tb\n' | $D/wc -L
+wc bin1
+wc d
+wc -x f1
+wc -c big nonl
+yes | head -3
+yes a b | head -3
+yes "" | head -2
+yes -- a | head -2
+yes a | head -100000 | cksum
+yes > /dev/full
+link f1 l1; ls l1; rm -f l1
+link f1 f2
+link nofile l1
+link f1
+link d l1
+cp f1 u1; $D/unlink u1; ls u1
+unlink nofile
+unlink d
+unlink
+cp f1 u1; cp f1 u2; $D/unlink u1 u2; ls u1 u2; rm -f u1 u2
+cp f1 ./-u; $D/unlink -- -u; ls -- -u; rm -f ./-u
+whoami
+whoami x
+groups
+groups root
+groups nobody
+groups nosuchuser
+unlink link2; ls link2; ln -s f1 link2
+head f3
+head -3 f3
+head -n 3 f3
+head -n3 f3
+head -c 10 f3
+head -n 2 f1 f3
+head -q -n 2 f1 f3
+head -v -n 2 f1
+head -n -2 f3
+head -c -5 f1
+head -n 0 f3
+head -n x f3
+head nofile f1
+head -c 1k f3 | cksum
+head -n +3 f3
+head < f1
+head -n 1 nonl
+comm s1 s2
+comm -1 s1 s2
+comm -23 s1 s2
+comm -12 s1 s2
+comm -i s1 S2
+comm - s2 < s1
+comm s1 empty
+comm nofile s2
+comm s1
+nl f1
+nl -b a f4
+nl -b t f4
+nl -b n f4
+nl -b p^a f4
+nl -w 3 f1
+nl -s : f1
+nl -v 10 f1
+nl -n ln f1
+nl -n rz f1
+nl -n rn f1
+nl -i 5 f1
+nl -b a -l 2 f4
+nl < f1
+nl nofile
+nl -E f1
+expand tabs
+expand -t 4 tabs
+expand -4 tabs
+expand -t 2,6,10 tabs
+expand < tabs
+expand nofile
+unexpand -a sp
+uniq u
+uniq -c u
+uniq -d u
+uniq -u u
+uniq -i u
+uniq -f 1 u
+uniq -s 1 u
+uniq u o1; cat o1; rm -f o1
+uniq -D u
+uniq < u
+uniq nofile
+uniq nonl
+uniq empty
+uniq -cd u
+cut -c 1-3 f1
+cut -c 2 f1
+cut -c -2 f1
+cut -c 2- f1
+cut -b 1,3 f1
+cut -d : -f 1 /etc/passwd
+cut -d : -f 1,3 /etc/passwd
+cut -d : -f 3,1 /etc/passwd
+cut -d : -f 2- /etc/passwd
+cut -d : -s -f 2 f1
+cut -d : -f 2 f1
+cut -w -f 2 f4
+cut -f 1 tabs
+cut -f 2 nofile
+cut -c 0 f1
+cut
+printf 'h\303\244llo\n' | LC_ALL=C.UTF-8 $D/cut -c 2
+uname
+uname -a
+uname -s -r
+uname -m
+uname -n
+uname -p
+uname -v
+uname -o
+uname -i
+uname -K
+uname -U
+uname -b
+UNAME_r=1.2 $D/uname -r
+seq 3
+seq 2 5
+seq 1 2 9
+seq 5 1
+seq 5 -2 1
+seq -s , 3
+seq -w 8 11
+seq 0.5 2
+seq -f %03g 3
+seq 1 0.1 1.5
+seq 0
+seq x
+seq -t . 3
+seq 1000000 1000003
+seq -s "" 3
+truncate -s 5 t1; ls -l t1 | wc -c; rm -f t1
+truncate -s +5 f5; wc -c < f5; cp f1 f5
+truncate -s -5 f5; wc -c < f5; cp f1 f5
+truncate -s 1k f5; wc -c < f5; cp f1 f5
+truncate -c -s 5 t9; ls t9
+truncate -r f3 f5; wc -c < f5; cp f1 f5
+truncate -s %8 f5; wc -c < f5; cp f1 f5
+echo a b
+echo -n a
+echo -e 'a\n'
+echo 'a\nb'
+echo 'a\c'
+echo -n
+echo
+echo -- a
+echo -E a
+mkdir m1; ls -d m1; rmdir m1
+mkdir -p m1/m2/m3; ls -R m1; rm -r m1
+mkdir -m 700 m1; ls -ld m1 | cut -c1-10; rmdir m1
+mkdir -v m1; rmdir m1
+mkdir -pv m1/m2; rm -r m1
+mkdir d
+mkdir -p d
+mkdir -p f1
+mkdir nodir/x
+umask 027; $D/mkdir -p -m 777 m1/m2; ls -ld m1 m1/m2 | cut -c1-10; rm -r m1
+mkdir -m u=rwx,go= m1; ls -ld m1 | cut -c1-10; rmdir m1
+mkdir -m 1777 m1; ls -ld m1 | cut -c1-10; rmdir m1
+mkdir m1 d m2; ls -d m1 m2; rmdir m1 m2
+mkdir
+mkdir a//b
+mkdir -p m1//m2/; ls -d m1/m2; rm -r m1
+mkdir -p "m 1/x y"; ls -d "m 1/x y"; rm -r "m 1"
+rmdir link
+rmdir q1/q2/
+rmdir -p nofile/x
+mkfifo -m +x p1; ls -l p1 | cut -c1-10; rm -f p1
+mkfifo -m 1644 p1; ls -l p1 | cut -c1-10; rm -f p1
+tee ./- < f1; cat ./-; rm -f ./-
+tee f1 < /dev/null; wc -c < f1; printf 'one two\nthree:four five\n\nlast line here\n' > f1
+head -n 100000 big | cksum
+head -n 5 big nofile f1
+head -c 0 f1
+head -1 f1 f2
+nohup sh -c "exec cat" < f1
+nice -n 0 $D/nice
+link f1 nodir/x
+unlink link/x
+pwd -LP
+pwd -PL
+sync; echo $?
+true --version
+false --version
+wc -l big | awk '{print $1}'
+cat f1 | $D/wc -l | tr -d ' '
+yes "a
+b" | head -4
+mkdir -p -m 1777 m1/m2; ls -ld m1 m1/m2 | cut -c1-10; rm -r m1
+mkdir -p -m 1777 d; ls -ld d | cut -c1-10
+mkdir -m 2755 m1; ls -ld m1 | cut -c1-10; rmdir m1
+mkdir -m g+s m1; ls -ld m1 | cut -c1-10; rmdir m1

@@ -1,0 +1,19 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt FSYNC 1
+.Os
+.Sh NAME
+.Nm fsync
+.Nd write a file's changes to the disk
+.Sh SYNOPSIS
+.Nm
+[\-d] [FILE...]
+.Sh DESCRIPTION
+.Bd -literal
+Flush disk cache for FILE(s), writing cached data to storage device.
+
+\-d	Skip directory info (sync file contents only).
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

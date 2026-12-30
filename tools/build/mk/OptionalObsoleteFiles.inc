@@ -8904,6 +8904,11 @@ OLD_FILES+=usr/libexec/toybox/${_toy}
 .endfor
 OLD_FILES+=usr/share/man/man1/toybox.1.gz
 OLD_DIRS+=usr/libexec/toybox
+OLD_FILES+=bin/toybox
+OLD_FILES+=usr/share/man/man1/sync.1.gz
+OLD_FILES+=usr/share/man/man1/fsync.1.gz
+.else
+OLD_FILES+=usr/share/man/man8/sync.8.gz
 .endif
 
 .if ${MK_UNBOUND} == no

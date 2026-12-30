@@ -28,9 +28,14 @@ so that
 counts the words in
 .Ar file .
 .Pp
+Some of its commands are the system's own, such as
+.Xr mkdir 1
+and
+.Xr wc 1 .
+.Pp
 There is also a link for each command in
 .Pa /usr/libexec/toybox .
-To prefer these commands to the system's own in a shell, put that directory first in
+To prefer these commands to all others in a shell, put that directory first in
 .Ev PATH .
 Scripts written for
 .Fx
@@ -41,6 +46,9 @@ may then stop working, because some commands lack options that the system's have
 links to
 .Nm ,
 one per command
+.It Pa /bin/toybox
+the same program, for those commands that are in
+.Pa /bin
 .El
 .Sh EXAMPLES
 Show how to use

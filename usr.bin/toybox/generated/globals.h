@@ -432,7 +432,6 @@ struct tail_data {
 
 struct tee_data {
   void *outputs;
-  int out;
 };
 
 struct touch_data {

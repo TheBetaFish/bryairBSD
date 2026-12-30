@@ -1,0 +1,23 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt HEAD 1
+.Os
+.Sh NAME
+.Nm head
+.Nd show the beginning of files
+.Sh SYNOPSIS
+.Nm
+[\-cn NUM] [\-qv] [FILE...]
+.Sh DESCRIPTION
+.Bd -literal
+Copy first lines from files to stdout. If no files listed, copy from
+stdin. Filename "\-" is a synonym for stdin.
+
+\-n	Number of lines to copy
+\-c	Number of bytes to copy
+\-q	Never print headers
+\-v	Always print headers
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

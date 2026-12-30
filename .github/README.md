@@ -6,7 +6,7 @@ and support for Mac programs. Everything written for it is
 license.
 
 **It's at the very beginning.** Right now this repository is FreeBSD 16-CURRENT with a
-few utilities of our own. A disk image with the desktop can be made for a virtual machine,
+few utilities of our own, and the first of its commands replaced. A disk image with the desktop can be made for a virtual machine,
 but there is nothing to install yet.
 
 ## The plan
@@ -62,10 +62,12 @@ have the extensions for coding video. `man libvulkan` has the details. Building 
 ## toybox
 
 [toybox](https://landley.net/toybox/) has 0BSD versions of many of the small commands
-that come from FreeBSD. It is in the system as `/usr/bin/toybox`, with a link for each of
-its commands in `/usr/libexec/toybox`. FreeBSD's commands are still the ones you get by
-default. toybox's will replace them one at a time, where they do the same job. Building
-with `WITHOUT_TOYBOX` leaves it out.
+that come from FreeBSD. 24 of them, such as `mkdir`, `sleep`, `head` and `wc`, have taken
+the place of FreeBSD's. The others are in `/usr/libexec/toybox`, next to FreeBSD's, and
+replace them one at a time, where they do the same job. Building with `WITHOUT_TOYBOX`
+leaves it out, and brings FreeBSD's back.
+
+[REPLACING.md](REPLACING.md) has the plan for replacing the rest of FreeBSD.
 
 ## Building
 

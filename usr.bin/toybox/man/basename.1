@@ -1,0 +1,20 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt BASENAME 1
+.Os
+.Sh NAME
+.Nm basename
+.Nd show the last part of a path
+.Sh SYNOPSIS
+.Nm
+[\-a] [\-s SUFFIX] NAME... | NAME [SUFFIX]
+.Sh DESCRIPTION
+.Bd -literal
+Return non\-directory portion of a pathname removing suffix.
+
+\-a		All arguments are names
+\-s SUFFIX	Remove suffix (implies \-a)
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

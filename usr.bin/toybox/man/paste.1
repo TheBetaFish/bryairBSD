@@ -1,0 +1,20 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt PASTE 1
+.Os
+.Sh NAME
+.Nm paste
+.Nd put the lines of files next to each other
+.Sh SYNOPSIS
+.Nm
+[\-s] [\-d DELIMITERS] [FILE...]
+.Sh DESCRIPTION
+.Bd -literal
+Merge corresponding lines from each input file.
+
+\-d	List of delimiter characters to separate fields with (default is \et)
+\-s	Sequential mode: turn each input file into one line of output
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

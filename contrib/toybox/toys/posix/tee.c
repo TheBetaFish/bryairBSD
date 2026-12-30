@@ -13,7 +13,6 @@ config TEE
     usage: tee [-ai] [FILE...]
 
     Copy stdin to each listed file, and also to stdout.
-    Filename "-" is a synonym for stdout.
 
     -a	Append to files
     -i	Ignore SIGINT
@@ -24,7 +23,6 @@ config TEE
 
 GLOBALS(
   void *outputs;
-  int out;
 )
 
 struct fd_list {
@@ -34,28 +32,29 @@ struct fd_list {
 
 // Open each output file, saving filehandles to a linked list.
 
-static void do_tee_open(int fd, char *name)
+static void do_tee_open(int fd)
 {
   struct fd_list *temp;
 
   temp = xmalloc(sizeof(struct fd_list));
   temp->next = TT.outputs;
-  if (1 == (temp->fd = fd)) TT.out++;
+  temp->fd = fd;
   TT.outputs = temp;
 }
 
 void tee_main(void)
 {
   struct fd_list *fdl;
-  int len;
+  char **s;
+  int len, fd;
 
   if (FLAG(i)) xsignal(SIGINT, SIG_IGN);
 
-  // Open output files (plus stdout if not already in output list)
-  loopfiles_rw(toys.optargs,
-    O_RDWR|O_CREAT|WARN_ONLY|(FLAG(a)?O_APPEND:O_TRUNC),
-    0666, do_tee_open);
-  if (!TT.out) do_tee_open(1, 0);
+  // Open output files, plus stdout. In posix "-" is a file of that name.
+  do_tee_open(1);
+  for (s = toys.optargs; *s; s++)
+    if (-1 != (fd = xcreate_stdio(*s, O_WRONLY|O_CREAT|O_CLOEXEC|WARN_ONLY
+      |(FLAG(a) ? O_APPEND : O_TRUNC), 0666))) do_tee_open(xnotstdio(fd));
 
   // Read data from stdin, write to each output file.
   for (;;) {

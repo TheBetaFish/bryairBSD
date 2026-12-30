@@ -2815,13 +2815,14 @@
 #undef FLAG_f
 #endif
 
-// rmdir <1(ignore-fail-on-non-empty)p(parents) <1(ignore-fail-on-non-empty)p(parents)
+// rmdir <1(ignore-fail-on-non-empty)v(verbose)p(parents) <1(ignore-fail-on-non-empty)v(verbose)p(parents)
 #undef OPTSTR_rmdir
-#define OPTSTR_rmdir "<1(ignore-fail-on-non-empty)p(parents)"
+#define OPTSTR_rmdir "<1(ignore-fail-on-non-empty)v(verbose)p(parents)"
 #ifdef CLEANUP_rmdir
 #undef CLEANUP_rmdir
 #undef FOR_rmdir
 #undef FLAG_p
+#undef FLAG_v
 #undef FLAG_ignore_fail_on_non_empty
 #endif
 
@@ -6643,7 +6644,8 @@
 #define TT this.rmdir
 #endif
 #define FLAG_p (1LL<<0)
-#define FLAG_ignore_fail_on_non_empty (1LL<<1)
+#define FLAG_v (1LL<<1)
+#define FLAG_ignore_fail_on_non_empty (1LL<<2)
 #endif
 
 #ifdef FOR_rmmod

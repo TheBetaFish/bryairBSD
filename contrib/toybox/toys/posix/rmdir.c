@@ -4,17 +4,18 @@
  *
  * See http://opengroup.org/onlinepubs/9699919799/utilities/rmdir.html
 
-USE_RMDIR(NEWTOY(rmdir, "<1(ignore-fail-on-non-empty)p(parents)", TOYFLAG_BIN))
+USE_RMDIR(NEWTOY(rmdir, "<1(ignore-fail-on-non-empty)v(verbose)p(parents)", TOYFLAG_BIN))
 
 config RMDIR
   bool "rmdir"
   default y
   help
-    usage: rmdir [-p] [DIR...]
+    usage: rmdir [-pv] [DIR...]
 
     Remove one or more directories.
 
     -p	Remove path
+    -v	Show what is removed
     --ignore-fail-on-non-empty	Ignore failures caused by non-empty directories
 */
 
@@ -31,10 +32,11 @@ static void do_rmdir(char *name)
         perror_msg_raw(name);
       return;
     }
+    if (FLAG(v)) puts(name);
 
     // Each -p cycle back up one slash, ignoring trailing and repeated /.
 
-    if (!toys.optflags) return;
+    if (!FLAG(p)) return;
     do {
       if (!(temp = strrchr(name, '/'))) return;
       *temp = 0;

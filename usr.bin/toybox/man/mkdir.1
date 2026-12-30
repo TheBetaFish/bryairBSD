@@ -1,0 +1,21 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt MKDIR 1
+.Os
+.Sh NAME
+.Nm mkdir
+.Nd make directories
+.Sh SYNOPSIS
+.Nm
+[\-vp] [\-m MODE] [DIR...]
+.Sh DESCRIPTION
+.Bd -literal
+Create one or more directories.
+
+\-m	Set permissions of directory to mode
+\-p	Make parent directories as needed
+\-v	Verbose
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

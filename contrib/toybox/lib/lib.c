@@ -204,9 +204,13 @@ int mkpathat(int atfd, char *dir, mode_t lastmode, int flags)
 
     if (mkdirat(atfd, dir, mode)) {
       if (!(flags&MKPATHAT_MAKE) || errno != EEXIST) return 1;
-    } else if (flags&MKPATHAT_VERBOSE)
-      fprintf(stderr, "%s: created directory '%s'\n", toys.which->name, dir);
+    } else {
+      if (flags&MKPATHAT_VERBOSE)
+        fprintf(stderr, "%s: created directory '%s'\n", toys.which->name, dir);
 
+      // Outside of Linux, mkdir() may ignore all but rwxrwxrwx.
+      if ((mode&07000) && fchmodat(atfd, dir, mode, 0)) return 1;
+    }
     if (!(*s = save)) break;
   }
 

@@ -44,6 +44,14 @@ SUBDIR.${MK_SENDMAIL}+=	rmail
 SUBDIR.${MK_TCSH}+=	csh
 SUBDIR.${MK_TESTS}+=	tests
 
+.if ${MK_TOYBOX} != "no"
+# toybox has these.
+.include "${SRCTOP}/usr.bin/toybox/replaced.mk"
+.for _cmd in ${REPLACED_BIN}
+SUBDIR:=	${SUBDIR:N${_cmd}}
+.endfor
+.endif
+
 .include <bsd.arch.inc.mk>
 
 SUBDIR_PARALLEL=

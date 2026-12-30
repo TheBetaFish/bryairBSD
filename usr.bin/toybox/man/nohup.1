@@ -1,0 +1,19 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt NOHUP 1
+.Os
+.Sh NAME
+.Nm nohup
+.Nd run a program that goes on after logging out
+.Sh SYNOPSIS
+.Nm
+COMMAND...
+.Sh DESCRIPTION
+.Bd -literal
+Run a command that survives the end of its terminal.
+
+Redirect tty on stdin to /dev/null, tty on stdout to "nohup.out".
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

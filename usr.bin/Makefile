@@ -281,6 +281,14 @@ SUBDIR.${MK_UTMPX}+=	users
 SUBDIR.${MK_UTMPX}+=	who
 SUBDIR.${MK_OFED}+=	ofed
 
+.if ${MK_TOYBOX} != "no"
+# toybox has these.
+.include "${SRCTOP}/usr.bin/toybox/replaced.mk"
+.for _cmd in ${REPLACED_USRBIN}
+SUBDIR:=	${SUBDIR:N${_cmd}}
+.endfor
+.endif
+
 .include <bsd.arch.inc.mk>
 
 SUBDIR_PARALLEL=

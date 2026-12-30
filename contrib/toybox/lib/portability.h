@@ -253,7 +253,11 @@ static inline void endutxent(void) {;}
 #define O_NOFOLLOW 0
 #endif
 #ifndef O_NOATIME
+#ifdef __linux__
 #define O_NOATIME 01000000
+#else
+#define O_NOATIME 0 // the number means something else on other systems
+#endif
 #endif
 #ifndef O_CLOEXEC
 #define O_CLOEXEC 02000000

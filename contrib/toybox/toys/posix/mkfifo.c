@@ -4,16 +4,17 @@
  *
  * See http://opengroup.org/onlinepubs/9699919799/utilities/mkfifo.html
 
-USE_MKFIFO(NEWTOY(mkfifo, "<1"SKIP_TOYBOX_LSM_NONE("Z:")"m:", TOYFLAG_USR|TOYFLAG_BIN|TOYFLAG_MOREHELP(!CFG_TOYBOX_LSM_NONE)))
+USE_MKFIFO(NEWTOY(mkfifo, "<1"SKIP_TOYBOX_LSM_NONE("Z:")"m:", TOYFLAG_USR|TOYFLAG_BIN|TOYFLAG_UMASK|TOYFLAG_MOREHELP(!CFG_TOYBOX_LSM_NONE)))
 
 config MKFIFO
   bool "mkfifo"
   default y
   help
-    usage: mkfifo ![!-!Z! !C!O!N!T!E!X!T!]! [NAME...]
+    usage: mkfifo ![!-!Z! !C!O!N!T!E!X!T!]! [-m MODE] [NAME...]
 
     Create FIFOs (named pipes).
-    !
+
+    -m	Set permissions to mode
     !-Z	Security context
 */
 
@@ -30,8 +31,8 @@ void mkfifo_main(void)
 {
   char **s;
 
-  TT.mode = 0666;
-  if (FLAG(m)) TT.mode = string_to_mode(TT.m, 0);
+  TT.mode = 0666&~toys.old_umask;
+  if (FLAG(m)) TT.mode = string_to_mode(TT.m, 0666);
 
   if (FLAG(Z)) if (0>lsm_set_create(TT.Z)) perror_exit("-Z '%s' failed", TT.Z);
 

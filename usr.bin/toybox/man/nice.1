@@ -1,0 +1,24 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt NICE 1
+.Os
+.Sh NAME
+.Nm nice
+.Nd run a program with another priority
+.Sh SYNOPSIS
+.Nm
+[\-n PRIORITY] COMMAND...
+.Sh DESCRIPTION
+.Bd -literal
+Run a command line at an increased or decreased scheduling priority.
+
+Higher numbers make a program yield more CPU time, from \-20 (highest
+priority) to 19 (lowest).  By default processes inherit their parent's
+niceness (usually 0).  By default this command adds 10 to the parent's
+priority.  Only root can set a negative niceness level.
+
+\-n	Add given adjustment to priority (default 10)
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1
