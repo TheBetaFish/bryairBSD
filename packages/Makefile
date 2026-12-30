@@ -157,6 +157,7 @@ SUBDIR.${MK_TOYBOX}+=		toybox
 SUBDIR.${MK_UNBOUND}+=		local-unbound
 SUBDIR.${MK_VI}+=		vi
 SUBDIR.${MK_VT}+=		vt-data
+SUBDIR.${MK_VULKAN}+=		vulkan
 SUBDIR.${MK_WIRELESS}+=		hostapd wpa
 SUBDIR.${MK_ZFS}+=		zfs
 SUBDIR.${MK_ZONEINFO}+=		zoneinfo

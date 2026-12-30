@@ -1,0 +1,3 @@
+Do not build or install
+.Xr libvulkan 3 ,
+which programs use to find Vulkan drivers, and its headers.

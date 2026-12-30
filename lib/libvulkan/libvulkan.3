@@ -1,0 +1,109 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 30, 2026
+.Dt LIBVULKAN 3
+.Os
+.Sh NAME
+.Nm libvulkan
+.Nd find and call the Vulkan drivers that are installed
+.Sh LIBRARY
+.Lb libvulkan
+.Sh SYNOPSIS
+.In vulkan/vulkan.h
+.Sh DESCRIPTION
+Vulkan is how programs draw, or compute, with the graphics card.
+The
+.Nm
+library is what they talk to.
+It finds the drivers, and passes every call on to the right one.
+.Pp
+Drivers aren't part of the system.
+They are packages that are added to it, each under the license that it has.
+Without one, there is nothing that could draw, and
+.Fn vkCreateInstance
+returns
+.Dv VK_ERROR_INCOMPATIBLE_DRIVER .
+A graphics card also needs its driver in the kernel.
+There are Vulkan drivers that draw with the processor, and these need nothing
+else.
+.Pp
+If there are several drivers, all are used at the same time.
+Programs get the cards of all of them, with separate graphics cards first, then
+those that are part of the processor, and drivers that draw with the processor
+itself last.
+.Pp
+The headers have version 1.4.372 of Vulkan, with its extensions, and the
+functions for windows of Wayland, XCB and Xlib.
+.Ss Drivers
+Each driver has a file that ends in
+.Pa .json
+and says where its library is:
+.Bd -literal -offset indent
+{
+	"file_format_version": "1.0.1",
+	"ICD": {
+		"library_path": "/usr/local/lib/libvulkan_test.so",
+		"api_version": "1.4.300"
+	}
+}
+.Ed
+.Pp
+A path with a slash that doesn't begin with one is relative to the file, and a
+name alone is looked for where libraries are.
+A driver that sets
+.Dq is_portability_driver
+to true can't do all of Vulkan, and is only used by programs that ask for these.
+.Sh ENVIRONMENT
+For programs that run with more rights than who starts them, none of these count.
+.Bl -tag -width indent
+.It Ev VK_DRIVER_FILES
+Files, or folders with files, with colons between them.
+Only these drivers are used.
+.Ev VK_ICD_FILENAMES
+is an older name for the same.
+.It Ev VK_ADD_DRIVER_FILES
+The same, but they are added to those that are installed.
+.It Ev VK_LOADER_DRIVERS_SELECT
+Patterns like those of
+.Xr sh 1 ,
+with commas between them.
+Only drivers whose file has a name like that are used.
+.It Ev VK_LOADER_DRIVERS_DISABLE
+The same for drivers that shouldn't be used.
+.It Ev VK_LOADER_DEBUG
+If it's set, and not
+.Dq none ,
+it's written to the standard error which drivers there are, and why others can't
+be used.
+.It Ev XDG_CONFIG_HOME , XDG_CONFIG_DIRS , XDG_DATA_HOME , XDG_DATA_DIRS
+Where the files are.
+.El
+.Sh FILES
+Files are looked for in these folders, in this order:
+.Bl -tag -width indent -compact
+.It Pa ~/.config/vulkan/icd.d
+.It Pa /etc/xdg/vulkan/icd.d
+.It Pa /usr/local/etc/vulkan/icd.d
+.It Pa /etc/vulkan/icd.d
+.It Pa ~/.local/share/vulkan/icd.d
+.It Pa /usr/local/share/vulkan/icd.d
+This is where packages put them.
+.It Pa /usr/share/vulkan/icd.d
+.El
+.Sh SEE ALSO
+.Xr dlopen 3 ,
+.Xr pkg 7
+.Rs
+.%T Vulkan Specification
+.%U https://registry.khronos.org/vulkan/
+.Re
+.Sh HISTORY
+The
+.Nm
+library was written for bryairBSD, from Vulkan's specification and the
+description of how its drivers and loaders work together.
+.Sh BUGS
+There are no layers, which can be put between a program and the driver to check
+what it does, for example.
+.Pp
+The headers don't have the extensions for coding video, those that aren't
+finished, and those for other systems.

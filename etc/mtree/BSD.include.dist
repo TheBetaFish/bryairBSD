@@ -482,6 +482,8 @@
     ..
     vm
     ..
+    vulkan              tags=package=vulkan-dev
+    ..
     xlocale
     ..
 ..

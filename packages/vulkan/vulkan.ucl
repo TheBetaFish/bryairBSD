@@ -1,0 +1,10 @@
+/*
+ * SPDX-License-Identifier: 0BSD
+ */
+
+comment = "Vulkan loader"
+
+desc = <<EOD
+libvulkan(3), which programs use to draw with the graphics card. It finds the
+Vulkan drivers that are installed. The drivers themselves are separate packages.
+EOD

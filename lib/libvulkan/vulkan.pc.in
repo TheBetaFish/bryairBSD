@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=@libdir@
+sharedlibdir=@sharedlibdir@
+includedir=@includedir@
+
+Name: vulkan
+Description: Finds and calls the Vulkan drivers that are installed
+Version: 1.4.372
+Libs: -L${libdir} -L${sharedlibdir} -lvulkan
+Cflags: -I${includedir}

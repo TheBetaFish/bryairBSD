@@ -9331,6 +9331,21 @@ OLD_FILES+=${VI_FILES}
 .  endif
 .endif
 
+.if ${MK_VULKAN} == no
+OLD_FILES+=usr/include/vulkan/vk_platform.h
+OLD_FILES+=usr/include/vulkan/vulkan.h
+OLD_FILES+=usr/include/vulkan/vulkan_core.h
+OLD_FILES+=usr/include/vulkan/vulkan_wayland.h
+OLD_FILES+=usr/include/vulkan/vulkan_xcb.h
+OLD_FILES+=usr/include/vulkan/vulkan_xlib.h
+OLD_FILES+=usr/include/vulkan/vulkan_xlib_xrandr.h
+OLD_DIRS+=usr/include/vulkan
+OLD_FILES+=usr/lib/libvulkan.so
+OLD_LIBS+=usr/lib/libvulkan.so.1
+OLD_FILES+=usr/libdata/pkgconfig/vulkan.pc
+OLD_FILES+=usr/share/man/man3/libvulkan.3.gz
+.endif
+
 .if ${MK_WIRELESS} == no
 OLD_FILES+=etc/regdomain.xml
 OLD_FILES+=etc/rc.d/hostapd

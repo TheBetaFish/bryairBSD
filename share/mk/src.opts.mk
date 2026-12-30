@@ -193,6 +193,7 @@ __DEFAULT_YES_OPTIONS = \
     UTMPX \
     VI \
     VT \
+    VULKAN \
     WIRELESS \
     WPA_SUPPLICANT_EAPOL \
     ZFS \

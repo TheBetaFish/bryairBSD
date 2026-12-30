@@ -45,6 +45,20 @@ These are written from scratch, from manual pages and system headers, and are 0B
 They get everything from the kernel directly, and need no `/proc`. Building with
 `WITHOUT_BRYAIR_UTILS` leaves them out.
 
+## Vulkan
+
+Vulkan is how programs draw with the graphics card. The part of it that belongs to a
+system is here, written from its public specification and 0BSD: the headers, and
+`libvulkan`, which finds the drivers and connects programs to them.
+
+Drivers aren't part of bryairBSD. They're add-ons that you install, under whatever license
+they have, and `libvulkan` finds them where packages put them. Without one, programs are
+told that there is none.
+
+It has no layers yet, which developers use to check their programs, and the headers don't
+have the extensions for coding video. `man libvulkan` has the details. Building with
+`WITHOUT_VULKAN` leaves it out.
+
 ## toybox
 
 [toybox](https://landley.net/toybox/) has 0BSD versions of many of the small commands
