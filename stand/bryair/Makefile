@@ -42,8 +42,8 @@ $(O)/boot.bin: $(SRCS) bios.c start.S art.S art.bin bios.ld $(HDRS) Makefile
 $(O)/boot.mbr: mbr.S Makefile
 	mkdir -p $(O)
 	$(CLANG) $(BIOS) -c -o $(O)/mbr.o mbr.S
-	$(BIN)ld.lld -m elf_i386 -Ttext 0x7c00 -e start --oformat binary -o $@ \
-	    $(O)/mbr.o
+	$(BIN)ld.lld -m elf_i386 --image-base=0 -Ttext 0x7c00 -e start \
+	    --oformat binary -o $@ $(O)/mbr.o
 
 art:
 	$(HOSTCC) -std=c11 -O2 -D_GNU_SOURCE -I$(BDE)/src -o $(O)/mkart mkart.c \
