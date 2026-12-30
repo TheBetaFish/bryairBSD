@@ -1,0 +1,20 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt UNEXPAND 1
+.Os
+.Sh NAME
+.Nm unexpand
+.Nd turn spaces into tabs
+.Sh SYNOPSIS
+.Nm
+[\-a] [\-t TABLIST] [FILE...]
+.Sh DESCRIPTION
+.Bd -literal
+Turn spaces at the start of lines into tabs.
+
+\-a	All spaces, not just at the start of lines (two or more in a row)
+\-t	TABLIST (see expand), also does \-a
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

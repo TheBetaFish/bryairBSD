@@ -62,7 +62,7 @@ have the extensions for coding video. `man libvulkan` has the details. Building 
 ## toybox
 
 [toybox](https://landley.net/toybox/) has 0BSD versions of many of the small commands
-that come from FreeBSD. 24 of them, such as `mkdir`, `sleep`, `head` and `wc`, have taken
+that come from FreeBSD. 37 of them, such as `mkdir`, `sleep`, `cut` and `wc`, have taken
 the place of FreeBSD's. The others are in `/usr/libexec/toybox`, next to FreeBSD's, and
 replace them one at a time, where they do the same job. Building with `WITHOUT_TOYBOX`
 leaves it out, and brings FreeBSD's back.

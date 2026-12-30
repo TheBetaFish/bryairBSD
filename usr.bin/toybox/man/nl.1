@@ -1,0 +1,34 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt NL 1
+.Os
+.Sh NAME
+.Nm nl
+.Nd number lines
+.Sh SYNOPSIS
+.Nm
+[\-Ep] [\-bfh MODE] [\-d DELIM] [\-i #] [\-l #] [\-n STYLE] [\-s SEPARATOR] [\-v #] [\-w WIDTH] [FILE...]
+.Sh DESCRIPTION
+.Bd -literal
+Number lines of input.
+
+\-E	Use extended regex syntax (when doing \-b pREGEX)
+\-b	Which lines to number: a (all) t (non\-empty, default) pREGEX (pattern)
+	n (none)
+\-d	The two characters that section lines are made of (default \e:)
+\-f	Like \-b, for footers (default n)
+\-h	Like \-b, for headers (default n)
+\-i	Add this to the number for each line (default 1)
+\-l	With mode a, only number last of this many consecutive blank lines
+\-n	Number STYLE: ln (left justified) rn (right justified) rz (zero pad)
+\-s	Separator to use between number and line (instead of TAB)
+\-p	Don't start from \-v again in each section
+\-v	Starting line number for each section (default 1)
+\-w	Width of line numbers (default 6), longer ones lose their first digits
+
+A line with nothing but \e: three times starts a header, twice the body, and
+once a footer.
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

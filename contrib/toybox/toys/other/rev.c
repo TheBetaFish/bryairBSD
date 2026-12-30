@@ -17,20 +17,25 @@ config REV
 
 static void rev_line(char **pline, long len)
 {
-  char *line;
+  char *line, *out;
   long i;
+  int width;
+  unsigned wc;
 
   if (!pline) return;
   line = *pline;
-  if (len && line[len-1]=='\n') line[--len] = 0;
+  if (len && line[len-1]=='\n') len--;
 
-  if (len--) for (i = 0; i <= len/2; i++) {
-    char tmp = line[i];
-
-    line[i] = line[len-i];
-    line[len-i] = tmp;
+  // Copy characters from the start of the line to the end of out[]. Bytes that
+  // aren't part of a valid character are treated as characters of their own.
+  out = xmalloc(len+1);
+  out[len] = '\n';
+  for (i = 0; i<len; i += width) {
+    if (1>(width = utf8towc(&wc, line+i, len-i))) width = 1;
+    memcpy(out+len-i-width, line+i, width);
   }
-  xputs(line);
+  if (len+1 != fwrite(out, 1, len+1, stdout)) perror_exit("write");
+  free(out);
 }
 
 void rev_main(void)

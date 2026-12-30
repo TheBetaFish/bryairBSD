@@ -413,3 +413,450 @@ $D/nohup $D/nice $D/sleep 1 & sleep .4; kill -HUP $!; wait $!; echo $?
 $D/yes | head -2
 (trap "" INT; $D/tee f9 < f1); cat f9
 $D/sleep 1 & sleep .3; ps -o comm= -p $!; wait
+cut -w -f 1 f4
+cut -w -f 1,3 tabs
+cut -w -f 2- f1
+cut -w -s -f 2 f1
+cut -w -f 1,2 sp
+printf ' a  b\n' | $D/cut -w -f 1-3
+printf 'a b \n' | $D/cut -w -f 2-
+printf 'a \tb\tc\n' | $D/cut -w -f 1,3
+cut -w -d : -f 1 f1
+cut -w -c 1 f1
+printf 'a:b\nnone\n:\n::c\n' | $D/cut -d : -f 2
+printf 'a:b\nnone\n:\n::c\n' | $D/cut -d : -s -f 2
+printf 'a:b\nnone\n:\n::c\n' | $D/cut -d : -s -f 1
+printf 'a:b\nnone\n:\n::c\n' | $D/cut -d : -s -f 3
+printf 'a:b\nnone\n:\n::c\n' | $D/cut -d : -f 1,3
+printf 'a:b\nnone\n:\n::c\n' | $D/cut -d : -f 2-
+printf 'a:b\nnone\n:\n::c\n' | $D/cut -d : -s -f 5
+printf 'a:b:c:d\n' | $D/cut -d : -f 4,2,1-2
+printf 'a:b:c:d\n' | $D/cut -d : -f -2,4-
+printf 'a:b:c:d\n' | $D/cut -d : -f "1 3"
+printf 'a:b:c:d\n' | $D/cut -d : -f "1	3,4"
+printf 'a:b:c:d\n' | $D/cut -d : -f -
+printf 'a:b:c:d\n' | $D/cut -d : -f 3-2
+printf 'a:b:c:d\n' | $D/cut -d : -f 1,,2
+printf 'a:b:c:d\n' | $D/cut -d : -f ""
+printf 'a:b:c:d\n' | $D/cut -d :: -f 2
+printf 'a:b:c:d\n' | $D/cut -d "" -f 2
+printf 'a:b:c:d\n' | $D/cut -f 2 -d:
+printf 'a:b:c:d' | $D/cut -d : -f 2
+printf 'a:b:c:d' | $D/cut -c 2-3
+printf 'a:b\n\nc:d\n' | $D/cut -d : -f 1
+printf 'a:b\n\nc:d\n' | $D/cut -d : -s -f 1
+printf 'a:b\n\nc:d\n' | $D/cut -c 5
+cut -s -c 1 f1
+cut -d : -c 1 f1
+cut -c 1 -f 1 f1
+cut -b 1-3,2-6 f1
+cut -c 1 f1 nofile f2
+cut -c 1 - < f1
+printf 'h\303\244llo\n' | LC_ALL=C.UTF-8 $D/cut -b 2 | od -c
+printf 'h\303\244llo\n' | LC_ALL=C.UTF-8 $D/cut -n -b 2 | od -c
+printf 'h\303\244llo\n' | LC_ALL=C.UTF-8 $D/cut -n -b 1-3 | od -c
+printf 'h\303\244llo\n' | LC_ALL=C.UTF-8 $D/cut -n -b 3 | od -c
+printf 'h\303\244llo\n' | $D/cut -c 2 | od -c
+printf 'a\303\244b\303\244c\n' | LC_ALL=C.UTF-8 $D/cut -d "$(printf '\303\244')" -f 2,3
+uniq -c u nofile/x
+uniq -cu u
+uniq -ci u
+uniq -du u
+uniq -di u
+uniq -id u
+uniq -D -i u
+uniq -Dprepend u
+uniq -Dseparate u
+uniq -Dnone u
+uniq -Dother u
+uniq -D prepend u
+uniq --all-repeated=prepend u
+uniq --all-repeated u
+uniq -Dc u
+uniq -Du u
+uniq --count u
+uniq --repeated u
+uniq --unique u
+uniq --ignore-case u
+uniq --skip-fields 1 u
+uniq --skip-chars=1 u
+uniq -1 u
+uniq +1 u
+uniq -f 1 -s 1 f4
+uniq -f x u
+uniq -f -1 u
+uniq - < u
+uniq u - | cat
+uniq u o1 o2
+printf 'a\na' | $D/uniq
+printf 'a\na' | $D/uniq -c
+printf 'b\na' | $D/uniq
+printf 'a x\nb x\nc\td x\n' | $D/uniq -f 1
+printf ' a x\na x\n' | $D/uniq -f 1
+printf 'x  a\ny a\n' | $D/uniq -f 1
+printf 'a\0b\na\0c\na\n' | $D/uniq | od -c
+awk 'BEGIN { for (i = 0; i < 123456; i++) print "a"; print "b" }' | $D/uniq -c
+printf 'h\303\244\nh\303\204\n' | LC_ALL=C.UTF-8 $D/uniq -i
+printf '\303\244b\n\303\266b\n' | LC_ALL=C.UTF-8 $D/uniq -s 1
+comm -i s1 s2
+comm -12i s1 S2
+comm -3 s1 s2
+comm -13 s1 s2
+comm -123 s1 s2
+comm -2 s1 s2
+comm s1 s1
+comm empty empty
+comm s1 nofile
+comm s1 s2 s1
+comm s1 s2 | od -c | head -4
+printf 'a\nb' | $D/comm - s1
+printf 'c\na\n' | $D/comm - s1
+printf 'a\n\n' | $D/comm - s1
+comm s1 -
+echo a ''
+echo '' a
+echo -n a b
+echo -nn a
+echo -n -n a
+echo a -n
+echo - a
+echo -ne 'a\n'
+echo 'a\c' b
+echo a 'b\c'
+echo 'a\cb'
+echo 'a\c' 'b\c'
+echo '\c'
+echo -n 'a\c'
+echo 'a\\c'
+echo 'a\t\\ \0101'
+echo --help
+echo --version
+seq 1
+seq 3 1
+seq 1 -1 -2
+seq 1 0 3
+seq 3 0 1
+seq 1 0 1
+seq 5 5
+seq -3
+seq -3 -1
+seq -1 -3
+seq 1 -1 3
+seq 3 1 1
+seq 0 .5 2
+seq 1.50 3
+seq 1 .25 2
+seq 0.1 0.1 0.5
+seq 1e3 1e3 5e3
+seq 1e6 1e6 3e6
+seq 1e15 1e15 3e15
+seq 999999 1000001
+seq 9999999 10000001
+seq 123456789 123456791
+seq 0.000001 0.000001 0.000003
+seq 0.00001 0.00001 0.00003
+seq 1.123456789 2.2
+seq 1 3.5
+seq 1.0 3
+seq -w 1 10
+seq -w -5 5 5
+seq -w 0.5 0.5 1.5
+seq -w 1 .5 10
+seq -w 98 1.25 101
+seq -w 1e6 1e6 2e6
+seq -w 10 -5 0
+seq -s : 1 3
+seq -s '\t' 1 3
+seq -s '\n--\n' 1 3
+seq -s '' 3
+seq -s , -t '\n' 1 3
+seq -t '' 1 3
+seq -t x -s y 1 3
+seq --separator , 1 3
+seq --separator=, 1 3
+seq --terminator=x 1 3
+seq --fixed-width 9 10
+seq --format=%.2f 1 3
+seq -f %.2f 1 3
+seq -f '%e' 1 3
+seq -f '%5.1f|' 1 3
+seq -f '%d' 1 3
+seq -f 'x' 1 3
+seq -f '%%%g' 1 3
+seq -f '%g %g' 1 3
+seq -f '%g\t' 1 3
+seq -f '%a' 1 3
+seq -w -f %g 9 10
+seq -f '%-5gx' 3
+seq
+seq 1 2 3 4
+seq ''
+seq 1x
+seq 0x10
+seq 0x10 0x12
+seq inf 1 | head -2
+seq nan
+seq ' 3'
+seq 1 1000000 | cksum
+seq 0 0.01 3 | cksum
+seq 10 -0.1 -10 | cksum
+seq -- -2 0
+seq 100000 -1 99997
+seq 0 100000 500000
+truncate -r f3 t1 t2; wc -c < t1; wc -c < t2; rm -f t1 t2
+truncate -r nofile f5; wc -c < f5
+truncate -c -r f3 t9; ls t9
+truncate -r f3 -s 5 f5; wc -c < f5
+truncate f5
+truncate -s 5
+truncate -s x f5
+truncate -s "" f5
+truncate -s 1K f5; wc -c < f5
+truncate -s 1M f5; wc -c < f5
+truncate -s 2g t1; wc -c < t1; rm -f t1
+truncate -s 1T t1; ls -l t1 | awk '{print $5}'; rm -f t1
+truncate -s +1k f5; wc -c < f5
+truncate -s -1k f5; wc -c < f5
+truncate -s /16 f5; wc -c < f5
+truncate -s %16 f5; wc -c < f5
+truncate -s /1000 f5; wc -c < f5
+truncate -s %0 f5; wc -c < f5
+truncate -s 1kb f5; wc -c < f5
+truncate -s 0x10 f5; wc -c < f5
+truncate -s 5 d
+truncate -s 5 nofile/x f5; wc -c < f5
+truncate -s 5 f5 f1; cat f5 f1
+truncate -d -l 4 f5; cat f5
+truncate -d -o 4 -l 4 f5; cat f5
+truncate -d -o 38 -l 100 f5; od -c f5 | tail -3
+truncate -d -o 1k -l 1k f5; wc -c < f5
+truncate -d f5
+truncate -d -l 0 f5
+truncate -d -l 4 t9; ls t9
+truncate -c -d -l 4 t9; ls t9
+truncate -d -l 4 -s 3 f5
+truncate -o 4 -s 3 f5
+truncate -l 4 f5
+truncate -cs 5 f5; wc -c < f5
+truncate -s 5 link2; ls -l link2 | cut -c1; wc -c < f1
+expand -t 4,8 tabs
+expand -t "4 8" tabs
+expand -t 0 tabs
+expand -t 8,4 tabs
+expand -t x tabs
+expand -t "" tabs
+expand -8 tabs
+expand -2,6,10 tabs
+expand -t 1 tabs
+expand tabs nofile f1
+printf 'ab\b\tc\n' | $D/expand | od -c
+printf 'a\tb\tc\td\te\n' | $D/expand -t 3,6
+printf 'a\r\tb\n' | $D/expand | od -c
+printf 'a\tb' | $D/expand
+printf 'h\303\244\tx\n' | LC_ALL=C.UTF-8 $D/expand
+printf 'h\303\244\tx\n' | $D/expand
+printf '\343\201\202\tx\n' | LC_ALL=C.UTF-8 $D/expand
+printf '\tx\0\ty\n' | $D/expand | od -c
+unexpand sp
+unexpand < sp
+unexpand -a tabs
+unexpand -t 4 sp
+unexpand -t 4,8 sp
+unexpand -a -t 4 sp
+unexpand -t 2,6,10 sp
+unexpand sp nofile f1
+unexpand -8 sp
+unexpand -x sp
+printf '        x       y\n' | $D/unexpand | od -c
+printf '        x       y\n' | $D/unexpand -a | od -c
+printf '    x\n' | $D/unexpand | od -c
+printf '       \tx\n' | $D/unexpand | od -c
+printf '  \t  \tx\n' | $D/unexpand | od -c
+printf '          x\n' | $D/unexpand | od -c
+printf 'abcdefg x\n' | $D/unexpand -a | od -c
+printf 'abcdef  x\n' | $D/unexpand -a | od -c
+printf 'a       bcdefg  x  y       z\n' | $D/unexpand -a | od -c
+printf 'a\t  b\t \tc\n' | $D/unexpand -a | od -c
+printf 'a  b\n' | $D/unexpand -a | od -c
+printf 'a               b\n' | $D/unexpand -a | od -c
+printf '        \n' | $D/unexpand | od -c
+printf '          \n' | $D/unexpand -a | od -c
+printf 'abc     \b\b      x\n' | $D/unexpand -a | od -c
+printf '        x' | $D/unexpand | od -c
+printf 'h\303\244      x\n' | LC_ALL=C.UTF-8 $D/unexpand -a | od -c
+nl -b a f4 | od -c | head
+nl f4 | od -c | head
+nl -s '' f4 | od -c | head
+nl -s ab f4
+nl -w 1 f3
+nl -w 0 f1
+nl -v -2 f1
+nl -v x f1
+nl -i 0 f1
+nl -i -1 f1
+nl -i 10 -v 5 f1
+nl -b x f1
+nl -b pe f1
+nl -b 'pt.*e$' f1
+nl -n xx f1
+nl -n rz -w 3 -v -1 f1
+nl -n ln -w 3 f1
+nl -b a -l 3 f4
+nl -b a -n rz -w 2 f3 | tail -3
+nl f1 f2
+nl - < f1
+nl nonl
+nl empty
+printf 'x\n\\:\\:\\:\nh\n\\:\\:\nb\nc\n\\:\nf\n\\:\\:\\:\nh2\n\\:\\:\nb2\n' | $D/nl
+printf 'x\n\\:\\:\\:\nh\n\\:\\:\nb\nc\n\\:\nf\n\\:\\:\\:\nh2\n\\:\\:\nb2\n' | $D/nl -p
+printf 'x\n\\:\\:\\:\nh\n\\:\\:\nb\nc\n\\:\nf\n\\:\\:\\:\nh2\n\\:\\:\nb2\n' | $D/nl -h a -f a
+printf 'x\n\\:\\:\\:\nh\n\\:\\:\nb\nc\n\\:\nf\n\\:\\:\\:\nh2\n\\:\\:\nb2\n' | $D/nl -f a -b n
+printf 'x\n\\:\\:\ny\n\\:\\:\nz\n' | $D/nl
+printf 'x\n!:!:\ny\n!:!:!:\nz\n' | $D/nl -d '!'
+printf 'x\n!+!+\ny\n!+!+!+\nz\n' | $D/nl -d '!+'
+printf 'x\n' | $D/nl -d 'abc'
+printf 'x\n' | $D/nl -d ''
+printf '\n\n\na\n\n\n\n\n' | $D/nl -b a -l 2
+printf '\n\n\na\n\n\n\n\n' | $D/nl -b a -l 0
+rev tabs
+rev f1 -
+rev - < f1
+printf 'a\0b\n' | $D/rev | od -c
+printf 'h\303\244\377x\n' | LC_ALL=C.UTF-8 $D/rev | od -c
+printf 'abc' | $D/rev | od -c
+printf '\n\nab\n' | $D/rev
+printf '\303\244\303\266\n\343\201\202b\n' | LC_ALL=C.UTF-8 $D/rev
+printf '\303\244\303\266\n\343\201\202b\n' | LC_ALL=en_US.UTF-8 $D/rev
+rev -x f1
+uname -sr
+uname -rs
+uname -s -s
+uname -mn
+uname -pm
+uname -ap
+uname -ai
+uname -aK
+uname -KU
+uname -UK
+uname -bi
+uname -ib
+uname -o -s
+uname -oa
+uname -x
+uname x
+uname -s x
+UNAME_s=A UNAME_m=B UNAME_p=C UNAME_v=D UNAME_n=E $D/uname -a
+UNAME_s=A UNAME_m=B UNAME_p=C UNAME_v=D UNAME_n=E $D/uname -psmvn
+UNAME_K=1 UNAME_U=2 UNAME_i=3 UNAME_b=4 UNAME_o=5 $D/uname -KUibo
+UNAME_K=1 UNAME_U=2 UNAME_i=3 UNAME_b=4 UNAME_o=5 $D/uname -o
+UNAME_s= $D/uname -s
+UNAME_K= $D/uname -K
+UNAME_o=x $D/uname
+tsort -d pairs
+tsort -l cyc
+tsort -q pairs
+tsort -x pairs
+tsort pairs pairs
+printf 'c a\nb a\na d\n' | $D/tsort
+printf 'x y\nx z\ny w\nz w\n' | $D/tsort
+printf 'a b b c c a\n' | $D/tsort
+printf 'a b b c c a\n' | $D/tsort -q
+printf 'a b b c c a d a\n' | $D/tsort -q
+printf 'a b\nb a\nc d\nd c\n' | $D/tsort -q
+printf 'z z y y x x\n' | $D/tsort
+printf 'b c a b\n' | $D/tsort
+printf 'one two two three one three four four five one\n' | $D/tsort
+printf 'a b\na b\nb c\n' | $D/tsort
+groups root nobody
+groups 0
+groups -x
+groups daemon operator
+groups bin
+seq -t x 1 2 | od -c
+seq -t '' 1 2 | od -c
+seq -t '\n' -s , 1 2 | od -c
+seq -t x -s '' 1 2 | od -c
+seq -t x 1 | od -c
+seq -s , 1 | od -c
+seq -w -s , 9 10 | od -c
+seq -f '%g\n' 1 2 | od -c
+seq -f '\x41%g\101' 1 2 | od -c
+seq -w 1 3.5
+seq -w 1 1000 3000
+seq -w -- -10 5 5
+seq -w .1 3
+seq -w 1 1e3 | tail -1
+seq 1 .1 2 | tail -1
+seq 1 0.3 2
+seq 0 0.1 0.3
+printf 'abcdefg  x\n' | $D/unexpand -a | od -c
+printf 'abcdefg\tx\n' | $D/unexpand -a | od -c
+printf 'abcdefg \tx\n' | $D/unexpand -a | od -c
+printf 'abcde   \tx\n' | $D/unexpand -a | od -c
+printf 'a \tx\n' | $D/unexpand | od -c
+printf ' \tx y\t z\n' | $D/unexpand | od -c
+printf ' \t        x\n' | $D/unexpand | od -c
+printf '  x\n' | $D/unexpand -t 1 | od -c
+printf '  x\n' | $D/unexpand -t 2 | od -c
+printf ' x\n' | $D/unexpand -t 1 | od -c
+printf 'a   b   c\n' | $D/unexpand -t 2 | od -c
+printf 'a\t\tb\n' | $D/unexpand -t 4 | od -c
+printf 'ab            c\n' | $D/unexpand -t 4,8 | od -c
+printf 'ab  \n  c\n        d' | $D/unexpand -a -t 4 | od -c
+printf '        \b\b      x\n' | $D/unexpand | od -c
+printf '\343\201\202      x\n' | LC_ALL=C.UTF-8 $D/unexpand -a | od -c
+printf 'h\377\tx\n' | LC_ALL=C.UTF-8 $D/expand | od -c
+printf 'a\t\b\b\tb\n' | $D/expand | od -c
+printf 'a\tb\n' | $D/expand -t 4 - f2
+nl -w 2 -v -12 f1
+nl -w 2 -v 99 f1
+nl -w 1 -v -5 f1
+nl -b 'p^$' f1
+nl -l 0 f1
+nl -l -1 f1
+nl -s '\t' f1
+nl -b '' f1
+printf 'a\n\\:x\n\\:\n\\:\\:\\:\\:\nb\n' | $D/nl | od -c
+printf 'a\n\\:\\:' | $D/nl | od -c
+printf 'a\0b\nc\n' | $D/nl | od -c
+printf 'x\n' | $D/nl -d '' | od -c
+printf 'x\n:\ny\n' | $D/nl -d : 
+comm -i S2 s1
+printf 'a\nB\nc\n' > x1; printf 'A\nb\nC\nd\n' > x2; $D/comm -i x1 x2
+printf 'a\nB\nc\n' > x1; printf 'A\nb\nC\nd\n' > x2; LC_ALL=en_US.UTF-8 $D/comm x1 x2
+printf 'a\nB\nb\n' > x1; LC_ALL=en_US.UTF-8 $D/comm x1 x1
+printf '\303\244\n' > x1; printf '\303\204\n' > x2; $D/comm -i x1 x2
+printf 'b\na\n' > x1; $D/comm x1 s1
+uname -b -K
+uname -aU
+uname -av
+truncate -s 0 f5; ls -l f5 | awk '{print $5}'
+truncate -s -100 f5; ls -l f5 | awk '{print $5}'
+truncate -s '<10' f5; ls -l f5 | awk '{print $5}'
+truncate -s 1b f5; ls -l f5 | awk '{print $5}'
+truncate -s 1.5k f5; ls -l f5 | awk '{print $5}'
+truncate -s 010 f5; ls -l f5 | awk '{print $5}'
+truncate -s 9999999999999999999 f5
+truncate -s 3 nofile/x; echo $?
+truncate -r nofile f5; echo $?
+truncate -c -s 3 t9; echo $?
+truncate -d -o -1 -l 4 f5; echo $?
+truncate -d -o 0 -l 40 f5; od -c f5
+cut -c 3-2 f1; echo $?
+cut -c 1-2-3 f1
+cut -c a f1
+cut -f 1 -d : -w f1
+printf 'a:b\n' | $D/cut -d : -f 1- | od -c
+printf 'a:b\n' | $D/cut -d : -f 2-9 | od -c
+printf 'a\0b:c\n' | $D/cut -d : -f 1 | od -c
+printf 'a b c d\n' | $D/cut -d ' ' -f 1,3-
+printf 'a:b\n' | $D/cut -f 1 -d ' '
+printf '\303\244\303\266\303\274\n' | $D/cut -c 2-
+printf '\303\244\303\266\303\274\n' | $D/cut -b 3-
+printf 'a\303\266\303\274\n' | $D/cut -nb 1-2,4 | od -c
+printf '\377\303\266b\n' | $D/cut -c 2 | od -c
+printf 'a\n\n\\:\\:\n\nb\n\n\nc\n' | $D/nl -b a -l 2
+printf 'a:b\0c:d\n' | $D/cut -nb 2-4 | od -c
+printf '\303\244\303\266\303\274\n' | $D/cut -nb 2-4 | od -c
+printf '1\n2\n' | $D/uniq -c -f 0 -s 0
+comm -12 s1 s2 | $D/wc -l

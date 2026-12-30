@@ -4,18 +4,20 @@
  *
  * See http://opengroup.org/onlinepubs/9699919799/utilities/uniq.html
 
-USE_UNIQ(NEWTOY(uniq, "f#s#w#zicdu", TOYFLAG_USR|TOYFLAG_BIN))
+USE_UNIQ(NEWTOY(uniq, ">2f(skip-fields)#<0s(skip-chars)#<0w#<0D(all-repeated):;z(zero-terminated)i(ignore-case)c(count)d(repeated)u(unique)[!Dc][!Du]", TOYFLAG_USR|TOYFLAG_BIN))
 
 config UNIQ
   bool "uniq"
   default y
   help
-    usage: uniq [-cduiz] [-w MAXCHARS] [-f FIELDS] [-s CHAR] [INFILE [OUTFILE]]
+    usage: uniq [-cduiz] [-D[HOW]] [-w MAXCHARS] [-f FIELDS] [-s CHAR] [INFILE [OUTFILE]]
 
     Report or filter out repeated lines in a file
 
     -c	Show counts before each line
     -d	Show only lines that are repeated
+    -D	Show all copies of repeated lines. HOW to separate groups of them:
+    	none (default), prepend (empty line before), separate (after each)
     -u	Show only lines that are unique
     -i	Ignore case when comparing lines
     -z	Lines end with \0 not \n
@@ -28,87 +30,98 @@ config UNIQ
 #include "toys.h"
 
 GLOBALS(
+  char *D;
   long w, s, f;
 
-  long repeats;
+  FILE *out;
 )
 
-static char *skip(char *str)
+struct line {
+  char *str, *key;
+  size_t size;
+  long len, klen;
+  int ended;
+};
+
+// Read a line, and find the part of it to compare. Returns 0 at the end.
+static int get_line(struct line *ll, FILE *in, int eol)
 {
-  long nchars = TT.s, nfields = TT.f;
+  long fields = TT.f, chars = TT.s;
+  char *s, *end;
+  unsigned wc;
 
-  // Skip fields first
-  while (nfields--) {
-    while (*str && isspace(*str)) str++;
-    while (*str && !isspace(*str)) str++;
+  if (0>=(ll->len = getdelim(&ll->str, &ll->size, eol, in))) return 0;
+  s = ll->str;
+  end = s+ll->len;
+  if ((ll->ended = end[-1]==eol)) *--end = 0;
+
+  while (fields-- && s<end) {
+    while (s<end && isspace(*s)) s++;
+    while (s<end && !isspace(*s)) s++;
   }
-  // Skip chars
-  while (*str && nchars--) str++;
+  while (chars-- && s<end) s += maxof(utf8towc(&wc, s, end-s), 1);
+  if (FLAG(i)) {
+    free(ll->key);
+    ll->key = s = strlower(s);
+    end = s+strlen(s);
+  }
+  ll->klen = end-s;
+  if (FLAG(w)) ll->klen = minof(ll->klen, TT.w);
+  if (!FLAG(i)) ll->key = s;
 
-  return str;
+  return 1;
 }
 
-static void print_line(FILE *f, char *line)
+static void put_line(struct line *ll, int eol)
 {
-  if (TT.repeats ? FLAG(u) : FLAG(d)) return;
-  if (FLAG(c)) fprintf(f, "%7lu ", TT.repeats + 1);
-  fputs(line, f);
-  if (FLAG(z)) fputc(0, f);
+  if (ll->ended) ll->str[ll->len-1] = eol;
+  if (ll->len != fwrite(ll->str, 1, ll->len, TT.out)) perror_exit("write");
 }
 
 void uniq_main(void)
 {
-  FILE *infile = stdin, *outfile = stdout;
-  char *thisline = 0, *prevline = 0, *tmpline, eol = '\n';
-  size_t thissize, prevsize = 0, tmpsize;
+  FILE *in = stdin;
+  struct line lines[2], *old = lines, *new = lines+1, *temp;
+  int eol = FLAG(z) ? 0 : '\n', more;
+  unsigned long count = 1;
 
-  if (toys.optc >= 1) infile = xfopen(toys.optargs[0], "r");
-  if (toys.optc >= 2) outfile = xfopen(toys.optargs[1], "w");
+  if (TT.D && strcmp(TT.D, "none") && strcmp(TT.D, "prepend")
+    && strcmp(TT.D, "separate")) error_exit("bad -D%s", TT.D);
+  if (toys.optc && strcmp(*toys.optargs, "-")) in = xfopen(*toys.optargs, "r");
+  TT.out = stdout;
+  if (toys.optc>1 && strcmp(toys.optargs[1], "-"))
+    TT.out = xfopen(toys.optargs[1], "w");
 
-  if (FLAG(z)) eol = 0;
+  memset(lines, 0, sizeof(lines));
+  if (!get_line(old, in, eol)) return;
+  do {
+    more = get_line(new, in, eol);
+    if (more && new->klen==old->klen && !memcmp(new->key, old->key, old->klen)) {
+      if (FLAG(D)) {
+        if (count==1) {
+          if (TT.D && *TT.D=='p') fputc(eol, TT.out);
+          put_line(old, eol);
+        }
+        put_line(new, eol);
+      }
+      count++;
 
-  // If first line can't be read
-  if (getdelim(&prevline, &prevsize, eol, infile) < 0) return;
-
-  while (getdelim(&thisline, &thissize, eol, infile) > 0) {
-    int diff;
-    char *t1, *t2;
-
-    // If requested get the chosen fields + character offsets.
-    if (TT.f || TT.s) {
-      t1 = skip(thisline);
-      t2 = skip(prevline);
-    } else {
-      t1 = thisline;
-      t2 = prevline;
+      continue;
     }
 
-    if (!TT.w)
-      diff = !FLAG(i) ? strcmp(t1, t2) : strcasecmp(t1, t2);
-    else diff = !FLAG(i) ? strncmp(t1, t2, TT.w) : strncasecmp(t1, t2, TT.w);
-
-    if (!diff) TT.repeats++;
-    else {
-      print_line(outfile, prevline);
-
-      TT.repeats = 0;
-
-      tmpline = prevline;
-      prevline = thisline;
-      thisline = tmpline;
-
-      tmpsize = prevsize;
-      prevsize = thissize;
-      thissize = tmpsize;
+    // The line is another one, or there are no more
+    if (FLAG(D)) {
+      if (count>1 && TT.D && *TT.D=='s') fputc(eol, TT.out);
+    } else if (count>1 ? !FLAG(u) || FLAG(d) : !FLAG(d)) {
+      if (FLAG(c)) fprintf(TT.out, "%4lu ", count);
+      put_line(old, eol);
     }
-  }
+    count = 1;
+    temp = old;
+    old = new;
+    new = temp;
+  } while (more);
 
-  print_line(outfile, prevline);
-
-  if (CFG_TOYBOX_FREE) {
-    if (outfile != stdout) fclose(outfile);
-    if (infile != stdin) fclose(infile);
-    free(prevline);
-    free(thisline);
-  }
+  if (ferror(in)) perror_exit("read");
+  if (TT.out != stdout && fclose(TT.out)) perror_exit("%s", toys.optargs[1]);
 }

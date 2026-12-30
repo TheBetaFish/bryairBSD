@@ -1,0 +1,28 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt TRUNCATE 1
+.Os
+.Sh NAME
+.Nm truncate
+.Nd make files shorter or longer
+.Sh SYNOPSIS
+.Nm
+[\-c] {\-s SIZE|\-r FILE|\-d [\-o OFFSET] \-l LENGTH} file...
+.Sh DESCRIPTION
+.Bd -literal
+Set length of file(s), extending sparsely if necessary.
+
+\-c	Don't create file if it doesn't exist
+\-d	Zero LENGTH bytes at OFFSET instead, and free their disk space if possible
+\-l	LENGTH for \-d
+\-o	OFFSET for \-d (default 0)
+\-r	New size is that of FILE
+\-s	New size (with optional prefix and suffix)
+
+SIZE prefix: + add, \- subtract, < shrink to, > expand to,
+             / multiple rounding down, % multiple rounding up
+SIZE suffix: k=1024, m=1024^2, g=1024^3, t=1024^4, p=1024^5, e=1024^6
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

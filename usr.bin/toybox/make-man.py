@@ -8,25 +8,38 @@ import re
 
 SHORT = {
     "basename": "show the last part of a path",
+    "comm": "show which lines two sorted files share",
+    "cut": "show parts of each line",
     "dirname": "show a path without its last part",
+    "echo": "print the arguments",
+    "expand": "turn tabs into spaces",
     "false": "do nothing, and fail",
     "fsync": "write a file's changes to the disk",
+    "groups": "show the groups a user is in",
     "head": "show the beginning of files",
     "link": "give a file another name",
     "logname": "show the user's name",
     "mkdir": "make directories",
     "mkfifo": "make named pipes",
     "nice": "run a program with another priority",
+    "nl": "number lines",
     "nohup": "run a program that goes on after logging out",
     "paste": "put the lines of files next to each other",
     "printenv": "show environment variables",
     "pwd": "show the current directory",
+    "rev": "print each line backwards",
     "rmdir": "remove empty directories",
+    "seq": "count",
     "sleep": "wait for some time",
     "sync": "write all changes to the disks",
     "tee": "copy the input to files and to the output",
     "true": "do nothing, and succeed",
+    "truncate": "make files shorter or longer",
+    "tsort": "put things in an order where each comes after what it needs",
     "tty": "show the terminal's name",
+    "uname": "show information about the system",
+    "unexpand": "turn spaces into tabs",
+    "uniq": "leave out repeated lines",
     "unlink": "remove a file",
     "wc": "count lines, words and characters",
     "whoami": "show the user's name",
@@ -51,6 +64,8 @@ for name, short in SHORT.items():
     text = re.sub(r"!\[.*?\]! ?", "", text)
     lines = [x[4:] for x in text.split("\n") if not x.startswith("    !")]
     usage = lines.pop(0).split(name, 1)[1].strip()
+    while lines[0].startswith("     "):
+        usage += " " + lines.pop(0).strip()
     body = "\n".join(escape(x) for x in lines).strip("\n")
     page = f'''.\\" SPDX-License-Identifier: 0BSD
 .\\" Written by make-man.py, from the help in toybox.

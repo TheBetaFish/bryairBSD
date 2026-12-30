@@ -1,62 +1,41 @@
-/* echo.c - echo supporting -n and -e.
+/* echo.c - print the arguments
  *
  * Copyright 2007 Rob Landley <rob@landley.net>
  *
  * See http://opengroup.org/onlinepubs/9699919799/utilities/echo.html
  *
- * Deviations from posix: we parse command line options, as Linux has
- * consistently done since 1992. Posix defaults -e to on, we require -e.
- * We also honor -- to _stop_ option parsing (bash doesn't, we go with
- * consistency over compatibility here).
+ * Posix leaves -n and backslashes to the system. This does what BSD's always
+ * did: only -n as the first argument and \c at the very end are special, all
+ * else is printed as it is, even --help. Use printf for escape sequences.
 
-USE_ECHO(NEWTOY(echo, "^?Een[-eE]", TOYFLAG_BIN|TOYFLAG_MAYFORK|TOYFLAG_LINEBUF))
+USE_ECHO(NEWTOY(echo, 0, TOYFLAG_BIN|TOYFLAG_NOHELP|TOYFLAG_MAYFORK|TOYFLAG_LINEBUF))
 
 config ECHO
   bool "echo"
   default y
   help
-    usage: echo [-Een] [ARG...]
+    usage: echo [-n] [ARG...]
 
     Write each argument to stdout, one space between each, followed by a newline.
 
-    -E	Print escape sequences literally (default)
-    -e	Process the following escape sequences:
-    	\\  Backslash		\0NNN Octal (1-3 digit)	\xHH Hex (1-2 digit)
-    	\a  Alert (beep/flash)	\b  Backspace		\c  Stop here (no \n)
-    	\f  Form feed		\n  Newline		\r  Carriage return
-    	\t  Horizontal tab	\v  Vertical tab
-    -n	No trailing newline
+    -n	No trailing newline (only as the first argument)
+
+    A last argument that ends in \c does the same as -n. All other options and
+    backslashes are printed as they are, see printf.
 */
 
-#define FOR_echo
 #include "toys.h"
 
 void echo_main(void)
 {
-  int i = 0;
-  char *arg, *c, out[8];
+  char **arg = toys.optargs;
+  int len, newline = 1;
 
-  while ((arg = toys.optargs[i])) {
-    if (i++) putchar(' ');
-
-    // Should we output arg verbatim?
-
-    if (!FLAG(e)) {
-      xprintf("%s", arg);
-      continue;
-    }
-
-    // Handle -e
-
-    for (c = arg; *c; ) {
-      unsigned u;
-
-      if (*c == '\\' && c[1] == 'c') return;
-      if ((u = unescape2(&c, 1))<128) putchar(u);
-      else printf("%.*s", (int)wcrtomb(out, u, 0), out);
-    }
+  if (*arg && !strcmp(*arg, "-n")) newline = 0, arg++;
+  for (; *arg; arg++) {
+    len = strlen(*arg);
+    if (!arg[1] && len>1 && !strcmp(*arg+len-2, "\\c")) newline = 0, len -= 2;
+    xprintf("%.*s%s", len, *arg, arg[1] ? " " : "");
   }
-
-  // Output "\n" if no -n
-  if (!FLAG(n)) putchar('\n');
+  if (newline) xputc('\n');
 }

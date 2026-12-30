@@ -122,6 +122,7 @@ TOYS= \
 	tsort \
 	tty \
 	uname \
+	unexpand \
 	unicode \
 	uniq \
 	unix2dos \

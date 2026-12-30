@@ -383,15 +383,16 @@
 #undef FLAG_l
 #endif
 
-// comm <2>2321 <2>2321
+// comm <2>2i321 <2>2i321
 #undef OPTSTR_comm
-#define OPTSTR_comm "<2>2321"
+#define OPTSTR_comm "<2>2i321"
 #ifdef CLEANUP_comm
 #undef CLEANUP_comm
 #undef FOR_comm
 #undef FLAG_1
 #undef FLAG_2
 #undef FLAG_3
+#undef FLAG_i
 #endif
 
 // command   ^pVv
@@ -522,15 +523,16 @@
 #undef FLAG_s
 #endif
 
-// cut b*|c*|f*|F(regex-fields)*|C*|O(output-delimiter):d:sD(allow-duplicates)n[!cbfF] b*|c*|f*|F(regex-fields)*|C*|O(output-delimiter):d:sD(allow-duplicates)n[!cbfF]
+// cut b*|c*|f*|F(regex-fields)*|C*|O(output-delimiter):d:wsD(allow-duplicates)n[!cbfFC][!dw] b*|c*|f*|F(regex-fields)*|C*|O(output-delimiter):d:wsD(allow-duplicates)n[!cbfFC][!dw]
 #undef OPTSTR_cut
-#define OPTSTR_cut "b*|c*|f*|F(regex-fields)*|C*|O(output-delimiter):d:sD(allow-duplicates)n[!cbfF]"
+#define OPTSTR_cut "b*|c*|f*|F(regex-fields)*|C*|O(output-delimiter):d:wsD(allow-duplicates)n[!cbfFC][!dw]"
 #ifdef CLEANUP_cut
 #undef CLEANUP_cut
 #undef FOR_cut
 #undef FLAG_n
 #undef FLAG_D
 #undef FLAG_s
+#undef FLAG_w
 #undef FLAG_d
 #undef FLAG_O
 #undef FLAG_C
@@ -877,15 +879,12 @@
 #undef FLAG_a
 #endif
 
-// echo ^?Een[-eE] ^?Een[-eE]
+// echo    
 #undef OPTSTR_echo
-#define OPTSTR_echo "^?Een[-eE]"
+#define OPTSTR_echo 0
 #ifdef CLEANUP_echo
 #undef CLEANUP_echo
 #undef FOR_echo
-#undef FLAG_n
-#undef FLAG_e
-#undef FLAG_E
 #endif
 
 // eject   >1stT[!tT]
@@ -938,9 +937,9 @@
 #undef FOR_exit
 #endif
 
-// expand t* t*
+// expand ?t* ?t*
 #undef OPTSTR_expand
-#define OPTSTR_expand "t*"
+#define OPTSTR_expand "?t*"
 #ifdef CLEANUP_expand
 #undef CLEANUP_expand
 #undef FOR_expand
@@ -1353,9 +1352,9 @@
 #undef FOR_groupdel
 #endif
 
-// groups    
+// groups >1 >1
 #undef OPTSTR_groups
-#define OPTSTR_groups 0
+#define OPTSTR_groups ">1"
 #ifdef CLEANUP_groups
 #undef CLEANUP_groups
 #undef FOR_groups
@@ -2336,16 +2335,21 @@
 #undef FLAG_n
 #endif
 
-// nl v#=1l#w#<0=6b:n:s:E v#=1l#w#<0=6b:n:s:E
+// nl v#=1l#=1w#<1=6i#=1h:f:d:b:n:s:pE v#=1l#=1w#<1=6i#=1h:f:d:b:n:s:pE
 #undef OPTSTR_nl
-#define OPTSTR_nl "v#=1l#w#<0=6b:n:s:E"
+#define OPTSTR_nl "v#=1l#=1w#<1=6i#=1h:f:d:b:n:s:pE"
 #ifdef CLEANUP_nl
 #undef CLEANUP_nl
 #undef FOR_nl
 #undef FLAG_E
+#undef FLAG_p
 #undef FLAG_s
 #undef FLAG_n
 #undef FLAG_b
+#undef FLAG_d
+#undef FLAG_f
+#undef FLAG_h
+#undef FLAG_i
 #undef FLAG_w
 #undef FLAG_l
 #undef FLAG_v
@@ -2900,13 +2904,14 @@
 #undef FOR_sendevent
 #endif
 
-// seq <1>3?f:s:w[!fw] <1>3?f:s:w[!fw]
+// seq <1>3?f(format):s(separator):t(terminator):w(fixed-width)(equal-width) <1>3?f(format):s(separator):t(terminator):w(fixed-width)(equal-width)
 #undef OPTSTR_seq
-#define OPTSTR_seq "<1>3?f:s:w[!fw]"
+#define OPTSTR_seq "<1>3?f(format):s(separator):t(terminator):w(fixed-width)(equal-width)"
 #ifdef CLEANUP_seq
 #undef CLEANUP_seq
 #undef FOR_seq
 #undef FLAG_w
+#undef FLAG_t
 #undef FLAG_s
 #undef FLAG_f
 #endif
@@ -3564,13 +3569,17 @@
 #undef FOR_true
 #endif
 
-// truncate <1s:|c <1s:|c
+// truncate <1s:r:l#o#<0dc[!srd] <1s:r:l#o#<0dc[!srd]
 #undef OPTSTR_truncate
-#define OPTSTR_truncate "<1s:|c"
+#define OPTSTR_truncate "<1s:r:l#o#<0dc[!srd]"
 #ifdef CLEANUP_truncate
 #undef CLEANUP_truncate
 #undef FOR_truncate
 #undef FLAG_c
+#undef FLAG_d
+#undef FLAG_o
+#undef FLAG_l
+#undef FLAG_r
 #undef FLAG_s
 #endif
 
@@ -3585,12 +3594,13 @@
 #undef FLAG_i
 #endif
 
-// tsort >1 >1
+// tsort >1q >1q
 #undef OPTSTR_tsort
-#define OPTSTR_tsort ">1"
+#define OPTSTR_tsort ">1q"
 #ifdef CLEANUP_tsort
 #undef CLEANUP_tsort
 #undef FOR_tsort
+#undef FLAG_q
 #endif
 
 // tty s s
@@ -3711,9 +3721,9 @@
 #undef FLAG_a
 #endif
 
-// uname paomvrns paomvrns
+// uname >0bUKipaomvrns >0bUKipaomvrns
 #undef OPTSTR_uname
-#define OPTSTR_uname "paomvrns"
+#define OPTSTR_uname ">0bUKipaomvrns"
 #ifdef CLEANUP_uname
 #undef CLEANUP_uname
 #undef FOR_uname
@@ -3725,6 +3735,20 @@
 #undef FLAG_o
 #undef FLAG_a
 #undef FLAG_p
+#undef FLAG_i
+#undef FLAG_K
+#undef FLAG_U
+#undef FLAG_b
+#endif
+
+// unexpand at* at*
+#undef OPTSTR_unexpand
+#define OPTSTR_unexpand "at*"
+#ifdef CLEANUP_unexpand
+#undef CLEANUP_unexpand
+#undef FOR_unexpand
+#undef FLAG_t
+#undef FLAG_a
 #endif
 
 // unicode <1 <1
@@ -3735,9 +3759,9 @@
 #undef FOR_unicode
 #endif
 
-// uniq f#s#w#zicdu f#s#w#zicdu
+// uniq >2f(skip-fields)#<0s(skip-chars)#<0w#<0D(all-repeated):;z(zero-terminated)i(ignore-case)c(count)d(repeated)u(unique)[!Dc][!Du] >2f(skip-fields)#<0s(skip-chars)#<0w#<0D(all-repeated):;z(zero-terminated)i(ignore-case)c(count)d(repeated)u(unique)[!Dc][!Du]
 #undef OPTSTR_uniq
-#define OPTSTR_uniq "f#s#w#zicdu"
+#define OPTSTR_uniq ">2f(skip-fields)#<0s(skip-chars)#<0w#<0D(all-repeated):;z(zero-terminated)i(ignore-case)c(count)d(repeated)u(unique)[!Dc][!Du]"
 #ifdef CLEANUP_uniq
 #undef CLEANUP_uniq
 #undef FOR_uniq
@@ -3746,6 +3770,7 @@
 #undef FLAG_c
 #undef FLAG_i
 #undef FLAG_z
+#undef FLAG_D
 #undef FLAG_w
 #undef FLAG_s
 #undef FLAG_f
@@ -4404,6 +4429,7 @@
 #define FLAG_1 (1LL<<0)
 #define FLAG_2 (1LL<<1)
 #define FLAG_3 (1LL<<2)
+#define FLAG_i (1LL<<3)
 #endif
 
 #ifdef FOR_command
@@ -4533,13 +4559,14 @@
 #define FLAG_n (1LL<<0)
 #define FLAG_D (1LL<<1)
 #define FLAG_s (1LL<<2)
-#define FLAG_d (1LL<<3)
-#define FLAG_O (1LL<<4)
-#define FLAG_C (1LL<<5)
-#define FLAG_F (1LL<<6)
-#define FLAG_f (1LL<<7)
-#define FLAG_c (1LL<<8)
-#define FLAG_b (1LL<<9)
+#define FLAG_w (1LL<<3)
+#define FLAG_d (1LL<<4)
+#define FLAG_O (1LL<<5)
+#define FLAG_C (1LL<<6)
+#define FLAG_F (1LL<<7)
+#define FLAG_f (1LL<<8)
+#define FLAG_c (1LL<<9)
+#define FLAG_b (1LL<<10)
 #endif
 
 #ifdef FOR_date
@@ -4864,9 +4891,6 @@
 #ifndef TT
 #define TT this.echo
 #endif
-#define FLAG_n (1LL<<0)
-#define FLAG_e (1LL<<1)
-#define FLAG_E (1LL<<2)
 #endif
 
 #ifdef FOR_eject
@@ -6201,12 +6225,17 @@
 #define TT this.nl
 #endif
 #define FLAG_E (1LL<<0)
-#define FLAG_s (1LL<<1)
-#define FLAG_n (1LL<<2)
-#define FLAG_b (1LL<<3)
-#define FLAG_w (1LL<<4)
-#define FLAG_l (1LL<<5)
-#define FLAG_v (1LL<<6)
+#define FLAG_p (1LL<<1)
+#define FLAG_s (1LL<<2)
+#define FLAG_n (1LL<<3)
+#define FLAG_b (1LL<<4)
+#define FLAG_d (1LL<<5)
+#define FLAG_f (1LL<<6)
+#define FLAG_h (1LL<<7)
+#define FLAG_i (1LL<<8)
+#define FLAG_w (1LL<<9)
+#define FLAG_l (1LL<<10)
+#define FLAG_v (1LL<<11)
 #endif
 
 #ifdef FOR_nohup
@@ -6722,8 +6751,9 @@
 #define TT this.seq
 #endif
 #define FLAG_w (1LL<<0)
-#define FLAG_s (1LL<<1)
-#define FLAG_f (1LL<<2)
+#define FLAG_t (1LL<<1)
+#define FLAG_s (1LL<<2)
+#define FLAG_f (1LL<<3)
 #endif
 
 #ifdef FOR_set
@@ -7337,7 +7367,11 @@
 #define TT this.truncate
 #endif
 #define FLAG_c (1LL<<0)
-#define FLAG_s (1LL<<1)
+#define FLAG_d (1LL<<1)
+#define FLAG_o (1LL<<2)
+#define FLAG_l (1LL<<3)
+#define FLAG_r (1LL<<4)
+#define FLAG_s (1LL<<5)
 #endif
 
 #ifdef FOR_ts
@@ -7355,6 +7389,7 @@
 #ifndef TT
 #define TT this.tsort
 #endif
+#define FLAG_q (1LL<<0)
 #endif
 
 #ifdef FOR_tty
@@ -7479,6 +7514,19 @@
 #define FLAG_o (1LL<<5)
 #define FLAG_a (1LL<<6)
 #define FLAG_p (1LL<<7)
+#define FLAG_i (1LL<<8)
+#define FLAG_K (1LL<<9)
+#define FLAG_U (1LL<<10)
+#define FLAG_b (1LL<<11)
+#endif
+
+#ifdef FOR_unexpand
+#define CLEANUP_unexpand
+#ifndef TT
+#define TT this.unexpand
+#endif
+#define FLAG_t (1LL<<0)
+#define FLAG_a (1LL<<1)
 #endif
 
 #ifdef FOR_unicode
@@ -7498,9 +7546,10 @@
 #define FLAG_c (1LL<<2)
 #define FLAG_i (1LL<<3)
 #define FLAG_z (1LL<<4)
-#define FLAG_w (1LL<<5)
-#define FLAG_s (1LL<<6)
-#define FLAG_f (1LL<<7)
+#define FLAG_D (1LL<<5)
+#define FLAG_w (1LL<<6)
+#define FLAG_s (1LL<<7)
+#define FLAG_f (1LL<<8)
 #endif
 
 #ifdef FOR_unix2dos

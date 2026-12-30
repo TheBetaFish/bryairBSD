@@ -21,7 +21,7 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | --- | --- |
 | Desktop ([BDE](https://github.com/TheBetaFish/BDE)) | Our own, 0BSD |
 | Vulkan headers and loader | Our own, 0BSD |
-| Small commands | 24 replaced by toybox's, see below |
+| Small commands | 37 replaced by toybox's, see below |
 | `ps`, `killall`, `sysctl`, `mount` | Ours are ready to be compared. FreeBSD's are still the default |
 | Compression with xz | FreeBSD already uses XZ Utils, whose library and main commands are 0BSD |
 | Other commands, start scripts, C library | FreeBSD's |
@@ -31,33 +31,32 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 
 ## Commands
 
-Replaced: `basename` `dirname` `false` `fsync` `head` `link` `logname` `mkdir` `mkfifo`
-`nice` `nohup` `paste` `printenv` `pwd` `rmdir` `sleep` `sync` `tee` `true` `tty`
-`unlink` `wc` `whoami` `yes`
+Replaced: `basename` `comm` `cut` `dirname` `echo` `expand` `false` `fsync` `groups`
+`head` `link` `logname` `mkdir` `mkfifo` `nice` `nl` `nohup` `paste` `printenv` `pwd`
+`rev` `rmdir` `seq` `sleep` `sync` `tee` `true` `truncate` `tsort` `tty` `uname`
+`unexpand` `uniq` `unlink` `wc` `whoami` `yes`
 
 A few things about them are different now:
 
 - `wc` with a file doesn't put blanks before its numbers.
 - `mkdir -v` says more, and to the standard error.
 - `paste -s` always ends the last line.
+- `seq` prints whole numbers as they are. FreeBSD's prints `1e+06` for 1000001.
+- `tsort` has no `-d` and `-l`, and may choose another order that is right too.
+- `uniq` doesn't have the old `-1` and `+1`. Use `-f 1` and `-s 1`.
+- `cut` says so when a range is backwards, like `3-2`.
+- Bytes that aren't text no longer stop `cut`, `expand` and `rev`.
 
 Compared, and what toybox's lack before they can be next:
 
 | Command | What's missing |
 | --- | --- |
-| `cut` | `-w`, and `-s` with some lines |
-| `comm` | `-i` |
-| `echo` | It takes `-e` and `-E` as options, FreeBSD's prints them |
-| `expand` | Widths like `-4` |
+| `cat` | `-b`, `-l`, `-n` and `-s` |
 | `factor` | Numbers over 64 bits, and big primes take forever |
-| `groups` | It doesn't show all of them |
-| `nl` | `-i`, and lines without a number have other blanks |
-| `rev` | It breaks letters that aren't English ones |
-| `seq` | Counting down without being told to, and `-t` |
-| `truncate` | `-r` |
-| `tsort` | `-q`, and it has another order |
-| `uname` | `-b`, `-i`, `-K` and `-U`, and `-p` doesn't know |
-| `uniq` | `-D`, and `-c` has other blanks |
+| `id` | `-A`, `-M`, `-P`, `-c`, `-d`, `-p` and `-s` |
+
+The ones that every script uses, like `ls`, `cp`, `rm`, `chmod`, `sed` and `grep`, need
+a lot more cases before anyone can say what's missing.
 
 FreeBSD's versions stay in the source, for `/rescue`, for the tools that the build itself
 uses, and for `WITHOUT_TOYBOX`.

@@ -1115,7 +1115,7 @@ char *xgetdelim(FILE *fp, int delim)
 
   errno = 0;
   if (1>(ll = getdelim(&new, &len, delim, fp))) {
-    if (errno && errno != EINTR) perror_msg("getline");
+    if (ferror(fp) && errno != EINTR) perror_msg("getline");
     free(new);
     new = 0;
   }

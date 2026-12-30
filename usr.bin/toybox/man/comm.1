@@ -1,0 +1,24 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt COMM 1
+.Os
+.Sh NAME
+.Nm comm
+.Nd show which lines two sorted files share
+.Sh SYNOPSIS
+.Nm
+[\-123i] FILE1 FILE2
+.Sh DESCRIPTION
+.Bd -literal
+Read FILE1 and FILE2, which should be ordered, and produce three text
+columns as output: lines only in FILE1; lines only in FILE2; and lines
+in both files. Filename "\-" is a synonym for stdin.
+
+\-1	Suppress the output column of lines unique to FILE1
+\-2	Suppress the output column of lines unique to FILE2
+\-3	Suppress the output column of lines duplicated in FILE1 and FILE2
+\-i	Ignore case
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

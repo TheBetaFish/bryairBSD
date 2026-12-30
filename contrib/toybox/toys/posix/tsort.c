@@ -1,134 +1,166 @@
-/* tsort.c - topological sort dependency resolver
+/* tsort.c - put things in an order where each comes after what it needs
  *
- * Copyright 2023 Rob Landley <rob@landley.net>
+ * SPDX-License-Identifier: 0BSD
  *
  * See http://opengroup.org/onlinepubs/9699919799/utilities/tsort.html
+ *
+ * Cycles aren't an error, like on BSD: they're reported, and one of the pairs
+ * is ignored. Building libraries needs that, with -q.
 
-USE_TSORT(NEWTOY(tsort, ">1", TOYFLAG_USR|TOYFLAG_BIN))
+USE_TSORT(NEWTOY(tsort, ">1q", TOYFLAG_USR|TOYFLAG_BIN))
 
 config TSORT
   bool "tsort"
   default y
   help
-    usage: tsort [FILE]
+    usage: tsort [-q] [FILE]
 
-    Topological sort dependency resolver.
+    Topological sort. Read pairs of names, where the first has to come before
+    the second, and print all names in an order that respects this. A pair of
+    the same name twice only says that it exists.
 
-    Read pairs of input strings indicating before/after dependency relationships
-    and find an ordering that respects all dependencies. On success output each
-    string once to stdout, on failure print error and output cycle pairs.
+    -q	Don't report cycles. One of the pairs in each is ignored.
 */
 
+#define FOR_tsort
 #include "toys.h"
 
-// Comparison callback for qsort and bsearch: sort by second element
-static int sbse(char **a, char **b)
+struct node {
+  char *name;
+  long first,         // where the name was first seen
+       waiting,       // how many nodes have to come before it
+       in, out;       // lists of the pairs it is in, -1 ends them
+  char done, seen;
+};
+
+struct pair {
+  long from, to, nextin, nextout;
+  char ignored;
+};
+
+static int by_name(struct node *a, struct node *b)
 {
-  return strcmp(a[1], b[1]);
+  int rc = strcmp(a->name, b->name);
+
+  return rc ? : (a->first>b->first)-(a->first<b->first);
 }
 
-// Read pairs of "A must go before B" input strings into pair list. Sort pair
-// list by second element. Loop over list to find pairs where the first string
-// is not any pair's second string (I.E. nothing depends on this) and remove
-// each pair from list. For each removed pair, add first string to output
-// list, and also add second string to output if after removing it no other
-// pair has it as the second string. Suppress duplicates by checking each
-// string added to output against the strings added in the last 2 passes
-// through the pair list. (Because "a b c a" removes "c a" pair after checking
-// "a b" pair, so removing "a b" next pass would try to output "a" again.)
-// If a pass through the pair list finds no pairs to remove, what's left is
-// all circular dependencies.
+static int by_first(struct node *a, struct node *b)
+{
+  return (a->first>b->first)-(a->first<b->first);
+}
 
-// TODO: this treats NUL in input as EOF
+// Find a cycle among the nodes that wait for each other, and break it by
+// ignoring a pair. Returns the node which that pair kept waiting.
+static long break_cycle(struct node *nodes, struct pair *pairs, long start)
+{
+  long at, begin;
+  struct pair *pp;
+
+  // Each node that waits has one before it that waits too, so going back
+  // always ends in a circle. Pairs that are done with leave the list.
+  for (at = start; !nodes[at].seen; at = pp->from) {
+    nodes[at].seen = 1;
+    for (;;) {
+      pp = pairs+nodes[at].in;
+      if (!pp->ignored && !nodes[pp->from].done) break;
+      nodes[at].in = pp->nextin;
+    }
+  }
+
+  // Go around once more to show it
+  begin = at;
+  if (!FLAG(q)) fprintf(stderr, "tsort: cycle, last needs first:");
+  do {
+    if (!FLAG(q)) fprintf(stderr, " %s", nodes[at].name);
+    at = pairs[nodes[at].in].from;
+  } while (at != begin);
+  if (!FLAG(q)) fprintf(stderr, "\n");
+
+  for (at = start; nodes[at].seen; at = pairs[nodes[at].in].from)
+    nodes[at].seen = 0;
+  pairs[nodes[begin].in].ignored = 1;
+
+  return begin;
+}
+
 static void do_tsort(int fd, char *name)
 {
-  off_t plen = 0;
-  char *ss, **pair, *keep[2];
-  long count,    // remaining unprocessed pairs
-       len,      // total strings in pair list
-       out,      // most recently added output (counts down from len)
-       otop,     // out at start of this loop over pair[]
-       otop2,    // out at start of previous loop over pair[]
-       ii, jj, kk;
-  unsigned long sigh;
+  off_t len = 0;
+  char *data, *s, *end;
+  struct node *nodes;
+  struct pair *pairs;
+  long count = 0, total, ii, jj, *ids, *queue, head = 0, tail = 0, stuck = 0;
 
-  // bsearch()'s first argument is the element to search for,
-  // and sbse() compares the second element of each pair, so to find
-  // which FIRST element matches a second element, we need to feed bsearch
-  // keep-1 but the compiler clutches its pearls about this even when
-  // typecast to (void *), so do the usual LP64 trick to MAKE IT SHUT UP.
-  // (The search function adds 1 to each argument so we never access
-  // memory outside the pair.)
-  sigh = ((unsigned long)keep)-sizeof(*keep);
+  if (!(data = readfd(fd, 0, &len))) return perror_msg_raw(name);
 
-  // Count input entries in data block read from fd
-  if (!(ss = readfd(fd, 0, &plen))) return;
-  for (ii = len = 0; ii<plen; len++) {
-    while (isspace(ss[ii])) ii++;
-    if (ii==plen) break;
-    while (ii<plen && !isspace(ss[ii])) ii++;
+  // Split it into names
+  end = data+len;
+  for (s = data; s<end; count++) {
+    while (s<end && isspace(*s)) s++;
+    if (s==end) break;
+    while (s<end && !isspace(*s)) s++;
   }
-  if (len&1) error_exit("bad input (not pairs)");
-
-  // get dependency pair list, null terminate strings, mark depends-on-self
-  pair = xmalloc(len*sizeof(char *));
-  for (ii = len = 0;;) {
-    while (isspace(ss[ii])) ii++;
-    if (ii>=plen) break;
-    pair[len] = ss+ii;
-    while (ii<plen && !isspace(ss[ii])) ii++;
-    if (ii<plen) ss[ii++] = 0;
-    if ((len&1) && !strcmp(pair[len], pair[len-1])) pair[len] = pair[len-1];
-    len++;
+  if (count&1) error_exit("odd number of names");
+  if (!count) return;
+  nodes = xzalloc(count*sizeof(*nodes));
+  for (s = data, ii = 0; ii<count; ii++) {
+    while (isspace(*s)) s++;
+    nodes[ii].name = s;
+    nodes[ii].first = ii;
+    while (s<end && !isspace(*s)) s++;
+    *s++ = 0;
   }
 
-  // sort pair list by 2nd element to binary search "does anyone depend on this"
-  count = (out = otop = otop2 = len)/2;
-  qsort(pair, count, sizeof(keep), (void *)sbse);
+  // Give each different name a number, in the order they were first seen
+  ids = xmalloc(count*sizeof(long));
+  qsort(nodes, count, sizeof(*nodes), (void *)by_name);
+  for (total = ii = 0; ii<count; ii++) {
+    if (!ii || strcmp(nodes[total-1].name, nodes[ii].name))
+      nodes[total++] = nodes[ii];
+    ids[nodes[ii].first] = nodes[total-1].first;
+  }
+  qsort(nodes, total, sizeof(*nodes), (void *)by_first);
+  queue = xmalloc(count*sizeof(long));
+  for (ii = 0; ii<total; ii++) {
+    queue[nodes[ii].first] = ii;
+    nodes[ii].in = nodes[ii].out = -1;
+  }
+  for (ii = 0; ii<count; ii++) ids[ii] = queue[ids[ii]];
 
-  // repeat until pair list empty or nothing added to output list.
-  while (count) {
-    // find/remove/process pairs no other pair depends on
-    for (ii = 0; ii<count; ii++) {
-      // Find pair that depends on itself or no other pair depends on first str
-      memcpy(keep, pair+2*ii, sizeof(keep));
-      // The compiler won't shut up about keep-1 no matter how we typecast it.
-      if (keep[0]!=keep[1] && bsearch((void *)sigh, pair, count, sizeof(keep),
-          (void *)sbse)) continue;
+  // Go backwards, so that the lists are in the order of the input
+  count /= 2;
+  pairs = xzalloc(count*sizeof(*pairs));
+  for (ii = count; ii--;) {
+    struct pair *pp = pairs+ii;
 
-      // Remove from pair list
-      memmove(pair+2*ii, pair+2*(ii+1), (--count-ii)*sizeof(keep));
-      ii--;
+    pp->from = ids[2*ii];
+    pp->to = ids[2*ii+1];
+    if (pp->from == pp->to) continue;
+    nodes[pp->to].waiting++;
+    pp->nextin = nodes[pp->to].in;
+    nodes[pp->to].in = ii;
+    pp->nextout = nodes[pp->from].out;
+    nodes[pp->from].out = ii;
+  }
 
-      // Drop depends-on-self pairs that any other pair depends on
-      if (keep[0]==keep[1] &&
-          bsearch(keep, pair, count, sizeof(keep),(void *)sbse)) continue;
+  // Print what waits for nothing, and see what else that sets free
+  for (ii = 0; ii<total; ii++) if (!nodes[ii].waiting) queue[tail++] = ii;
+  while (head<total) {
+    if (head==tail) {
+      while (nodes[stuck].done) stuck++;
+      ii = break_cycle(nodes, pairs, stuck);
+      if (!--nodes[ii].waiting) queue[tail++] = ii;
 
-      // Process removed pair: add unique strings to output list in reverse
-      // order. Output is stored in space at end of list freed up by memmove(),
-      // defers output until we know there are no cycles, and zaps duplicates.
-      for (kk = 0;; kk++) {
-        // duplicate killer checks through previous TWO passes, because
-        // "a b c a" removes "c a" pair after checking "a b" pair, so removing
-        // "a b" next pass tries to output "a" again.
-
-        for (jj = out; jj<otop2; jj++) if (!strcmp(keep[kk], pair[jj])) break;
-        if (jj==otop2) pair[--out] = keep[kk];
-
-        // Print second string too if no other pair depends on it
-        if (kk || bsearch(keep, pair, count, sizeof(keep), (void *)sbse)) break;
-      }
+      continue;
     }
-    if (out == otop) break;
-    otop2 = otop;
-    otop = out;
+    ii = queue[head++];
+    nodes[ii].done = 1;
+    xprintf("%s\n", nodes[ii].name);
+    for (jj = nodes[ii].out; jj != -1; jj = pairs[jj].nextout)
+      if (!pairs[jj].ignored && !--nodes[pairs[jj].to].waiting)
+        queue[tail++] = pairs[jj].to;
   }
-
-  // If we couldn't empty the list there's a cycle
-  if (count) {
-    error_msg("cycle pairs");
-    while (count--) xprintf("%s %s\n", pair[count*2], pair[count*2+1]);
-  } else while (len>out) xprintf("%s\n", pair[--len]);
 }
 
 void tsort_main(void)

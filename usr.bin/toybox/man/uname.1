@@ -1,0 +1,36 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt UNAME 1
+.Os
+.Sh NAME
+.Nm uname
+.Nd show information about the system
+.Sh SYNOPSIS
+.Nm
+[\-asnrvmopiKUb]
+.Sh DESCRIPTION
+.Bd -literal
+Print system information.
+
+\-s	System name
+\-n	Network (domain) name
+\-r	Kernel Release number
+\-v	Kernel Version
+\-m	Machine (hardware) name
+\-a	All of the above (in order)
+
+\-o	Userspace type (same as \-s on BSD)
+\-p	Processor type
+
+Only on FreeBSD and systems made from it:
+
+\-i	Kernel configuration
+\-K	Version number of the kernel
+\-U	Version number of the userspace
+\-b	Build ID of the kernel
+
+An environment variable UNAME_X replaces what option \-X shows.
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

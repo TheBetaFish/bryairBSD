@@ -5,13 +5,13 @@
  * See http://opengroup.org/onlinepubs/9699919799/utilities/comm.html
 
 // <# and ># take single digit, so 321 define flags
-USE_COMM(NEWTOY(comm, "<2>2321", TOYFLAG_USR|TOYFLAG_BIN))
+USE_COMM(NEWTOY(comm, "<2>2i321", TOYFLAG_USR|TOYFLAG_BIN))
 
 config COMM
   bool "comm"
   default y
   help
-    usage: comm [-123] FILE1 FILE2
+    usage: comm [-123i] FILE1 FILE2
 
     Read FILE1 and FILE2, which should be ordered, and produce three text
     columns as output: lines only in FILE1; lines only in FILE2; and lines
@@ -20,10 +20,29 @@ config COMM
     -1	Suppress the output column of lines unique to FILE1
     -2	Suppress the output column of lines unique to FILE2
     -3	Suppress the output column of lines duplicated in FILE1 and FILE2
+    -i	Ignore case
 */
 
 #define FOR_comm
 #include "toys.h"
+
+// Sort order of the user's language, because that's what sort uses.
+static int compare(locale_t loc, char *one, char *two)
+{
+  int rc;
+
+  if (FLAG(i)) {
+    one = strlower(one);
+    two = strlower(two);
+  }
+  if (!(rc = strcoll_l(one, two, loc))) rc = strcmp(one, two);
+  if (FLAG(i)) {
+    free(one);
+    free(two);
+  }
+
+  return rc;
+}
 
 static void writeline(const char *line, int col)
 {
@@ -44,16 +63,18 @@ void comm_main(void)
   FILE *file[2];
   char *line[2];
   int i = 0;
+  locale_t loc = newlocale(LC_CTYPE_MASK|LC_COLLATE_MASK, "", 0);
 
+  if (!loc) loc = newlocale(LC_ALL_MASK, "C", 0);
   for (i = 0; i<2; i++) {
     file[i] = strcmp(toys.optargs[i], "-")?xfopen(toys.optargs[i], "r"):stdin;
     line[i] = xgetline(file[i]);
   }
 
-  if (toys.optflags == 7) return;
+  if (FLAG(1) && FLAG(2) && FLAG(3)) return;
 
   while (line[0] && line[1]) {
-    int order = strcmp(line[0], line[1]);
+    int order = compare(loc, line[0], line[1]);
 
     if (!order) {
       writeline(line[0], 2);

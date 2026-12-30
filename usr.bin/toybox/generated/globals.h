@@ -19,7 +19,7 @@ struct mktemp_data {
 };
 
 struct seq_data {
-  char *s, *f;
+  char *t, *s, *f;
 
   int precision, buflen;
 };
@@ -169,7 +169,8 @@ struct timeout_data {
 };
 
 struct truncate_data {
-  char *s;
+  long o, l;
+  char *r, *s;
 
   long long size;
   int type;
@@ -220,7 +221,7 @@ struct cut_data {
   struct arg_list *select[5]; // we treat them the same, so loop through
 
   unsigned line;
-  int pairs;
+  int pairs, dlen;
   regex_t reg;
 };
 
@@ -298,10 +299,6 @@ struct iconv_data {
   void *ic;
 };
 
-struct id_data {
-  int is_groups;
-};
-
 struct kill_data {
   char *s;
   struct arg_list *o;
@@ -342,11 +339,14 @@ struct nice_data {
 };
 
 struct nl_data {
-  char *s, *n, *b;
-  long w, l, v;
+  char *s, *n, *b, *d, *f, *h;
+  long i, w, l, v;
 
   // Count of consecutive blank lines for -l has to persist between files
-  long lcount, slen;
+  long lcount, num;
+  char *mode[3], delim[3];
+  int section;
+  regex_t reg[3];
 };
 
 struct od_data {
@@ -439,9 +439,10 @@ struct touch_data {
 };
 
 struct uniq_data {
+  char *D;
   long w, s, f;
 
-  long repeats;
+  FILE *out;
 };
 
 struct uudecode_data {
@@ -512,7 +513,6 @@ extern union global_union {
 	struct grep_data grep;
 	struct head_data head;
 	struct iconv_data iconv;
-	struct id_data id;
 	struct kill_data kill;
 	struct ln_data ln;
 	struct logger_data logger;

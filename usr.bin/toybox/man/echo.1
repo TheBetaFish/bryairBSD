@@ -1,0 +1,22 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt ECHO 1
+.Os
+.Sh NAME
+.Nm echo
+.Nd print the arguments
+.Sh SYNOPSIS
+.Nm
+[\-n] [ARG...]
+.Sh DESCRIPTION
+.Bd -literal
+Write each argument to stdout, one space between each, followed by a newline.
+
+\-n	No trailing newline (only as the first argument)
+
+A last argument that ends in \ec does the same as \-n. All other options and
+backslashes are printed as they are, see printf.
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

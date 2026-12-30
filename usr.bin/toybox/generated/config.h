@@ -73,6 +73,9 @@
 #define CFG_EXPAND 1
 #define USE_EXPAND(...) __VA_ARGS__
 #define SKIP_EXPAND(...)
+#define CFG_UNEXPAND 1
+#define USE_UNEXPAND(...) __VA_ARGS__
+#define SKIP_UNEXPAND(...)
 #define CFG_FALSE 1
 #define USE_FALSE(...) __VA_ARGS__
 #define SKIP_FALSE(...)

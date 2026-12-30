@@ -1,0 +1,26 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt SEQ 1
+.Os
+.Sh NAME
+.Nm seq
+.Nd count
+.Sh SYNOPSIS
+.Nm
+[\-w|\-f fmt_str] [\-s sep_str] [\-t end_str] [first] [increment] last
+.Sh DESCRIPTION
+.Bd -literal
+Count from first to last, by increment. Omitted arguments default
+to 1, and increment to \-1 if first is larger than last. Two arguments are
+used as first and last. Arguments can be negative or floating point.
+
+\-f	Use fmt_str as a printf\-style floating point format string
+\-s	Use sep_str as separator, default is a newline character
+\-t	Print separator and end_str after the last number
+\-w	Pad to equal width with leading zeroes
+
+The strings can have escape sequences like \en and \et.
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

@@ -1,0 +1,24 @@
+.\" SPDX-License-Identifier: 0BSD
+.\" Written by make-man.py, from the help in toybox.
+.Dd December 30, 2026
+.Dt EXPAND 1
+.Os
+.Sh NAME
+.Nm expand
+.Nd turn tabs into spaces
+.Sh SYNOPSIS
+.Nm
+[\-t TABLIST] [FILE...]
+.Sh DESCRIPTION
+.Bd -literal
+Expand tabs to spaces according to tabstops.
+
+\-t	TABLIST
+
+Specify tab stops, either a single number instead of the default 8,
+or a comma separated list of increasing numbers representing tabstop
+positions (absolute, not increments) with each additional tab beyond
+that becoming one space. The old way to write \-t 4,8 is \-4,8.
+.Ed
+.Sh SEE ALSO
+.Xr toybox 1

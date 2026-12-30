@@ -7,7 +7,7 @@
  * See http://opengroup.org/onlinepubs/9699919799/utilities/id.html
 
 USE_ID(NEWTOY(id, ">1"SKIP_TOYBOX_LSM_NONE("Z")"nGgru[!"SKIP_TOYBOX_LSM_NONE("Z")"Ggu]", TOYFLAG_USR|TOYFLAG_BIN|TOYFLAG_MOREHELP(!CFG_TOYBOX_LSM_NONE)))
-USE_GROUPS(NEWTOY(groups, NULL, TOYFLAG_USR|TOYFLAG_BIN))
+USE_GROUPS(NEWTOY(groups, ">1", TOYFLAG_USR|TOYFLAG_BIN))
 USE_LOGNAME(NEWTOY(logname, ">0", TOYFLAG_USR|TOYFLAG_BIN))
 USE_WHOAMI(OLDTOY(whoami, logname, TOYFLAG_USR|TOYFLAG_BIN))
 
@@ -55,10 +55,6 @@ config WHOAMI
 #define FORCE_FLAGS
 #include "toys.h"
 
-GLOBALS(
-  int is_groups;
-)
-
 static void showone(char *prefix, char *s, unsigned u, int done)
 {
   if (FLAG(n)) printf("%s%s", prefix, s);
@@ -93,7 +89,6 @@ static void do_id(char *username)
     if (!pw) error_exit("no such user '%s'", username);
     uid = euid = pw->pw_uid;
     gid = egid = pw->pw_gid;
-    if (TT.is_groups) printf("%s : ", pw->pw_name);
   }
 
   pw = xgetpwuid(FLAG(r) ? uid : euid);
@@ -102,8 +97,9 @@ static void do_id(char *username)
   grp = xgetgrgid(FLAG(r) ? gid : egid);
   if (FLAG(g)) showone("", grp->gr_name, grp->gr_gid, 1);
 
-  ngroups = username ? getgrouplist(username, gid, groups, &i)
-    : getgroups(i, groups);
+  // Only on Linux does getgrouplist() return how many there are, else it's 0.
+  if (!username) ngroups = getgroups(i, groups);
+  else ngroups = getgrouplist(username, gid, groups, &i)<0 ? -1 : i;
   if (ngroups<0) perror_exit("getgroups");
 
   if (FLAG(G)) {
@@ -162,7 +158,6 @@ void id_main(void)
 
 void groups_main(void)
 {
-  TT.is_groups = 1;
   toys.optflags = FLAG_G|FLAG_n;
   id_main();
 }
