@@ -54,17 +54,17 @@ mkfifo f1 p9; ls p9; rm -f p9
 mkfifo
 mkfifo nodir/x
 mkfifo -m zz p1; ls p1
-nice $D/nice
+$D/nice $D/nice
 nice
-nice -n 5 $D/nice
-nice -n 5 $D/nice -n 3 $D/nice
-nice -5 $D/nice
-nice -n -5 $D/nice
+$D/nice -n 5 $D/nice
+$D/nice -n 5 $D/nice -n 3 $D/nice
+$D/nice -5 $D/nice
+$D/nice -n -5 $D/nice
 nice -n 5
 nice -n x true
 nice nothere
 nice ./f1
-nice -n 40 $D/nice
+$D/nice -n 40 $D/nice
 nice sh -c "exit 7"
 nohup echo hi
 nohup sh -c "echo err >&2"
@@ -371,7 +371,7 @@ head -n 5 big nofile f1
 head -c 0 f1
 head -1 f1 f2
 nohup sh -c "exec cat" < f1
-nice -n 0 $D/nice
+$D/nice -n 0 $D/nice
 link f1 nodir/x
 unlink link/x
 pwd -LP
@@ -387,3 +387,17 @@ mkdir -p -m 1777 m1/m2; ls -ld m1 m1/m2 | cut -c1-10; rm -r m1
 mkdir -p -m 1777 d; ls -ld d | cut -c1-10
 mkdir -m 2755 m1; ls -ld m1 | cut -c1-10; rmdir m1
 mkdir -m g+s m1; ls -ld m1 | cut -c1-10; rmdir m1
+nice -4 sh -c "exit 3"
+$D/nice -+5 $D/nice
+$D/nice --5 $D/nice
+nice -4
+nice -x true
+nice -5x true
+nice -n 3 sh -c "exit 4"
+$D/nice -n3 $D/nice
+$D/nice -- $D/nice
+nice -- sh -c "exit 5"
+paste - - - - < f3
+head -3 < f3
+nohup -- echo hi
+nohup echo -n x

@@ -4,7 +4,7 @@
  *
  * See http://opengroup.org/onlinepubs/9699919799/utilities/nice.html
 
-USE_NICE(NEWTOY(nice, "^<1n#", TOYFLAG_BIN))
+USE_NICE(NEWTOY(nice, "?^<1n#", TOYFLAG_BIN))
 
 config NICE
   bool "nice"
@@ -31,7 +31,16 @@ GLOBALS(
 
 void nice_main(void)
 {
+  char *s = *toys.optargs, *end;
+
   if (!toys.optflags) TT.n = 10;
+
+  // Handle old "-5" and "--5" style arguments. Scripts still use them.
+  if (*s == '-') {
+    if (!FLAG(n)) TT.n = strtol(s+1, &end, 10);
+    if (FLAG(n) || end == s+1 || *end) help_exit("Unknown option '%s'", s+1);
+    if (!*++toys.optargs) help_exit("Needs 1 argument");
+  }
 
   errno = 0;
   if (nice(TT.n)==-1 && errno) {

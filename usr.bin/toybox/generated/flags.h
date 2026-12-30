@@ -2327,9 +2327,9 @@
 #undef FLAG_p
 #endif
 
-// nice ^<1n# ^<1n#
+// nice ?^<1n# ?^<1n#
 #undef OPTSTR_nice
-#define OPTSTR_nice "^<1n#"
+#define OPTSTR_nice "?^<1n#"
 #ifdef CLEANUP_nice
 #undef CLEANUP_nice
 #undef FOR_nice
