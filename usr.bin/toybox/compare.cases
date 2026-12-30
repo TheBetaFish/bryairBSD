@@ -401,3 +401,15 @@ paste - - - - < f3
 head -3 < f3
 nohup -- echo hi
 nohup echo -n x
+nice uname -K
+nohup uname -K
+(trap "" HUP; exec $D/sleep 1) & sleep .4; kill -HUP $!; wait $!; echo $?
+(trap "" TERM; exec $D/sleep 1) & sleep .4; kill $!; wait $!; echo $?
+(exec $D/sleep 1) & sleep .4; kill -HUP $!; wait $! 2> /dev/null; echo $?
+$D/nohup sleep 1 & sleep .4; kill -HUP $!; wait $!; echo $?
+$D/nohup $D/sleep 1 & sleep .4; kill -HUP $!; wait $!; echo $?
+$D/nohup $D/nice $D/sleep 1 & sleep .4; kill -HUP $!; wait $!; echo $?
+(trap "" PIPE; $D/yes 2> /dev/null; echo $? >&2) | head -1
+$D/yes | head -2
+(trap "" INT; $D/tee f9 < f1); cat f9
+$D/sleep 1 & sleep .3; ps -o comm= -p $!; wait
