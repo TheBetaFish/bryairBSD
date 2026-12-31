@@ -1,0 +1,86 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt KILLALL 1
+.Os
+.Sh NAME
+.Nm killall
+.Nd send a signal to processes by name
+.Sh SYNOPSIS
+.Nm
+.Op Fl delmqsvz
+.Op Fl I
+.Op Fl Ar signal
+.Op Fl c Ar name
+.Op Fl j Ar jail
+.Op Fl t Ar tty
+.Op Fl u Ar user
+.Op Ar name ...
+.Nm
+.Fl l
+.Sh DESCRIPTION
+.Nm
+sends a signal to all processes called
+.Ar name
+that belong to you.
+Root's go to everyone's.
+A script is found by its own name.
+Kernel processes and
+.Nm
+itself are never chosen.
+.Pp
+Without a
+.Ar signal
+it's
+.Dv TERM .
+It's a name, with or without
+.Ql SIG ,
+or a number.
+.Pp
+The options are:
+.Bl -tag -width indent
+.It Fl c Ar name
+Only those that are called that, too.
+.It Fl d
+Send nothing.
+Print a lot about what would be sent.
+.It Fl e
+Compare
+.Fl u
+with the effective user, and not the real one.
+.It Fl I
+Ask before each one.
+.It Fl j Ar jail
+Only those in this jail. 0 is outside of jails.
+.It Fl l
+Print the names of all signals.
+.It Fl m
+Each
+.Ar name
+is an extended regular expression; see
+.Xr re_format 7 .
+.It Fl q
+Say nothing if there are none.
+.It Fl s
+Send nothing.
+Print what would be sent.
+.It Fl t Ar tty
+Only those of this terminal.
+.It Fl u Ar user
+Only those of this user.
+.It Fl v
+Print what is sent.
+.It Fl z
+Try it with zombies, too.
+.El
+.Sh EXIT STATUS
+.Nm
+exits with 0 if there was a process to send it to, and with 1 if not.
+.Sh EXAMPLES
+.Dl killall -HUP syslogd
+.Dl killall -m 'sh$' -u robin
+.Sh SEE ALSO
+.Xr kill 1 ,
+.Xr pidof 1 ,
+.Xr ps 1 ,
+.Xr sigaction 2 ,
+.Xr jail 8

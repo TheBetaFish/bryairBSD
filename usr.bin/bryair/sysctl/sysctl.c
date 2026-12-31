@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sysexits.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -41,7 +42,7 @@ static struct {
 	size_t buffer;
 } opt;
 
-static int failed;
+static int failed;		/* How many; it's also what is returned. */
 
 static const struct {
 	const char *name;	/* What -t says. */
@@ -414,7 +415,9 @@ show(const struct oid *o, int listed)
 	if ((type == CTLTYPE_OPAQUE || type == CTLTYPE_NODE) &&
 	    !opt.opaque && !opt.raw &&
 	    known_struct(o) < 0) {
-		if (!listed && !opt.quiet)
+		len = 0;
+		(void)sysctl(o->id, (u_int)o->n, NULL, &len, NULL, 0);
+		if (!listed && !opt.quiet && len)
 			warnx("%s: opaque; use -o or -x to see it", o->name);
 		return;
 	}
@@ -425,7 +428,7 @@ show(const struct oid *o, int listed)
 		    errno == EPERM || errno == ENOTCONN || errno == EINVAL)))
 			warn("%s", o->name);
 		if (!listed)
-			failed = 1;
+			failed++;
 		return;
 	}
 	if (!len && type != CTLTYPE_STRING) {
@@ -456,8 +459,8 @@ show_branch(const struct oid *top)
 		o.n = 1;
 	}
 	/* Values that are left out of lists are only named and described. */
-	while (next(&o, top->n && (opt.names_only || opt.describe ||
-	    opt.type || opt.format))) {
+	while (next(&o, opt.names_only || (top->n && (opt.describe ||
+	    opt.type || opt.format)))) {
 		if (o.n < top->n ||
 		    memcmp(o.id, top->id, top->n * sizeof(int)))
 			break;
@@ -548,23 +551,23 @@ set(const struct oid *o, char *text)
 		warnx("%s: can't be changed%s", o->name,
 		    o->kind & CTLFLAG_TUN ? " while the system runs; set it in "
 		    "/boot/loader.conf and restart" : "");
-		failed = 1;
+		failed++;
 		return;
 	}
 	if (type == CTLTYPE_OPAQUE) {
 		warnx("%s: can't set this type", o->name);
-		failed = 1;
+		failed++;
 		return;
 	}
 	if ((len = parse_value(o, text, bytes, sizeof(bytes))) < 0) {
 		warnx("%s: that isn't a valid %s", o->name, types[type].name);
-		failed = 1;
+		failed++;
 		return;
 	}
 	old = o->kind & CTLFLAG_RD ? read_value(o, &old_len) : NULL;
 	if (sysctl(o->id, (u_int)o->n, NULL, NULL, bytes, (size_t)len)) {
 		warn("%s", o->name);
-		failed = 1;
+		failed++;
 	} else if (!opt.raw) {
 		if (!opt.no_names)
 			printf("%s%s", o->name, opt.equals ? "=" : ": ");
@@ -601,13 +604,13 @@ handle(char *arg, const char *place)
 			return;
 		if (!opt.quiet)
 			warnx("%sunknown setting '%s'", place, arg);
-		failed = 1;
+		failed++;
 		return;
 	}
 	if ((o.kind & CTLTYPE) == CTLTYPE_NODE) {
 		if (value) {
 			warnx("%s%s: is a branch, not a setting", place, o.name);
-			failed = 1;
+			failed++;
 			return;
 		}
 		if (opt.describe && !opt.names_only)
@@ -709,7 +712,7 @@ main(int argc, char **argv)
 			files[nfiles].f = strcmp(optarg, "-") ?
 			    fopen(optarg, "re") : stdin;
 			if (!files[nfiles++].f)
-				err(1, "%s", optarg);
+				err(EX_NOINPUT, "%s", optarg);
 			break;
 		case 'h': opt.human = 1; break;
 		case 'i': opt.ignore = 1; break;
@@ -756,5 +759,5 @@ main(int argc, char **argv)
 		handle(*argv, "");
 	if (fflush(stdout))
 		err(1, "stdout");
-	return failed;
+	return MIN(failed, EX__BASE - 1);
 }

@@ -146,42 +146,56 @@ show_plain(const struct statfs *m)
 				printf("%02x", id[i]);
 		}
 		if (m->f_nvnodelistsize)
-			printf(", vnodes: count %u", m->f_nvnodelistsize);
+			printf(", vnodes: count %u ", m->f_nvnodelistsize);
 	}
 	printf(")\n");
 }
 
-/* Prints a field of fstab(5), where spaces and the like are octal. */
+/*
+ * Prints a field of fstab(5), where spaces and the like are octal, and tabs up
+ * to where the next one begins.
+ */
 static void
-print_field(const char *s)
+print_field(const char *s, int width)
 {
+	int n = 0;
+
 	for (; *s; s++) {
 		if (strchr(" \t\n\\#", *s))
-			printf("\\%03o", (unsigned char)*s);
-		else
+			n += printf("\\%03o", (unsigned char)*s);
+		else {
 			putchar(*s);
+			n++;
+		}
 	}
+	do
+		putchar('\t');
+	while ((n = (n / 8 + 1) * 8) < width);
 }
 
 static void
 show_fstab(const struct statfs *m)
 {
 	struct fstab *entry = getfsfile(m->f_mntonname);
+	char options[512];
 	int pass = 0;
 
-	print_field(m->f_mntfromname);
-	putchar('\t');
-	print_field(m->f_mntonname);
-	printf("\t%s\t%s", m->f_fstypename,
-	    m->f_flags & MNT_RDONLY ? "ro" : "rw");
+	print_field(m->f_mntfromname, 24);
+	print_field(m->f_mntonname, 24);
+	print_field(m->f_fstypename, 8);
+	strlcpy(options, m->f_flags & MNT_RDONLY ? "ro" : "rw",
+	    sizeof(options));
 	for (size_t i = 0; i < nitems(flags); i++)
 		if (flags[i].listed && flags[i].flag != MNT_RDONLY &&
-		    (m->f_flags & flags[i].flag))
-			printf(",%s", flags[i].option);
+		    (m->f_flags & flags[i].flag)) {
+			strlcat(options, ",", sizeof(options));
+			strlcat(options, flags[i].option, sizeof(options));
+		}
+	print_field(options, 16);
 	/* Without an entry, what fstab(5) would usually have. */
 	if (!strcmp(m->f_fstypename, "ufs"))
 		pass = strcmp(m->f_mntonname, "/") ? 2 : 1;
-	printf("\t%d %d\n", entry ? entry->fs_freq : pass,
+	printf("%d %d\n", entry ? entry->fs_freq : pass,
 	    entry ? entry->fs_passno : pass);
 }
 
@@ -364,7 +378,7 @@ run_program(const struct request *r, char *path)
 	argv[n] = NULL;
 
 	if (opt.dry || opt.verbose) {
-		printf("%s", path);
+		printf("exec: %s", r->program ? path : argv[0]);
 		for (int i = 1; i < n; i++)
 			print_quoted(argv[i]);
 		putchar('\n');
@@ -415,7 +429,11 @@ try_nmount(const struct request *r, uint64_t how, char *why, size_t size)
 		    flags[i].flag > INT32_MAX && (how & flags[i].flag))
 			add_pair(iov, &n, flags[i].option, NULL);
 	for (size_t i = 0; i < r->noptions; i++) {
-		char *name = strdup(r->options[i]), *value;
+		char *name, *value;
+
+		if ((how & MNT_RDONLY) && !strcmp(r->options[i], "noro"))
+			continue;	/* autoro's second try */
+		name = strdup(r->options[i]);
 
 		if (!name)
 			err(1, NULL);
@@ -437,15 +455,18 @@ call_nmount(const struct request *r)
 	char why[256];
 
 	if (opt.dry || opt.verbose) {
-		printf("nmount fstype=%s from=%s fspath=%s", r->type, r->from,
-		    r->on);
+		printf("mount -t %s", r->type);
 		for (size_t i = 0; i < nitems(flags); i++)
 			if (!flags[i].inverted &&
 			    strcmp(flags[i].option, "rdonly") &&
 			    (r->flags & flags[i].flag))
-				printf(" %s", flags[i].option);
-		for (size_t i = 0; i < r->noptions; i++)
+				printf(" -o %s", flags[i].option);
+		for (size_t i = 0; i < r->noptions; i++) {
+			printf(" -o");
 			print_quoted(r->options[i]);
+		}
+		print_quoted(r->from);
+		print_quoted(r->on);
 		putchar('\n');
 		if (opt.dry)
 			return 0;
@@ -490,7 +511,7 @@ do_mount(const char *type, const char *from, const char *node,
     const char *fstab_options)
 {
 	struct request r = { .type = type, .from = from };
-	char on[PATH_MAX], program[PATH_MAX];
+	char on[PATH_MAX], program[PATH_MAX], noro[] = "noro";
 	struct stat st;
 	int status, use_program = 0;
 
@@ -509,6 +530,10 @@ do_mount(const char *type, const char *from, const char *node,
 		r.flags |= MNT_RDONLY;
 	if (opt.rw)
 		r.flags &= ~(uint64_t)MNT_RDONLY;
+	/* The kernel only makes it writable again if that's said. */
+	if ((r.flags & MNT_UPDATE) && !(r.flags & MNT_RDONLY) &&
+	    r.noptions < nitems(r.options))
+		r.options[r.noptions++] = noro;
 	if ((r.flags & MNT_ACLS) && (r.flags & MNT_NFS4ACLS)) {
 		warnx("%s: acls and nfsv4acls don't go together", node);
 		return 1;
@@ -631,6 +656,9 @@ mount_one(const char *what)
 		warnx("%s: is %s in %s", what, e->fs_vfstype, getfstab());
 		return 1;
 	}
+	/* The root is always there already, and may only be read at first. */
+	if (!strcmp(e->fs_file, "/"))
+		opt.update = 1;
 	return do_mount(strdup(e->fs_vfstype), strdup(e->fs_spec),
 	    strdup(e->fs_file), strdup(e->fs_mntops));
 }
@@ -681,7 +709,9 @@ main(int argc, char **argv)
 	if (opt.options && has_option(opt.options, "update"))
 		opt.update = 1;
 
-	if (opt.all) {
+	if (opt.fstab_format && !argc && !opt.update && !opt.options)
+		show_all();
+	else if (opt.all) {
 		if (argc)
 			usage();
 		status = mount_all();

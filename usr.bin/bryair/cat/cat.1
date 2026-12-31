@@ -1,0 +1,75 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt CAT 1
+.Os
+.Sh NAME
+.Nm cat
+.Nd write files to standard output
+.Sh SYNOPSIS
+.Nm
+.Op Fl AbeElnstTuv
+.Op Ar
+.Sh DESCRIPTION
+.Nm
+writes each
+.Ar file
+to standard output, one after the other.
+Without one, or for one that is
+.Sq Fl ,
+that's what comes from standard input.
+If a
+.Ar file
+is a UNIX domain socket,
+.Nm
+connects to it and reads until it ends.
+A file that is also the output is left out.
+.Pp
+The options are:
+.Bl -tag -width indent
+.It Fl A
+The same as
+.Fl vET .
+.It Fl b
+Number the lines that aren't empty.
+.It Fl e
+The same as
+.Fl vE .
+.It Fl E
+Show a
+.Ql $
+at the end of each line.
+.It Fl l
+Lock standard output with
+.Xr fcntl 2 ,
+and wait for that if someone else has.
+.It Fl n
+Number all lines.
+.It Fl s
+Make one empty line of several.
+.It Fl t
+The same as
+.Fl vT .
+.It Fl T
+Show a tab as
+.Ql ^I .
+.It Fl u
+Write each character at once.
+.It Fl v
+Show what can't be printed:
+.Ql ^X
+for control-X,
+.Ql ^?
+for delete, and
+.Ql M-
+before a character whose highest bit is set.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Put two files into a third:
+.Pp
+.Dl cat first second > both
+.Sh SEE ALSO
+.Xr bpager 1 ,
+.Xr head 1 ,
+.Xr fcntl 2

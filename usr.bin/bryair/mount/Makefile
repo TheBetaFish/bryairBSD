@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 
 PROG=	mount
-BINDIR=	${BRYAIRDIR}
-MAN=
+BINDIR=	/sbin
+MAN=	mount.8
 
 .include <bsd.prog.mk>

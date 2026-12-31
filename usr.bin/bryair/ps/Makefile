@@ -2,8 +2,7 @@
 
 PROG=	ps
 SRCS=	ps.c proc.c
-BINDIR=	${BRYAIRDIR}
-MAN=
+BINDIR=	/bin
 LIBADD=	jail
 
 .include <bsd.prog.mk>

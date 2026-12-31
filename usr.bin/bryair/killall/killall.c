@@ -49,21 +49,15 @@ signal_number(const char *s)
 	return -1;
 }
 
+/* In two lines, however long they are, as scripts read these. */
 static void
 list_signals(void)
 {
-	int column = 0;
+	int half = (sys_nsig + 1) / 2;
 
-	for (int n = 1; n < sys_nsig; n++) {
-		int width = (int)strlen(sys_signame[n]) + 1;
-
-		if (column && column + width > 72) {
-			putchar('\n');
-			column = 0;
-		}
-		column += printf("%s%s", column ? " " : "", sys_signame[n]);
-	}
-	putchar('\n');
+	for (int n = 1; n < sys_nsig; n++)
+		printf("%s%s", sys_signame[n],
+		    n == half || n == sys_nsig - 1 ? " \n" : " ");
 }
 
 /* Options are read by hand, because of -KILL and -help. Returns the rest. */
@@ -234,12 +228,10 @@ main(int argc __unused, char **argv)
 		}
 		if (*names && opt.regex)
 			regfree(&re);
-		if (!matched) {
-			failed = 1;
-			if (!opt.quiet)
-				warnx("no matching processes%s%s",
-				    *names ? " for " : "", *names ? *names : "");
-		}
+		/* It's still a success if there was one for another name. */
+		if (!matched && !opt.quiet)
+			warnx("no matching processes%s%s", *names ? " for " :
+			    "", *names ? *names : "");
 	} while (*names && *++names);
 
 	return failed || !any;

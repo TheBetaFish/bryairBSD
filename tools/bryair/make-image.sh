@@ -221,6 +221,26 @@ configure()
 	done >>"$root/METALOG"
 }
 
+# Wi-Fi works without anything to set up first. The networks that someone joined
+# are in wpa_supplicant.conf, with their passwords, so it's only for root.
+wifi()
+{
+	mkdir -p "$root/etc/rc.conf.d" "$root/usr/libexec/bryair"
+	cp "$src/tools/bryair/network.conf" "$root/etc/rc.conf.d/network"
+	cp "$src/tools/bryair/wifi.sh" "$root/usr/libexec/bryair/wifi"
+	cat >"$root/etc/wpa_supplicant.conf" <<-'X'
+	ctrl_interface=/var/run/wpa_supplicant
+	update_config=1
+	X
+	while read -r file mode; do
+		echo "./$file type=file uname=root gname=wheel mode=$mode"
+	done >>"$root/METALOG" <<-'X'
+	etc/rc.conf.d/network 0644
+	etc/wpa_supplicant.conf 0600
+	usr/libexec/bryair/wifi 0755
+	X
+}
+
 # Our own loader, in stand/bryair. The system has a copy, to put on other disks.
 loader()
 {
@@ -373,6 +393,7 @@ step installkernel "Installing the kernel" install_target installkernel "$@"
 step distribution "Installing the settings" install_target distribution "$@"
 step loader "Adding the loader" loader
 step configure "Adding the image's own settings" configure
+step wifi "Adding the settings for Wi-Fi" wifi
 if [ $desktop = yes ]; then
 	step desktop "Adding the desktop" desktop_install
 fi

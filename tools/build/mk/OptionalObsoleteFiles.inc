@@ -418,15 +418,10 @@ OLD_FILES+=usr/share/man/man8/bootptest.8.gz
 OLD_FILES+=usr/bin/bedit
 OLD_FILES+=usr/bin/bpager
 OLD_FILES+=usr/bin/pidof
-OLD_FILES+=usr/libexec/bryair/killall
-OLD_FILES+=usr/libexec/bryair/mount
-OLD_FILES+=usr/libexec/bryair/ps
-OLD_FILES+=usr/libexec/bryair/sysctl
 OLD_FILES+=usr/share/man/man1/bedit.1.gz
 OLD_FILES+=usr/share/man/man1/bpager.1.gz
 OLD_FILES+=usr/share/man/man1/pidof.1.gz
 OLD_FILES+=usr/share/man/man7/bryair-utils.7.gz
-OLD_DIRS+=usr/libexec/bryair
 .endif
 
 .if ${MK_BSDINSTALL} == no

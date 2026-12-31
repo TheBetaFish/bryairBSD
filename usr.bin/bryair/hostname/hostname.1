@@ -1,0 +1,38 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt HOSTNAME 1
+.Os
+.Sh NAME
+.Nm hostname
+.Nd show or set the name of this computer
+.Sh SYNOPSIS
+.Nm
+.Op Fl f
+.Op Fl s | d
+.Op Ar name
+.Sh DESCRIPTION
+.Nm
+prints what this computer is called.
+With a
+.Ar name ,
+it's called that until it restarts, which only root can do.
+The name that it has from the start is in
+.Xr rc.conf 5 .
+.Pp
+The options are:
+.Bl -tag -width indent
+.It Fl d
+Print only what comes after the first dot, or all of it if there is none.
+.It Fl f
+Print all of it, as without options.
+.It Fl s
+Print only what comes before the first dot.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+.Dl hostname desk.example.org
+.Sh SEE ALSO
+.Xr uname 1 ,
+.Xr gethostname 3 ,
+.Xr rc.conf 5
