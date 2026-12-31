@@ -28,7 +28,7 @@ bryair_live_start()
 	done
 	umount /media
 	# For "Try It"
-	pw useradd -n guest -c Guest -m -s /bin/sh -G wheel,operator,video -w none
+	pw useradd -n guest -c Guest -m -s /bin/sh -G wheel,operator,video,audio -w none
 }
 
 load_rc_config $name

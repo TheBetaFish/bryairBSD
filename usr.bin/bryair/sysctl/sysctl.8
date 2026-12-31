@@ -1,0 +1,115 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt SYSCTL 8
+.Os
+.Sh NAME
+.Nm sysctl
+.Nd show and change settings of the kernel
+.Sh SYNOPSIS
+.Nm
+.Op Fl bdeFhiJlNnoqTtVWx
+.Op Fl B Ar size
+.Op Fl f Ar file
+.Op Fl j Ar jail
+.Ar name Ns Op = Ns Ar value ...
+.Nm
+.Op Fl bdeFhJlNnoqTtVWx
+.Op Fl B Ar size
+.Op Fl j Ar jail
+.Fl a
+.Sh DESCRIPTION
+.Nm
+prints the setting
+.Ar name ,
+or all below it if it's a branch such as
+.Cm kern .
+With a
+.Ar value ,
+it's changed, which mostly needs root.
+Changes are gone after a restart, unless they're in
+.Xr sysctl.conf 5 ,
+or in
+.Xr loader.conf 5
+for those that can only be set before the kernel starts.
+.Pp
+Settings with several numbers have commas or blanks between them.
+A temperature can end with
+.Ql C
+or
+.Ql F .
+.Pp
+The options are:
+.Bl -tag -width "-B size"
+.It Fl A
+The same as
+.Fl ao .
+.It Fl a
+Print all of them.
+.It Fl B Ar size
+Read values of up to this many bytes.
+.It Fl b
+Print values as they are, in binary.
+.It Fl d
+Print what it's for, and not its value.
+.It Fl e
+Print
+.Ql =
+between the name and the value.
+.It Fl F
+Print the format of the value.
+.It Fl f Ar file
+Do what's in this file, a line for each.
+A
+.Ql #
+begins a comment.
+.It Fl h
+Print numbers so that they're easier to read.
+.It Fl i
+Say nothing about names that don't exist, and that's no error.
+.It Fl J
+Only those that belong to a jail.
+.It Fl j Ar jail
+Do it inside of this jail.
+.It Fl l
+Print the length of the value, too.
+.It Fl N
+Print only names.
+.It Fl n
+Print only values.
+.It Fl o
+Print values that aren't numbers or text, too: the first 16 bytes.
+.It Fl q
+Say less about what's wrong.
+.It Fl T
+Only those that can be set in
+.Xr loader.conf 5 .
+.It Fl t
+Print the type of the value.
+.It Fl V
+Only those that belong to a virtual network.
+.It Fl W
+Only those that can be changed.
+.It Fl X
+The same as
+.Fl ax .
+.It Fl x
+Like
+.Fl o ,
+but all of it, and numbers are hexadecimal.
+.El
+.Sh FILES
+.Bl -tag -width /etc/sysctl.conf -compact
+.It Pa /etc/sysctl.conf
+settings for each start
+.El
+.Sh EXIT STATUS
+.Nm
+exits with 0 if all went well, and else with how many didn't.
+.Sh EXAMPLES
+.Dl sysctl hw.model
+.Dl sysctl kern.maxfiles=100000
+.Dl sysctl -d kern.maxfiles
+.Sh SEE ALSO
+.Xr sysctl 3 ,
+.Xr loader.conf 5 ,
+.Xr sysctl.conf 5

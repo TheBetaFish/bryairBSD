@@ -1,0 +1,152 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt MOUNT 8
+.Os
+.Sh NAME
+.Nm mount
+.Nd mount file systems, or show those that are
+.Sh SYNOPSIS
+.Nm
+.Op Fl adflnpuvw
+.Op Fl F Ar fstab
+.Op Fl o Ar options
+.Op Fl t Ar types
+.Nm
+.Op Fl dfpruvw
+.Op Fl o Ar options
+.Op Fl t Ar type
+.Ar special | node
+.Nm
+.Op Fl dfpruvw
+.Op Fl o Ar options
+.Op Fl t Ar type
+.Ar special node
+.Sh DESCRIPTION
+.Nm
+makes what's on the disk
+.Ar special
+appear at the folder
+.Ar node .
+With only one of them, the rest comes from
+.Xr fstab 5 .
+Without any,
+.Nm
+prints what is mounted.
+.Pp
+The options are:
+.Bl -tag -width "-F fstab"
+.It Fl a
+Mount everything in
+.Xr fstab 5
+without the option
+.Cm noauto .
+.It Fl d
+Do everything but the mounting.
+With
+.Fl v ,
+print it.
+.It Fl F Ar fstab
+Use this file, and not
+.Pa /etc/fstab .
+.It Fl f
+Mount it even if it wasn't unmounted cleanly, or make it read-only even if
+files are being written.
+.It Fl L
+Along with
+.Fl a ,
+mount only those that are marked
+.Cm late .
+.It Fl l
+Along with
+.Fl a ,
+mount those that are marked
+.Cm late ,
+too.
+.It Fl n
+Does nothing.
+.It Fl o Ar options
+Options with commas between them, see below.
+.It Fl p
+Print it as lines for
+.Xr fstab 5 .
+.It Fl r
+Mount it to read only.
+.It Fl t Ar types
+What kind of file system it is.
+With
+.Fl a ,
+or to print them, this can be a list with commas, and
+.Ql no
+before it chooses all others.
+Without this, it's
+.Cm ufs .
+.It Fl u
+Change the options of one that is mounted.
+.It Fl v
+Print more.
+.It Fl w
+Mount it to read and write.
+.El
+.Ss Options
+Each can have
+.Ql no
+before it for the opposite:
+.Bl -tag -width "multilabel"
+.It Cm async
+Don't wait for anything to be written.
+.It Cm atime
+Note when files were read.
+.It Cm auto
+Mount it with
+.Fl a .
+.It Cm current
+With
+.Fl u ,
+keep the options that it has.
+.It Cm exec
+Programs on it can run.
+.It Cm failok
+It's no error with
+.Fl a
+if this can't be mounted.
+.It Cm force
+The same as
+.Fl f .
+.It Cm fstab
+With
+.Fl u ,
+use the options from
+.Xr fstab 5 .
+.It Cm late
+Leave it out, unless there's an
+.Fl L .
+.It Cm mountprog Ns = Ns Ar program
+Use this program to mount it.
+.It Cm ro , rw
+Read only, or read and write.
+.It Cm suid
+Programs on it can have the rights of their owners.
+.It Cm sync
+Wait for everything to be written.
+.It Cm update
+The same as
+.Fl u .
+.El
+.Pp
+Other options are for the kind of file system.
+The kernel mounts what it can by itself.
+For others, such as
+.Cm nfs ,
+.Nm
+runs the program
+.Pa /sbin/mount_ Ns Ar type .
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+.Dl mount /dev/da0s1 /mnt
+.Dl mount -t msdosfs /dev/da0s1 /mnt
+.Dl mount -uw /
+.Sh SEE ALSO
+.Xr nmount 2 ,
+.Xr fstab 5 ,
+.Xr umount 8

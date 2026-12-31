@@ -39,11 +39,11 @@ These are written from scratch, from manual pages and system headers, and are 0B
 - `bedit`, a text editor with the keys desktop programs use (Ctrl-S saves, Ctrl-Z undoes)
 - `bpager`, for reading text a screen at a time
 - `pidof`, which FreeBSD doesn't have
-- `ps`, `killall`, `sysctl` and `mount`, in `/usr/libexec/bryair` until they have proven
-  themselves. FreeBSD's are still the ones you get by default
+- `cat`, `hostname`, `id`, `kill`, `killall`, `mount`, `ps`, `sysctl` and `which`, which
+  took the place of FreeBSD's. [REPLACING.md](REPLACING.md) is about that
 
 They get everything from the kernel directly, and need no `/proc`. Building with
-`WITHOUT_BRYAIR_UTILS` leaves them out.
+`WITHOUT_BRYAIR_UTILS` leaves them out, and FreeBSD's come back.
 
 ## Vulkan
 

@@ -1,0 +1,74 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt KILL 1
+.Os
+.Sh NAME
+.Nm kill
+.Nd send a signal to processes
+.Sh SYNOPSIS
+.Nm
+.Op Fl s Ar name
+.Ar pid ...
+.Nm
+.Fl Ar name
+.Ar pid ...
+.Nm
+.Fl Ar number
+.Ar pid ...
+.Nm
+.Fl l
+.Op Ar status
+.Sh DESCRIPTION
+.Nm
+sends a signal to the processes with these IDs.
+Without a signal it's
+.Dv TERM ,
+which asks them to end.
+Signals go by their name, with or without
+.Ql SIG ,
+or by their number.
+The number 0 sends nothing, and only checks whether that would be possible.
+Many shells have this built in.
+.Pp
+Some of the IDs are special:
+.Bl -tag -width indent
+.It 0
+all processes in the group that
+.Nm
+is in
+.It \-1
+all processes that may get signals from you
+.It \- Ns Ar group
+all processes in this group
+.El
+.Pp
+With
+.Fl l ,
+.Nm
+prints the names of all signals, or of the one that ended a program with this
+exit
+.Ar status .
+.Pp
+Often used are 1
+.Pq Dv HUP ,
+read the settings again; 2
+.Pq Dv INT ,
+the same as Ctrl+C; 9
+.Pq Dv KILL ,
+end at once, without a choice; and 15
+.Pq Dv TERM .
+.Sh EXIT STATUS
+.Nm
+exits with 0 if it could send all signals, with 1 if not, and with 2 if it was
+used in a wrong way.
+.Sh EXAMPLES
+.Dl kill 142 157
+.Dl kill -9 142
+.Dl kill -s HUP 507
+.Dl kill -- -117
+.Sh SEE ALSO
+.Xr killall 1 ,
+.Xr pidof 1 ,
+.Xr ps 1 ,
+.Xr sigaction 2 ,
+.Xr signal 3

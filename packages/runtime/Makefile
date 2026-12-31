@@ -11,6 +11,9 @@ PKG_VITAL.runtime=
 .if ${MK_TOYBOX} != "no"
 PKG_DEPS.runtime+=	toybox
 .endif
+.if ${MK_BRYAIR_UTILS} != "no"
+PKG_DEPS.runtime+=	bryair-utils
+.endif
 
 UCLSRC=		common.ucl
 UCLSRC.runtime=	runtime.ucl

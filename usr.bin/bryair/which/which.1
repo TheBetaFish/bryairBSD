@@ -1,0 +1,33 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt WHICH 1
+.Os
+.Sh NAME
+.Nm which
+.Nd show where a command is
+.Sh SYNOPSIS
+.Nm
+.Op Fl as
+.Ar command ...
+.Sh DESCRIPTION
+.Nm
+prints the path of the program that runs for each
+.Ar command ,
+by looking for it in the folders of
+.Ev PATH .
+Many shells have this built in, and that one knows aliases and functions, too.
+.Pp
+The options are:
+.Bl -tag -width indent
+.It Fl a
+Print all of them, and not only the first one.
+.It Fl s
+Print nothing.
+.El
+.Sh EXIT STATUS
+.Nm
+exits with 0 if all of them were found, and with 1 if not.
+.Sh SEE ALSO
+.Xr sh 1 ,
+.Xr type 1 ,
+.Xr whereis 1

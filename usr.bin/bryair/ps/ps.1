@@ -1,0 +1,369 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt PS 1
+.Os
+.Sh NAME
+.Nm ps
+.Nd list processes
+.Sh SYNOPSIS
+.Nm
+.Op Fl AaCcdefgHhjlmrSTuvwXxZ
+.Op Fl O Ar keywords
+.Op Fl o Ar keywords
+.Op Fl D Cm up | down | both
+.Op Fl G Ar groups
+.Op Fl J Ar jails
+.Op Fl p Ar pids
+.Op Fl t Ar ttys
+.Op Fl U Ar users
+.Op Ar pid ...
+.Nm
+.Fl L
+.Sh DESCRIPTION
+.Nm
+lists processes.
+Without options, those are your own that have a terminal, in the order of their
+terminals and process IDs.
+The hyphen before the first options can be left out.
+.Pp
+Several of the options that choose processes choose those that fit any of them.
+Lists have commas or blanks between their parts.
+Lines are cut off at the edge of a terminal, and not in a file or a pipe.
+.Pp
+The options are:
+.Bl -tag -width "-o keywords"
+.It Fl A
+All processes.
+The same as
+.Fl ax .
+.It Fl a
+Those of other users, too.
+.It Fl C
+Does nothing.
+.It Fl c
+Show only the name of a command, and not its arguments.
+.It Fl D Cm up | down | both
+Those that started one that was chosen, those that it started, or both.
+.It Fl d
+Draw which process started which.
+.It Fl e
+Show the environment, too.
+.It Fl f
+Show the arguments.
+That's how it is without
+.Fl c .
+.It Fl G Ar groups
+Those with these real groups.
+.It Fl g
+Does nothing.
+.It Fl H
+Show each thread of a process.
+.It Fl h
+Repeat the header on each page.
+.It Fl J Ar jails
+Those in these jails, by number or name. 0 is outside of jails.
+.It Fl j
+Show
+.Cm user , pid , ppid , pgid , sid , jobc , state , tt , time
+and
+.Cm command .
+.It Fl L
+Print all keywords.
+.It Fl l
+Show
+.Cm uid , pid , ppid , cpu , pri , nice , vsz , rss , mwchan , state , tt , time
+and
+.Cm command .
+.It Fl m
+Sort by memory.
+.It Fl N Ar file
+Does nothing.
+.It Fl M Ar file
+Only
+.Pa /dev/mem
+is possible, and changes nothing.
+.It Fl O Ar keywords
+Show these after the process ID.
+.It Fl o Ar keywords
+Show only these.
+After the last one,
+.Ql =
+and a text is its header.
+If no column has one, there's no line for them.
+.It Fl p Ar pids
+Those with these process IDs.
+.It Fl r
+Sort by use of the processor.
+.It Fl S
+Add the time of children that have ended.
+.It Fl T
+Those of the terminal that
+.Nm
+runs on.
+.It Fl t Ar ttys
+Those of these terminals.
+.It Fl U Ar users
+Those of these real users.
+.It Fl u
+Show
+.Cm user , pid , %cpu , %mem , vsz , rss , tt , state , start , time
+and
+.Cm command ,
+and sort like
+.Fl r .
+.It Fl v
+Show
+.Cm pid , state , time , sl , re , pagein , vsz , rss , lim , tsiz , %cpu , %mem
+and
+.Cm command ,
+and sort like
+.Fl m .
+.It Fl w
+Lines are at least 131 characters wide.
+Twice, nothing is cut off.
+.It Fl X
+Leave out those without a terminal.
+.It Fl x
+Those without a terminal, too.
+.It Fl Z
+Show
+.Cm label .
+.El
+.Ss Keywords
+.Bl -tag -width "usertime"
+.It Cm %cpu , pcpu
+share of a processor, in percent
+.It Cm %mem , pmem
+share of the memory, in percent
+.It Cm acflag , acflg
+accounting flags
+.It Cm args
+the command with its arguments
+.It Cm blocked , sigmask
+signals that are blocked
+.It Cm caught , sigcatch
+signals that are caught
+.It Cm class
+login class
+.It Cm comm
+the command's name
+.It Cm command
+the command with its arguments
+.It Cm cow
+copies made of shared pages
+.It Cm cpu
+use of the processor, for scheduling
+.It Cm cputime
+time on a processor
+.It Cm dsiz
+size of the data, in KiB
+.It Cm egid
+effective group
+.It Cm egroup
+effective group, by name
+.It Cm emul
+kind of system calls
+.It Cm etime
+time since the start
+.It Cm etimes
+time since the start, in seconds
+.It Cm euid
+effective user
+.It Cm fib
+routing table
+.It Cm flags , f
+flags of the process, in hexadecimal
+.It Cm flags2 , f2
+more flags
+.It Cm gid
+effective group
+.It Cm group
+effective group, by name
+.It Cm ignored , sigignore
+signals that are ignored
+.It Cm inblk , inblock
+blocks read
+.It Cm jail
+name of the jail
+.It Cm jid
+number of the jail
+.It Cm jobc
+job control count
+.It Cm ktrace
+flags for
+.Xr ktrace 1
+.It Cm label
+MAC label, which is always empty
+.It Cm lim
+limit of memory
+.It Cm lockname
+lock that it waits for
+.It Cm logname , login
+who logged in
+.It Cm lstart
+date and time of the start
+.It Cm lwp , tid
+ID of the thread
+.It Cm majflt , pagein
+page faults that read from a disk
+.It Cm minflt
+page faults that didn't
+.It Cm msgrcv
+messages received
+.It Cm msgsnd
+messages sent
+.It Cm mwchan
+what it waits for, or the lock
+.It Cm nice , ni
+nice value
+.It Cm nivcsw
+times it had to make room for others
+.It Cm nlwp
+number of threads
+.It Cm nsigs , nsignals
+signals received
+.It Cm nswap
+times it was swapped
+.It Cm nvcsw
+times it waited by itself
+.It Cm nwchan
+what it waits for, as an address
+.It Cm oublk , oublock
+blocks written
+.It Cm paddr , uprocp
+address of the process in the kernel
+.It Cm pending , sig
+signals that are waiting
+.It Cm pgid
+process group
+.It Cm pid
+process ID
+.It Cm ppid
+process ID of its parent
+.It Cm pri
+priority
+.It Cm re
+time in memory, up to 127 seconds
+.It Cm rgid
+real group
+.It Cm rgroup
+real group, by name
+.It Cm rss
+memory that is in use, in KiB
+.It Cm rtprio
+realtime priority
+.It Cm ruid
+real user
+.It Cm ruser
+real user, by name
+.It Cm sid
+session ID
+.It Cm sl
+time asleep, up to 127 seconds
+.It Cm ssiz
+size of the stack, in KiB
+.It Cm start
+when it started
+.It Cm state , stat
+see below
+.It Cm svgid
+saved group
+.It Cm svuid
+saved user
+.It Cm systime
+time in the kernel
+.It Cm tdaddr
+address of the thread in the kernel
+.It Cm tdev
+number of the terminal
+.It Cm tdname , tdnam
+name of the thread
+.It Cm time
+time on a processor
+.It Cm tpgid
+process group in front on its terminal
+.It Cm tracer
+process that debugs it
+.It Cm tsid
+session of its terminal
+.It Cm tsiz
+size of the program, in KiB
+.It Cm tt
+terminal, shortened, and a hyphen if it can't reach it any more
+.It Cm tty
+terminal
+.It Cm ucomm
+the command's name
+.It Cm uid
+effective user
+.It Cm upr , usrpri
+priority after a system call
+.It Cm user
+effective user, by name
+.It Cm usertime
+time outside of the kernel
+.It Cm vmaddr
+address of its memory map
+.It Cm vsz , vsize
+size of all its memory, in KiB
+.It Cm wchan
+what it waits for
+.It Cm xstat
+exit status of a zombie
+.El
+.Ss States
+The first letter is
+.Cm D
+for waiting for a disk or the like,
+.Cm I
+for asleep for over 20 seconds,
+.Cm L
+for waiting for a lock,
+.Cm R
+for running,
+.Cm S
+for asleep,
+.Cm T
+for stopped,
+.Cm W
+for an interrupt thread that has nothing to do, and
+.Cm Z
+for a zombie.
+After it come
+.Cm +
+in front on its terminal,
+.Cm <
+a raised and
+.Cm N
+a lowered priority,
+.Cm C
+in Capsicum's capability mode,
+.Cm E
+about to end,
+.Cm J
+in a jail,
+.Cm L
+with memory that stays in memory,
+.Cm s
+leader of a session,
+.Cm V
+the parent waits for it in
+.Xr vfork 2 ,
+.Cm W
+swapped out, and
+.Cm X
+being debugged.
+.Sh EXIT STATUS
+.Nm
+exits with 0 if it showed a process, and with 1 if it didn't or something was
+wrong.
+.Sh EXAMPLES
+.Dl ps aux
+.Dl ps -axo pid,user,command -r
+.Dl ps -o ppid= -p 1234
+.Sh SEE ALSO
+.Xr kill 1 ,
+.Xr killall 1 ,
+.Xr pidof 1 ,
+.Xr top 1 ,
+.Xr jail 8

@@ -53,7 +53,7 @@ struct column {
 
 static struct {
 	int all, tree, env, name_only, threads, page, sum_children, wide;
-	int no_tty, up, down, picked;
+	int no_tty, up, down, picked, format;
 	int (*order)(const struct kinfo_proc *, const struct kinfo_proc *);
 } opt;
 
@@ -184,10 +184,11 @@ COLUMN(c_sigmask) { print_signals(f, &p->k->ki_sigmask); }
 COLUMN(c_sigignore) { print_signals(f, &p->k->ki_sigignore); }
 COLUMN(c_sigcatch) { print_signals(f, &p->k->ki_sigcatch); }
 
+/* Without a policy that has labels, there are none. */
 COLUMN(c_label)
 {
 	(void)p;
-	putc('-', f);
+	(void)f;
 }
 
 COLUMN(c_lockname)
@@ -340,13 +341,17 @@ COLUMN(c_tt)
 {
 	const char *name = tty_path(p->k);
 
+	if (!*name) {
+		fputs(" - ", f);
+		return;
+	}
 	if (!strncmp(name, "tty", 3) && name[3])
 		name += 3;
 	else if (!strncmp(name, "pts/", 4))
 		name += 4;
 	print_text(f, name);
-	if (*name && !(p->k->ki_kiflag & KI_CTTY))
-		putc('-', f);
+	/* The same width with and without the sign, as scripts cut columns. */
+	putc(*name && !(p->k->ki_kiflag & KI_CTTY) ? '-' : ' ', f);
 }
 
 COLUMN(c_tdev)
@@ -509,9 +514,8 @@ COLUMN(c_command)
 		size_t n = strlen(k->ki_comm);
 
 		print_strings(f, args, len);
-		/* "sshd: listening" and "sshd" agree; "-sh" and "sh" don't. */
-		if (strncmp(name, k->ki_comm, n) ||
-		    (n < COMMLEN && name[n] && name[n] != ':' && name[n] != ' ')) {
+		/* A program can change what it seems to be called. */
+		if (strncmp(name, k->ki_comm, n) || (n < COMMLEN && name[n])) {
 			fputs(" (", f);
 			print_text(f, k->ki_comm);
 			putc(')', f);
@@ -643,6 +647,15 @@ struct wanted {
 };
 
 static struct wanted shown, grafted;
+static int unknown;		/* A keyword that isn't one was asked for. */
+
+static void
+list_keywords(FILE *f)
+{
+	for (size_t i = 0; i < nitems(keywords); i++)
+		fprintf(f, "%s%c", keywords[i].name, i + 1 ==
+		    nitems(keywords) ? '\n' : ' ');
+}
 
 static int
 has_column(const struct wanted *w, const struct keyword *key, int canned)
@@ -672,8 +685,11 @@ add_columns(struct wanted *w, const char *text, int canned)
 		for (size_t i = 0; i < nitems(keywords) && !key; i++)
 			if (!strcmp(keywords[i].name, word))
 				key = &keywords[i];
-		if (!key)
-			errx(1, "%s: no such keyword; -L lists them", word);
+		if (!key) {
+			warnx("%s: no such keyword; -L lists them", word);
+			unknown = 1;
+			continue;
+		}
 		if (canned && has_column(&shown, key, 1))
 			continue;
 		w->list = xrealloc(w->list, w->n + 1, sizeof(*w->list));
@@ -683,11 +699,10 @@ add_columns(struct wanted *w, const char *text, int canned)
 		w->list[w->n].canned = canned;
 		w->n++;
 	}
-	if (header) {
-		if (!w->n)
-			errx(1, "%s: there is no keyword before the =", text);
-		w->list[w->n - 1].header = header;	/* Keeps copy alive. */
-	} else
+	/* A header belongs to the last one, and keeps copy alive. */
+	if (header && w->n && !unknown)
+		w->list[w->n - 1].header = header;
+	else
 		free(copy);
 }
 
@@ -705,6 +720,11 @@ settle_columns(void)
 			shown.list[kept++] = *c;
 	}
 	shown.n = kept;
+	if (!shown.n && opt.format) {
+		warnx("no keyword is left to show. These are all:");
+		list_keywords(stderr);
+		exit(1);
+	}
 	if (!shown.n)
 		add_columns(&shown, "pid,tt,state,time,command", 0);
 	for (size_t i = 0; i < shown.n; i++)
@@ -808,7 +828,11 @@ by_cpu(const struct kinfo_proc *a, const struct kinfo_proc *b)
 static int
 by_memory(const struct kinfo_proc *a, const struct kinfo_proc *b)
 {
-	return (a->ki_size < b->ki_size) - (a->ki_size > b->ki_size);
+	/* What a process has of its own, and not all that it can reach */
+	segsz_t x = a->ki_tsize + a->ki_dsize + a->ki_ssize;
+	segsz_t y = b->ki_tsize + b->ki_dsize + b->ki_ssize;
+
+	return (x < y) - (x > y);
 }
 
 static int
@@ -1054,7 +1078,7 @@ static _Noreturn void
 usage(void)
 {
 	fprintf(stderr,
-	    "usage: ps [-AaCcdefHhjlmrSTuvwXx] [-O keywords] [-o keywords] "
+	    "usage: ps [-AaCcdefgHhjlmrSTuvwXxZ] [-O keywords] [-o keywords] "
 	    "[-D up|down|both]\n"
 	    "          [-G groups] [-J jails] [-p pids] [-t ttys] [-U users]\n"
 	    "       ps -L\n");
@@ -1084,7 +1108,7 @@ main(int argc, char **argv)
 	}
 
 	while ((ch = getopt(argc, argv,
-	    "AaCcD:deG:fHhJ:jLlM:mN:O:o:p:rSTt:U:uvwXxZ")) != -1) {
+	    "AaCcD:deG:fgHhJ:jLlM:mN:O:o:p:rSTt:U:uvwXxZ")) != -1) {
 		switch (ch) {
 		case 'A':
 			opt.all = opt.picked = opt.no_tty = 1;
@@ -1118,6 +1142,8 @@ main(int argc, char **argv)
 			add_filters(BY_GROUP, optarg);
 			opt.no_tty = 1;
 			break;
+		case 'g':	/* It did something a long time ago. */
+			break;
 		case 'H':
 			opt.threads = 1;
 			break;
@@ -1133,19 +1159,20 @@ main(int argc, char **argv)
 			    "command", 1);
 			break;
 		case 'L':
-			for (size_t i = 0; i < nitems(keywords); i++)
-				printf("%s%c", keywords[i].name,
-				    i % 10 == 9 || i + 1 == nitems(keywords) ?
-				    '\n' : ' ');
+			list_keywords(stdout);
 			return 0;
 		case 'l':
 			add_columns(&shown, "uid,pid,ppid,cpu,pri,nice,vsz,rss,mwchan,"
 			    "state,tt,time,command", 1);
 			break;
 		case 'M':
-		case 'N':
-			errx(1, "-%c isn't supported: this ps only looks at the "
-			    "running system", ch);
+			if (strcmp(optarg, "/dev/mem") &&
+			    strcmp(optarg, "/dev/null"))
+				errx(1, "%s: this ps only looks at the running "
+				    "system, and not at crash dumps", optarg);
+			break;
+		case 'N':	/* sysctl(3) needs no names of the kernel's. */
+			break;
 		case 'm':
 			opt.order = by_memory;
 			break;
@@ -1153,6 +1180,7 @@ main(int argc, char **argv)
 			add_columns(&grafted, optarg, 0);
 			break;
 		case 'o':
+			opt.format = 1;
 			add_columns(&shown, optarg, 0);
 			break;
 		case 'p':
@@ -1200,8 +1228,8 @@ main(int argc, char **argv)
 			opt.no_tty = 1;
 			break;
 		case 'Z':
-			errx(1, "-Z isn't supported: this ps doesn't know "
-			    "about MAC labels");
+			add_columns(&shown, "label", 1);
+			break;
 		default:
 			usage();
 		}
@@ -1249,5 +1277,5 @@ main(int argc, char **argv)
 	print_table();
 	if (fflush(stdout))
 		err(1, "stdout");
-	return !nrows;
+	return !nrows || unknown;
 }

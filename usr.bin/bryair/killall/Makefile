@@ -2,8 +2,6 @@
 
 PROG=	killall
 SRCS=	killall.c proc.c
-BINDIR=	${BRYAIRDIR}
-MAN=
 LIBADD=	jail
 
 .include <bsd.prog.mk>

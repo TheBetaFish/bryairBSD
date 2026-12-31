@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: 0BSD
 #
 # bryairBSD's own utilities, written from scratch.
-#
-# The ones FreeBSD has too go in /usr/libexec/bryair, where nothing finds them
-# unless asked to, until they are ready to replace FreeBSD's.
+# replaced.mk says which ones FreeBSD has too.
 
-SUBDIR=	bedit bpager killall mount pidof ps sysctl
+SUBDIR=	bedit bpager cat hostname id kill killall mount pidof ps sysctl which
 SUBDIR_PARALLEL=
 
 .include <bsd.subdir.mk>

@@ -24,7 +24,8 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Boot loader | Our own, 0BSD, for UEFI and BIOS. It's in `stand/bryair` |
 | Login screen and making accounts | Our own, 0BSD, part of the desktop. FreeBSD's `pw` writes the list of accounts |
 | Small commands | 37 replaced by toybox's, see below |
-| `ps`, `killall`, `sysctl`, `mount` | Ours are ready to be compared. FreeBSD's are still the default |
+| `cat`, `hostname`, `id`, `kill`, `killall`, `mount`, `ps`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
+| Wi-Fi and sound | The desktop's part is our own, 0BSD. The drivers and `wpa_supplicant`, which does the encryption, aren't |
 | Compression with xz | FreeBSD already uses XZ Utils, whose library and main commands are 0BSD |
 | Other commands, start scripts, C library | FreeBSD's |
 | Kernel | FreeBSD's, about 10 million lines with its drivers. This comes last, if ever |
@@ -33,12 +34,15 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 
 ## Commands
 
-Replaced: `basename` `comm` `cut` `dirname` `echo` `expand` `false` `fsync` `groups`
+Replaced by our own: `cat` `hostname` `id` `kill` `killall` `mount` `ps` `sysctl` `which`.
+`man bryair-utils` says what's different about them.
+
+Replaced by toybox's: `basename` `comm` `cut` `dirname` `echo` `expand` `false` `fsync` `groups`
 `head` `link` `logname` `mkdir` `mkfifo` `nice` `nl` `nohup` `paste` `printenv` `pwd`
 `rev` `rmdir` `seq` `sleep` `sync` `tee` `true` `truncate` `tsort` `tty` `uname`
 `unexpand` `uniq` `unlink` `wc` `whoami` `yes`
 
-A few things about them are different now:
+A few things about toybox's are different:
 
 - `wc` with a file doesn't put blanks before its numbers.
 - `mkdir -v` says more, and to the standard error.
@@ -53,12 +57,10 @@ Compared, and what toybox's lack before they can be next:
 
 | Command | What's missing |
 | --- | --- |
-| `cat` | `-b`, `-l`, `-n` and `-s` |
 | `factor` | Numbers over 64 bits, and big primes take forever |
-| `id` | `-A`, `-M`, `-P`, `-c`, `-d`, `-p` and `-s` |
 
 The ones that every script uses, like `ls`, `cp`, `rm`, `chmod`, `sed` and `grep`, need
 a lot more cases before anyone can say what's missing.
 
 FreeBSD's versions stay in the source, for `/rescue`, for the tools that the build itself
-uses, and for `WITHOUT_TOYBOX`.
+uses, and for `WITHOUT_TOYBOX` and `WITHOUT_BRYAIR_UTILS`.

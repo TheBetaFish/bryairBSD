@@ -54,6 +54,12 @@
 #   xargs -n1 | sort | uniq -d;
 # done
 
+# 20261231: bryairBSD's own utilities took the place of FreeBSD's
+OLD_FILES+=usr/libexec/bryair/killall
+OLD_FILES+=usr/libexec/bryair/mount
+OLD_FILES+=usr/libexec/bryair/ps
+OLD_FILES+=usr/libexec/bryair/sysctl
+
 # 20261224: Regenerate trust store
 OLD_FILES+=usr/share/certs/trusted/Buypass_Class_2_Root_CA.pem
 OLD_FILES+=usr/share/certs/trusted/Buypass_Class_3_Root_CA.pem
