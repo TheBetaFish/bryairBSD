@@ -611,6 +611,13 @@ xhci_init(struct xhci_softc *sc, device_t self, uint8_t dma32)
 
 	xhci_get_xecp(sc);
 
+	/*
+	 * QEMU's controllers send one event per hardware TD, for the first TRB
+	 * that has IOC set, instead of one for each of them.
+	 */
+	if (vm_guest != VM_GUEST_NO)
+		sc->sc_quirks |= XHCI_QUIRK_ONE_EVENT;
+
 	/* enable 64Kbyte control endpoint quirk */
 	sc->sc_bus.control_ep_quirk = (xhcictlquirk ? 1 : 0);
 
@@ -984,6 +991,38 @@ xhci_skip_transfer(struct usb_xfer *xfer)
 	}
 }
 
+/*
+ * With XHCI_QUIRK_ONE_EVENT, find the TD of an event among those that are chained
+ * to the current one. The controller is done with the ones before it, which had no
+ * event of their own.
+ */
+static bool
+xhci_find_chained(struct usb_xfer *xfer, uint64_t td_event, int64_t *poffset)
+{
+	struct xhci_td *td, *td_found;
+	int64_t offset;
+
+	td_found = xfer->td_transfer_cache;
+	do {
+		if ((void *)td_found == xfer->td_transfer_last ||
+		    (td_found->td_trb[td_found->ntrb].dwTrb3 &
+		    htole32(XHCI_TRB_3_CHAIN_BIT)) == 0)
+			return (false);
+		td_found = td_found->obj_next;
+		offset = td_event - td_found->td_self;
+	} while (offset < 0 || offset >= (int64_t)sizeof(td_found->td_trb));
+
+	for (td = xfer->td_transfer_cache; td != td_found; td = td->obj_next) {
+		usb_pc_cpu_invalidate(td->page_cache);
+		td->remainder = 0;
+		td->status = XHCI_TRB_ERROR_SUCCESS;
+		usb_pc_cpu_flush(td->page_cache);
+	}
+	xfer->td_transfer_cache = td_found;
+	*poffset = offset;
+	return (true);
+}
+
 /*------------------------------------------------------------------------*
  *	xhci_find_transfer
  *
@@ -991,8 +1030,8 @@ xhci_skip_transfer(struct usb_xfer *xfer)
  * address reported by a transfer event.
  *------------------------------------------------------------------------*/
 static struct usb_xfer *
-xhci_find_transfer(struct xhci_endpoint_ext *pepext, uint64_t td_event,
-    int64_t *poffset)
+xhci_find_transfer(struct xhci_softc *sc, struct xhci_endpoint_ext *pepext,
+    uint64_t td_event, int64_t *poffset)
 {
 	struct usb_xfer *xfer;
 	struct xhci_td *td;
@@ -1028,6 +1067,9 @@ xhci_find_transfer(struct xhci_endpoint_ext *pepext, uint64_t td_event,
 				*poffset = offset;
 				return (xfer);
 			}
+			if ((sc->sc_quirks & XHCI_QUIRK_ONE_EVENT) != 0 &&
+			    xhci_find_chained(xfer, td_event, poffset))
+				return (xfer);
 		}
 	}
 	return (NULL);
@@ -1088,7 +1130,7 @@ xhci_check_transfer(struct xhci_softc *sc, struct xhci_trb *trb)
 	pepext = &sc->sc_hw.devs[index]->endp[epno];
 
 	/* try to find the USB transfer that generated the event */
-	xfer = xhci_find_transfer(pepext, td_event, &offset);
+	xfer = xhci_find_transfer(sc, pepext, td_event, &offset);
 	if (xfer == NULL)
 		return;
 
@@ -1881,11 +1923,13 @@ xhci_td_fill_link(struct xhci_td *td, struct xhci_td *td_next, bool chain)
  * step_td: if true, leave CYCLE_BIT clear on the first TRB so that
  *          xhci_activate_transfer() can start it later (bulk IN stepping).
  * last:    true if this is the last frame of the transfer.
+ * one_ioc: true if only the frame's final data TRB may ask for an event, see
+ *          XHCI_QUIRK_ONE_EVENT.
  */
 static struct xhci_td *
 xhci_setup_normal_trbs(struct usb_page_cache *cache, uint32_t offset,
     uint32_t len, uint32_t mps, struct xhci_td *td, bool is_in, bool step_td,
-    bool last)
+    bool last, bool one_ioc)
 {
 	struct xhci_trb *trb;
 	struct usb_page_search search;
@@ -1949,7 +1993,8 @@ xhci_setup_normal_trbs(struct usb_page_cache *cache, uint32_t offset,
 		 * the frame's final data TRB additionally remove CHAIN and
 		 * clear the TD size.
 		 */
-		trb->dwTrb3 |= htole32(XHCI_TRB_3_IOC_BIT);
+		if (is_final || !one_ioc)
+			trb->dwTrb3 |= htole32(XHCI_TRB_3_IOC_BIT);
 		if (is_final) {
 			trb->dwTrb3 &= ~htole32(XHCI_TRB_3_CHAIN_BIT);
 			trb->dwTrb2 &= ~htole32(XHCI_TRB_2_TDSZ_SET(31));
@@ -2166,6 +2211,8 @@ xhci_setup_bulk(struct usb_xfer *xfer, struct xhci_td *td)
 {
 	bool is_in = !!(xfer->endpointno & UE_DIR_IN);
 	bool multishort = xfer->flags_int.short_frames_ok;
+	bool one_ioc = (XHCI_BUS2SC(xfer->xroot->bus)->sc_quirks &
+	    XHCI_QUIRK_ONE_EVENT) != 0;
 	struct xhci_td *td_last;
 	int i;
 
@@ -2182,7 +2229,7 @@ xhci_setup_bulk(struct usb_xfer *xfer, struct xhci_td *td)
 
 		td = xhci_setup_normal_trbs(&xfer->frbuffers[i], 0,
 		    xfer->frlengths[i], xfer->max_packet_size, td, is_in,
-		    step_td, is_last);
+		    step_td, is_last, one_ioc);
 		td_last = td;
 		td = td->obj_next;
 	}
@@ -2204,7 +2251,8 @@ xhci_setup_bulk(struct usb_xfer *xfer, struct xhci_td *td)
 
 		if (last_len > 0 && (last_len % xfer->max_packet_size) == 0) {
 			xhci_setup_normal_trbs(NULL, 0, 0,
-			    xfer->max_packet_size, td, is_in, false, true);
+			    xfer->max_packet_size, td, is_in, false, true,
+			    one_ioc);
 			/*
 			 * Fix the previous TD's link TRB: point to the ZLP TD
 			 * and set CHAIN_BIT.  The address fix is necessary
@@ -2217,6 +2265,10 @@ xhci_setup_bulk(struct usb_xfer *xfer, struct xhci_td *td)
 			    htole64(td->td_self);
 			td_last->td_trb[td_last->ntrb].dwTrb3 |= htole32(
 			    XHCI_TRB_3_CHAIN_BIT);
+			/* It's one hardware TD now, with one event. */
+			if (one_ioc)
+				td_last->td_trb[td_last->ntrb - 1].dwTrb3 &=
+				    ~htole32(XHCI_TRB_3_IOC_BIT);
 			usb_pc_cpu_flush(td_last->page_cache);
 			td_last = td;
 		}
