@@ -182,6 +182,10 @@ static struct vt_font vt_font_loader;
 static struct vt_font *vt_font_assigned = &vt_font_default;
 
 static void vt_hide_splash(struct vt_device *vd);
+#ifdef DEV_SPLASH
+static int vt_splash_move(struct vt_device *vd);
+static void vtterm_splash(struct vt_device *vd);
+#endif
 
 static int
 sysctl_vt_splash(SYSCTL_HANDLER_ARGS)
@@ -190,13 +194,19 @@ sysctl_vt_splash(SYSCTL_HANDLER_ARGS)
 
 	on = (main_vd->vd_flags & VDF_SPLASH) != 0;
 	error = sysctl_handle_int(oidp, &on, 0, req);
-	if (error == 0 && req->newptr != NULL && on == 0)
+	if (error != 0 || req->newptr == NULL)
+		return (error);
+	if (on == 0)
 		vt_hide_splash(main_vd);
+#ifdef DEV_SPLASH
+	else if (main_vd->vd_curwindow != NULL)
+		vtterm_splash(main_vd);
+#endif
 	return (error);
 }
 SYSCTL_PROC(_kern_vt, OID_AUTO, splash, CTLTYPE_INT | CTLFLAG_RW |
     CTLFLAG_MPSAFE, NULL, 0, sysctl_vt_splash, "I",
-    "Is the boot logo on the screen? 0 takes it away");
+    "Is the boot logo on the screen? 0 takes it away, and 1 brings it back");
 
 #ifndef SC_NO_CUTPASTE
 extern struct vt_mouse_cursor vt_default_mouse_pointer;
@@ -925,8 +935,13 @@ vt_processkey(keyboard_t *kbd, struct vt_device *vd, int c)
 		return (0);
 #endif
 
-	/* Any key shows what is behind the boot logo. */
-	vt_hide_splash(vd);
+	/*
+	 * Escape, or switching to a window, shows what is behind the boot logo.
+	 * Other keys are often pressed too late for the loader's menu.
+	 */
+	if (c == 0x1b || (c >= (SPCLKEY | F_SCR) &&
+	    c <= (SPCLKEY | MIN(L_SCR, F_SCR + VT_MAXWINDOWS - 1))))
+		vt_hide_splash(vd);
 
 	if (vt_machine_kbdevent(vd, c))
 		return (0);
@@ -1536,6 +1551,18 @@ vt_flush(struct vt_device *vd)
 	vtbuf_lock(&vw->vw_buf);
 
 	if (vd->vd_flags & VDF_SPLASH) {
+		int moves = 0;
+
+		vtbuf_unlock(&vw->vw_buf);
+#ifdef DEV_SPLASH
+		moves = vt_splash_move(vd);
+#endif
+		VT_FLUSH_UNLOCK(vd);
+		return (moves);
+	}
+	/* What's on the screen then is what a program draws there. */
+	if ((vw->vw_flags & VWF_GRAPHICS) != 0 && !kdb_active &&
+	    !KERNEL_PANICKED()) {
 		vtbuf_unlock(&vw->vw_buf);
 		VT_FLUSH_UNLOCK(vd);
 		return (0);
@@ -1712,12 +1739,155 @@ vtterm_done(struct terminal *tm)
 }
 
 #ifdef DEV_SPLASH
+/* A splash image that has a bar, and how it lies on the screen, in 1/65536 pixels */
+struct vt_splash {
+	const uint8_t	*pixels;
+	const struct splash_bar *bar;
+	uint32_t	 width, height, step, left, top;
+	uint32_t	 from, to;	/* What of the bar is full */
+};
+
+#define	VT_SPLASH_TURN	2200	/* Milliseconds until the bar repeats */
+
+static struct splash_info *
+vt_splash_info(void)
+{
+
+	return (MD_FETCH(preload_kmdp, rebooting == 1 ?
+	    MODINFOMD_SHTDWNSPLASH : MODINFOMD_SPLASH, struct splash_info *));
+}
+
+/* The image fills the screen, whatever sizes they have. */
+static void
+vt_splash_fit(struct vt_device *vd, const struct splash_info *si,
+    struct vt_splash *sp)
+{
+	uint32_t high;
+
+	sp->pixels = (const uint8_t *)roundup2((uintptr_t)si +
+	    sizeof(struct splash_info), 8);
+	sp->width = si->si_width;
+	sp->height = si->si_height;
+	sp->bar = (const struct splash_bar *)(sp->pixels + (size_t)sp->width *
+	    sp->height * 4);
+	sp->from = sp->to = 0;
+	sp->step = (sp->width << 16) / vd->vd_width;
+	high = (sp->height << 16) / vd->vd_height;
+	if (sp->step > high)
+		sp->step = high;
+	sp->left = ((sp->width << 16) - vd->vd_width * sp->step) / 2;
+	sp->top = ((sp->height << 16) - vd->vd_height * sp->step) / 2;
+}
+
+static const uint8_t *
+vt_splash_pixel(const struct vt_splash *sp, uint32_t x, uint32_t y)
+{
+	const struct splash_bar *b = sp->bar;
+
+	x = MIN(x, sp->width - 1);
+	y = MIN(y, sp->height - 1);
+	if (x - b->sb_x < b->sb_width && y - b->sb_y <
+	    b->sb_height && x - b->sb_x >= sp->from && x - b->sb_x < sp->to)
+		return ((const uint8_t *)(b + 1) + ((y - b->sb_y) *
+		    b->sb_width + x - b->sb_x) * 4);
+	return (sp->pixels + ((size_t)y * sp->width + x) * 4);
+}
+
+/* Draw a part of the screen. */
+static void
+vt_splash_draw(struct vt_device *vd, const struct vt_splash *sp, u_int left,
+    u_int top, u_int right, u_int bottom)
+{
+	const uint8_t *p[4];
+	uint8_t row[64 * 4];
+	uint32_t at_x, at_y, fx, fy, v;
+	u_int x, y, i, n;
+
+	for (y = top; y < bottom; y++) {
+		at_y = sp->top + y * sp->step;
+		fy = at_y >> 8 & 255;
+		for (x = left; x < right; x += n) {
+			n = MIN(right - x, nitems(row) / 4);
+			for (i = 0; i < n * 4; i++) {
+				if (i % 4 == 0) {
+					at_x = sp->left + (x + i / 4) *
+					    sp->step;
+					fx = at_x >> 8 & 255;
+					at_x >>= 16;
+					p[0] = vt_splash_pixel(sp, at_x,
+					    at_y >> 16);
+					if ((fx | fy) != 0) {
+						p[1] = vt_splash_pixel(sp,
+						    at_x + 1, at_y >> 16);
+						p[2] = vt_splash_pixel(sp,
+						    at_x, (at_y >> 16) + 1);
+						p[3] = vt_splash_pixel(sp,
+						    at_x + 1, (at_y >> 16) + 1);
+					}
+				}
+				v = p[0][i % 4];
+				if ((fx | fy) != 0)
+					v = ((v * (256 - fx) + p[1][i % 4] *
+					    fx) * (256 - fy) + (p[2][i % 4] *
+					    (256 - fx) + p[3][i % 4] * fx) *
+					    fy) >> 16;
+				row[i] = v;
+			}
+			vd->vd_driver->vd_bitblt_argb(vd, vd->vd_curwindow,
+			    row, n, 1, x, y);
+		}
+	}
+}
+
+/* Something moves along the bar while the splash is there, as a sign of life. */
+static int
+vt_splash_move(struct vt_device *vd)
+{
+	struct vt_splash sp;
+	struct splash_info *si;
+	uint32_t at, size, x, y;
+
+	si = vt_splash_info();
+	if (si == NULL || !SPLASH_FLAG(si, SPLASH_BAR) || KERNEL_PANICKED() ||
+	    kdb_active || vd->vd_driver->vd_bitblt_argb == NULL)
+		return (0);
+	vt_splash_fit(vd, si, &sp);
+	size = sp.bar->sb_width * 3 / 10;
+	at = (uint32_t)((uint64_t)ticks * 1000 / hz % VT_SPLASH_TURN) *
+	    (sp.bar->sb_width + size) / VT_SPLASH_TURN;
+	sp.from = at > size ? at - size : 0;
+	sp.to = at;
+	/* The bar can be at the edge of what's seen, but not past it. */
+	x = ((sp.bar->sb_x << 16) - sp.left) / sp.step;
+	y = ((sp.bar->sb_y << 16) - sp.top) / sp.step;
+	vt_splash_draw(vd, &sp, x, y, MIN(vd->vd_width, x + (sp.bar->sb_width <<
+	    16) / sp.step + 1), MIN(vd->vd_height, y + (sp.bar->sb_height <<
+	    16) / sp.step + 1));
+	return (1);
+}
+
+/* Is it already on the screen, left there by the loader? */
+bool
+vt_splash_there(struct vt_device *vd)
+{
+	struct splash_info *si;
+
+	si = vt_splash_info();
+	return (rebooting == 0 && (vd->vd_flags & (VDF_TEXTMODE |
+	    VDF_INITIALIZED)) == 0 && (boothowto & RB_MUTE) != 0 &&
+	    si != NULL && SPLASH_FLAG(si, SPLASH_THERE) &&
+	    vd->vd_width / si->si_width * si->si_width == vd->vd_width &&
+	    vd->vd_height / si->si_height * si->si_height == vd->vd_height &&
+	    vd->vd_driver->vd_bitblt_argb != NULL);
+}
+
 static void
 vtterm_splash(struct vt_device *vd)
 {
+	struct vt_splash sp;
 	struct splash_info *si;
-	uintptr_t image;
 	vt_axis_t top, left;
+	bool there;
 
 	if (KERNEL_PANICKED())
 		return;
@@ -1725,8 +1895,7 @@ vtterm_splash(struct vt_device *vd)
 	if ((vd->vd_flags & VDF_TEXTMODE) != 0 || (boothowto & RB_MUTE) == 0)
 		return;
 
-	si = MD_FETCH(preload_kmdp, rebooting == 1 ? MODINFOMD_SHTDWNSPLASH :
-	    MODINFOMD_SPLASH, struct splash_info *);
+	si = vt_splash_info();
 	/* Quit before taking the lock if the backend lacks something. */
 	if (si == NULL) {
 		if (vd->vd_driver->vd_bitblt_bmp == NULL)
@@ -1736,10 +1905,19 @@ vtterm_splash(struct vt_device *vd)
 	if (rebooting == 1 && vd->vd_driver->vd_blank == NULL)
 		return;
 
+	there = vt_splash_there(vd);
 	vtbuf_lock(&vd->vd_curwindow->vw_buf);
 	vd->vd_flags |= VDF_SPLASH;
 	vtbuf_unlock(&vd->vd_curwindow->vw_buf);
+	if (there)
+		return;
 
+	if (si != NULL && SPLASH_FLAG(si, SPLASH_BAR)) {
+		vt_splash_fit(vd, si, &sp);
+		vt_splash_draw(vd, &sp, 0, 0, vd->vd_width, vd->vd_height);
+		vt_resume_flush_timer(vd->vd_curwindow, 0);
+		return;
+	}
 	if (rebooting == 1)
 		vd->vd_driver->vd_blank(vd, TC_BLACK);
 
@@ -1750,13 +1928,12 @@ vtterm_splash(struct vt_device *vd)
 		    vd->vd_curwindow, vt_logo_image, NULL, vt_logo_width,
 		    vt_logo_height, left, top, TC_WHITE, TC_BLACK);
 	} else {
-		image = (uintptr_t)si + sizeof(struct splash_info);
-		image = roundup2(image, 8);
 		top = (vd->vd_height - si->si_height) / 2;
 		left = (vd->vd_width - si->si_width) / 2;
 		vd->vd_driver->vd_bitblt_argb(vd, vd->vd_curwindow,
-		    (unsigned char *)image, si->si_width, si->si_height,
-		    left, top);
+		    (unsigned char *)roundup2((uintptr_t)si +
+		    sizeof(struct splash_info), 8), si->si_width,
+		    si->si_height, left, top);
 	}
 }
 #endif
@@ -2166,7 +2343,7 @@ vtterm_opened(struct terminal *tm, int opened)
 
 	/*
 	 * A quiet start keeps the boot logo while the system's scripts run. It
-	 * goes away with a key, another window, or kern.vt.splash=0.
+	 * goes away with Escape, another window, or kern.vt.splash=0.
 	 */
 	if ((boothowto & RB_MUTE) == 0)
 		vt_hide_splash(vd);

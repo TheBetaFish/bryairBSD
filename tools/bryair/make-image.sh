@@ -207,7 +207,7 @@ configure()
 	X
 	echo 'boot_multicons="YES"' >"$root/boot/loader.conf"
 	# Messages would only be in the way of the desktop. The loader's menu
-	# can show them, and so does any key.
+	# can show them, and so does Escape.
 	if [ $desktop = yes ]; then
 		echo 'boot_mute="YES"' >>"$root/boot/loader.conf"
 	fi
@@ -226,7 +226,8 @@ loader()
 {
 	env -u MAKEOBJDIRPREFIX "$MAKEOBJDIRPREFIX/bmake-install/bin/bmake" \
 	    -C "$src/stand/bryair" BIN="$bindir/" O="$work/loader" all
-	for file in boot.efi boot.mbr boot.bin; do
+	cp "$src/stand/bryair/bryair.art" "$work/loader/"
+	for file in boot.efi boot.mbr boot.bin bryair.art; do
 		cp "$work/loader/$file" "$root/boot/$file"
 		echo "./boot/$file type=file uname=root gname=wheel mode=0444"
 	done >>"$root/METALOG"

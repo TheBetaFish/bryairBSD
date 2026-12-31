@@ -37,6 +37,7 @@ static handle me;
 static struct system_table *sys;
 static struct boot_services *bs;
 static struct block_io *parts[PARTS];
+static const uint8_t *ids[PARTS];
 static int nparts;
 static uint32_t ms;
 static struct graphics *graphics;
@@ -96,6 +97,20 @@ path_size(const struct device_path *p)
 	}
 }
 
+/* The number of a partition, which is in the last piece of its path */
+static const uint8_t *
+path_id(handle from)
+{
+	struct device_path *path;
+	const uint8_t *p;
+
+	if (bs->protocol(from, &DEVICE_PATH, (void **)&path) != 0)
+		return NULL;
+	p = (const uint8_t *)path + path_size(path);
+	/* On a disk (4), a partition (1), with a GUID (2) */
+	return p[0] == 4 && p[1] == 1 && p[2] == 42 && p[41] == 2 ? p + 24 : NULL;
+}
+
 /* The partitions of the disk that this comes from are first. */
 static void
 find_parts(void)
@@ -127,8 +142,10 @@ find_parts(void)
 				same = size == path_size(path) &&
 				    memcmp(mine, path, size) == 0;
 			}
-			if (same == (turn == 0))
+			if (same == (turn == 0)) {
+				ids[nparts] = path_id(all[i]);
 				parts[nparts++] = io;
+			}
 		}
 }
 
@@ -136,6 +153,12 @@ int
 fw_parts(void)
 {
 	return nparts;
+}
+
+const uint8_t *
+fw_part_id(int part)
+{
+	return ids[part];
 }
 
 uint32_t
@@ -173,6 +196,12 @@ fw_memory(size_t n, size_t more)
 	if (at == 0)
 		return NULL;
 	return (void *)((at + BIG_PAGE - 1) & ~(uint64_t)(BIG_PAGE - 1));
+}
+
+void *
+fw_room(size_t n)
+{
+	return pages(LOADER_DATA, (n + PAGE - 1) / PAGE);
 }
 
 /* ---- Other systems ---- */

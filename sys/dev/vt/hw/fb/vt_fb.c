@@ -348,6 +348,7 @@ vt_fb_bitblt_argb(struct vt_device *vd, const struct vt_window *vw,
 {
 	struct fb_info *info;
 	uint32_t o, cc;
+	unsigned int pitch;
 	int bpp, xi, yi;
 
 	info = vd->vd_softc;
@@ -361,24 +362,21 @@ vt_fb_bitblt_argb(struct vt_device *vd, const struct vt_window *vw,
 	KASSERT((info->fb_vbase != 0), ("Unmapped framebuffer"));
 
 	/* Bound by right and bottom edges. */
-	if (y + height > vw->vw_draw_area.tr_end.tp_row) {
-		if (y >= vw->vw_draw_area.tr_end.tp_row)
-			return (EINVAL);
-		height = vw->vw_draw_area.tr_end.tp_row - y;
-	}
-	if (x + width > vw->vw_draw_area.tr_end.tp_col) {
-		if (x >= vw->vw_draw_area.tr_end.tp_col)
-			return (EINVAL);
-		width = vw->vw_draw_area.tr_end.tp_col - x;
-	}
+	if (y >= vd->vd_height || x >= vd->vd_width)
+		return (EINVAL);
+	if (height > vd->vd_height - y)
+		height = vd->vd_height - y;
+	pitch = width * 4;
+	if (width > vd->vd_width - x)
+		width = vd->vd_width - x;
 	for (yi = 0; yi < height; yi++) {
 		for (xi = 0; xi < (width * 4); xi += 4) {
 			o = (y + yi) * info->fb_stride + (x + (xi / 4)) * bpp;
 			o += vd->vd_transpose;
-			cc = (argb[yi * width * 4 + xi] << 16) |
-				(argb[yi * width * 4 + xi + 1] << 8) |
-				(argb[yi * width * 4 + xi + 2]) |
-				(argb[yi * width * 4 + xi + 3] << 24);
+			cc = (argb[yi * pitch + xi] << 16) |
+				(argb[yi * pitch + xi + 1] << 8) |
+				(argb[yi * pitch + xi + 2]) |
+				(argb[yi * pitch + xi + 3] << 24);
 			vt_fb_mem_wr4(info, o, cc);
 		}
 	}
@@ -549,8 +547,9 @@ vt_fb_init(struct vt_device *vd)
 			bg |= TC_LIGHT;
 		c = bg;
 	}
-	/* Clear the screen. */
-	vd->vd_driver->vd_blank(vd, c);
+	/* Clear the screen, except for a picture that the loader left there. */
+	if (!vt_splash_there(vd))
+		vd->vd_driver->vd_blank(vd, c);
 
 	return (CN_INTERNAL);
 }

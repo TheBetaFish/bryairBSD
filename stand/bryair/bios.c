@@ -32,10 +32,12 @@ static uint8_t *const low = (uint8_t *)0x600;
 
 static uint32_t disk;
 static struct memory memory[MOST];
+static uint64_t room = 0xfffff000;	/* what is from here on is used */
 static uint32_t nmemory;
 static struct {
 	uint64_t first, last;
 } parts[16];
+static uint8_t ids[16][16];	/* their numbers */
 static int nparts;
 static uint8_t tables[PAGES * PAGE] __attribute__((aligned(4096)));
 
@@ -164,9 +166,17 @@ find_parts(void)
 
 		if (i % per == 0 && !sectors(at + i / per, 1))
 			return;
-		if (memcmp(e, ufs, 16) == 0)
+		if (memcmp(e, ufs, 16) == 0) {
+			memcpy(ids[nparts], e + 16, 16);
 			memcpy(&parts[nparts++], e + 32, 16);
+		}
 	}
+}
+
+const uint8_t *
+fw_part_id(int part)
+{
+	return ids[part];
 }
 
 int
@@ -192,6 +202,26 @@ find_memory(void)
 	} while (r.bx != 0 && nmemory < MOST);
 }
 
+/* From the end of what is under 4 GB, so that the kernel's block fits before it */
+void *
+fw_room(size_t n)
+{
+	uint64_t at = 0, end;
+	uint32_t i;
+
+	n = (n + PAGE - 1) & ~(size_t)(PAGE - 1);
+	for (i = 0; i < nmemory; i++) {
+		end = memory[i].at + memory[i].size;
+		end = end < room ? end & ~(uint64_t)(PAGE - 1) : room;
+		if (memory[i].type == FREE && memory[i].at >= 1 << 20 &&
+		    memory[i].at + n + BIG_PAGE <= end && end - n > at)
+			at = end - n;
+	}
+	if (at != 0)
+		room = at;
+	return (void *)(uint32_t)at;
+}
+
 void *
 fw_memory(size_t n, size_t more)
 {
@@ -204,7 +234,7 @@ fw_memory(size_t n, size_t more)
 		at = memory[i].at < BIG_PAGE ? BIG_PAGE : (memory[i].at +
 		    BIG_PAGE - 1) & ~(uint64_t)(BIG_PAGE - 1);
 		end = memory[i].at + memory[i].size;
-		if (at + n + more <= end && at + n + more <= 0xffffffff)
+		if (at + n + more <= end && at + n + more <= room)
 			return (void *)(uint32_t)at;
 	}
 	return NULL;

@@ -4,6 +4,7 @@
 #include "boot.h"
 
 enum { ITEMS = 16 };
+/* In the order of mkart.c's icons */
 enum what { START, MESSAGES, REPAIR, OLD, SETUP, RESTART, OFF, OTHER };
 
 static const char *const labels[] = {
@@ -34,7 +35,7 @@ menu(void)
 {
 	static char start[4][64];
 	const char *names[ITEMS], *other;
-	int what[ITEMS];
+	int what[ITEMS], icons[ITEMS];
 	int n = 0, chosen = 0, key, i;
 	struct file f;
 
@@ -42,18 +43,21 @@ menu(void)
 		if ((i == OLD && !fs_open("/boot/kernel.old/kernel", &f)) ||
 		    (i == SETUP && !fw_has_setup()))
 			continue;
-		what[n] = i;
+		what[n] = icons[n] = i;
 		names[n++] = labels[i];
 		for (key = 0; i == OLD - 1 && key < 4 && (other = fw_other(
 		    key)) != NULL; key++) {
-			copy_text(start[key], sizeof(start[key]), "Start ");
+			copy_text(start[key], sizeof(start[key]),
+			    strcmp(other, "bryairBSD") == 0 ? "Start the other " :
+			    "Start ");
 			add_text(start[key], sizeof(start[key]), other);
 			what[n] = OTHER + key;
+			icons[n] = OTHER;
 			names[n++] = start[key];
 		}
 	}
 	for (;;) {
-		draw_menu(names, n, chosen);
+		draw_menu(names, icons, n, chosen);
 		while ((key = fw_key()) == KEY_NONE)
 			;
 		if (key == KEY_UP)
@@ -94,17 +98,39 @@ menu(void)
 	draw_plain();
 }
 
-/* The partition that has a system on it */
+/* Is it the one that the installer made for this loader? It's in art.S, and as it's
+ * written, the first three numbers in it have their last byte first. */
+static bool
+is_mine(int part)
+{
+	static const uint8_t order[16] = { 3, 2, 1, 0, 5, 4, 7, 6, 8, 9, 10, 11, 12,
+	    13, 14, 15 };
+	extern const char root_mark[];
+	const char *p = root_mark + 15, *hex = "0123456789abcdef";
+	const uint8_t *id = fw_part_id(part);
+	int i;
+
+	for (i = 0; i < 16 && id != NULL; i++) {
+		p += i == 4 || i == 6 || i == 8 || i == 10;
+		if (*p++ != hex[id[order[i]] >> 4] || *p++ != hex[id[order[i]] &
+		    15])
+			return false;
+	}
+	return id != NULL;
+}
+
+/* The partition that has a system on it: this loader's own, or else the first */
 static bool
 find_system(void)
 {
 	struct file f;
-	int i, n = fw_parts();
+	int i, n = fw_parts(), turn;
 
-	for (i = 0; i < n; i++)
-		if (fs_mount(i) && fs_open("/boot", &f) && fs_open("/sbin/init",
-		    &f))
-			return true;
+	for (turn = 0; turn < 2; turn++)
+		for (i = 0; i < n; i++)
+			if ((turn == 1 || is_mine(i)) && fs_mount(i) &&
+			    fs_open("/boot", &f) && fs_open("/sbin/init", &f))
+				return true;
 	return false;
 }
 

@@ -3,20 +3,27 @@
 #
 # PROVIDE: bootlogo
 # REQUIRE: LOGIN
+# KEYWORD: shutdown
 
 # While the system starts, the logo is on the screen, until the desktop is there.
-# Without the desktop, this makes way for the text console.
+# Without the desktop, this makes way for the text console. When the computer is
+# turned off, it comes back after the desktop has gone.
 
 . /etc/rc.subr
 
 name=bootlogo
-desc="Take the boot logo away when there is no desktop"
+desc="Boot logo"
 start_cmd=bootlogo_start
-stop_cmd=:
+stop_cmd=bootlogo_stop
 
 bootlogo_start()
 {
 	checkyesno bde_enable || sysctl -iq kern.vt.splash=0 >/dev/null
+}
+
+bootlogo_stop()
+{
+	! checkyesno bde_enable || sysctl -iq kern.vt.splash=1 >/dev/null
 }
 
 load_rc_config $name

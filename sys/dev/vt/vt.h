@@ -463,6 +463,11 @@ void	vt_winsize(struct vt_device *, struct vt_font *, struct winsize *);
 #define	VT_LOGOS_DRAW_ORB		2
 
 extern int vt_draw_logo_cpus;
+#ifdef DEV_SPLASH
+bool vt_splash_there(struct vt_device *vd);
+#else
+#define	vt_splash_there(vd)	false
+#endif
 extern int vt_splash_cpu;
 extern int vt_splash_ncpu;
 extern int vt_splash_cpu_style;
