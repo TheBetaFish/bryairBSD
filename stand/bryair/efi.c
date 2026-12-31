@@ -37,6 +37,7 @@ static handle me;
 static struct system_table *sys;
 static struct boot_services *bs;
 static struct block_io *parts[PARTS];
+static const uint8_t *ids[PARTS];
 static int nparts;
 static uint32_t ms;
 static struct graphics *graphics;
@@ -96,6 +97,20 @@ path_size(const struct device_path *p)
 	}
 }
 
+/* The number of a partition, which is in the last piece of its path */
+static const uint8_t *
+path_id(handle from)
+{
+	struct device_path *path;
+	const uint8_t *p;
+
+	if (bs->protocol(from, &DEVICE_PATH, (void **)&path) != 0)
+		return NULL;
+	p = (const uint8_t *)path + path_size(path);
+	/* On a disk (4), a partition (1), with a GUID (2) */
+	return p[0] == 4 && p[1] == 1 && p[2] == 42 && p[41] == 2 ? p + 24 : NULL;
+}
+
 /* The partitions of the disk that this comes from are first. */
 static void
 find_parts(void)
@@ -127,8 +142,10 @@ find_parts(void)
 				same = size == path_size(path) &&
 				    memcmp(mine, path, size) == 0;
 			}
-			if (same == (turn == 0))
+			if (same == (turn == 0)) {
+				ids[nparts] = path_id(all[i]);
 				parts[nparts++] = io;
+			}
 		}
 }
 
@@ -136,6 +153,12 @@ int
 fw_parts(void)
 {
 	return nparts;
+}
+
+const uint8_t *
+fw_part_id(int part)
+{
+	return ids[part];
 }
 
 uint32_t
@@ -174,6 +197,96 @@ fw_memory(size_t n, size_t more)
 		return NULL;
 	return (void *)((at + BIG_PAGE - 1) & ~(uint64_t)(BIG_PAGE - 1));
 }
+
+void *
+fw_room(size_t n)
+{
+	return pages(LOADER_DATA, (n + PAGE - 1) / PAGE);
+}
+
+/* ---- Other systems ---- */
+
+/* The firmware has a list of what it can start: BootOrder has the numbers, and
+ * Boot0000 and so on say what they are. */
+static struct {
+	uint16_t number;
+	char name[40];
+} others[6];
+static int nothers = -1;
+
+static uint64_t
+variable(const wide *name, void *to, uint64_t size)
+{
+	return sys->runtime->get(name, &VARIABLES, NULL, &size, to) == 0 ?
+	    size : 0;
+}
+
+static void
+find_others(void)
+{
+	static uint8_t about[2048];
+	static uint16_t order[64];
+	uint64_t n = variable(u"BootOrder", order, sizeof(order)) / 2, i, size;
+	uint16_t mine = 0xffff;
+
+	nothers = 0;
+	variable(u"BootCurrent", &mine, sizeof(mine));
+	for (i = 0; i < n && nothers < 6; i++) {
+		wide name[] = u"Boot0000";
+		char *to = others[nothers].name;
+		uint64_t at = 6, end;
+		bool program = false;
+		int j;
+
+		for (j = 0; j < 4; j++)
+			name[4 + j] = "0123456789ABCDEF"[order[i] >> (12 - 4 *
+			    j) & 15];
+		size = variable(name, about, sizeof(about));
+		/* It has flags (1: in use, 8: hidden), the size of the path,
+		 * a name, and the path. */
+		if (order[i] == mine || size < 8 || (about[0] & 9) != 1)
+			continue;
+		for (j = 0; at + 1 < size && (about[at] | about[at + 1]) != 0;
+		    at += 2)
+			if (j < (int)sizeof(others[0].name) - 1)
+				to[j++] = about[at + 1] == 0 && about[at] >=
+				    ' ' && about[at] < 127 ? (char)about[at] :
+				    '?';
+		to[j] = '\0';
+		at += 2;
+		end = at + (about[4] | about[5] << 8);
+		end = end < size ? end : size;
+		/* Systems are files. The others are disks and the network. */
+		while (at + 4 <= end && about[at] != 0x7f) {
+			uint64_t step = about[at + 2] | about[at + 3] << 8;
+
+			program |= about[at] == 4 && about[at + 1] == 4;
+			if (step < 4)
+				break;
+			at += step;
+		}
+		if (program && j > 0)
+			others[nothers++].number = order[i];
+	}
+}
+
+const char *
+fw_other(int i)
+{
+	if (nothers < 0)
+		find_others();
+	return i < nothers ? others[i].name : NULL;
+}
+
+void
+fw_start_other(int i)
+{
+	/* The firmware starts this one next, and only this time. */
+	sys->runtime->set(u"BootNext", &VARIABLES, 7, 2, &others[i].number);
+	fw_restart();
+}
+
+/* ---- */
 
 static const wide SUPPORTED[] = u"OsIndicationsSupported";
 static const wide WANTED[] = u"OsIndications";

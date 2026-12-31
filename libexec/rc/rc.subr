@@ -390,6 +390,8 @@ stop_boot()
 		;;
 	esac
 	if [ "$autoboot" = yes -o "$always" = true ]; then
+		# What comes now is a question, which the boot logo must not hide.
+		sysctl -iq kern.vt.splash=0 >/dev/null 2>&1
 		echo "ERROR: ABORTING BOOT (sending SIGTERM to parent)!"
 		kill -TERM ${RC_PID}
 	fi

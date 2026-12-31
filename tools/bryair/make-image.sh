@@ -10,12 +10,14 @@ set -eu
 usage()
 {
 	cat <<-'X'
-	usage: make-image.sh [-hn] [-b dir] [-d dir] [-f raw|qcow2] [-j jobs]
+	usage: make-image.sh [-hin] [-b dir] [-d dir] [-f raw|qcow2] [-j jobs]
 	                     [-k kernel] [-s size] [-w dir] [make argument ...]
 
 	  -b dir     where clang, ld.lld and llvm-nm are (default: looked for)
 	  -d dir     the desktop's source (default: the newest from GitHub)
 	  -f format  kind of disk image: qcow2 (default) or raw
+	  -i         an installer for a USB stick, instead of a disk that has
+	             bryairBSD on it already. -f and -s have no effect then
 	  -j jobs    how much to build at the same time (default: every processor)
 	  -k kernel  kernel configuration (default: BRYAIR)
 	  -n         no desktop
@@ -36,14 +38,15 @@ die()
 }
 
 bindir= format=qcow2 jobs=$(nproc 2>/dev/null || echo 2) kernel=BRYAIR
-size=16g work= desktop=yes desktop_src=
+size=16g work= desktop=yes desktop_src= installer=no
 desktop_url=https://github.com/TheBetaFish/BDE.git
-while getopts b:d:f:hj:k:ns:w: opt; do
+while getopts b:d:f:hij:k:ns:w: opt; do
 	case $opt in
 	b) bindir=$OPTARG ;;
 	d) desktop_src=$OPTARG ;;
 	f) format=$OPTARG ;;
 	h) usage; exit 0 ;;
+	i) installer=yes ;;
 	j) jobs=$OPTARG ;;
 	k) kernel=$OPTARG ;;
 	n) desktop=no ;;
@@ -54,6 +57,7 @@ while getopts b:d:f:hj:k:ns:w: opt; do
 done
 shift $((OPTIND - 1))
 
+[ $installer = no ] || format=raw
 case $format in
 raw) ext=img ;;
 qcow2) ext=qcow2 ;;
@@ -144,6 +148,7 @@ export XSTRINGS="$bindir/llvm-strings" XSTRIPBIN="$bindir/llvm-strip"
 obj=$MAKEOBJDIRPREFIX$src/amd64.amd64
 root=$work/root
 image=$work/bryairBSD.$ext
+[ $installer = no ] || image=$work/bryairBSD-installer.img
 mkdir -p "$MAKEOBJDIRPREFIX" "$work/log"
 
 # step NAME DESCRIPTION COMMAND...: run it, with its output in a file
@@ -202,7 +207,7 @@ configure()
 	X
 	echo 'boot_multicons="YES"' >"$root/boot/loader.conf"
 	# Messages would only be in the way of the desktop. The loader's menu
-	# can show them, and so does any key.
+	# can show them, and so does Escape.
 	if [ $desktop = yes ]; then
 		echo 'boot_mute="YES"' >>"$root/boot/loader.conf"
 	fi
@@ -221,7 +226,8 @@ loader()
 {
 	env -u MAKEOBJDIRPREFIX "$MAKEOBJDIRPREFIX/bmake-install/bin/bmake" \
 	    -C "$src/stand/bryair" BIN="$bindir/" O="$work/loader" all
-	for file in boot.efi boot.mbr boot.bin; do
+	cp "$src/stand/bryair/bryair.art" "$work/loader/"
+	for file in boot.efi boot.mbr boot.bin bryair.art; do
 		cp "$work/loader/$file" "$root/boot/$file"
 		echo "./boot/$file type=file uname=root gname=wheel mode=0444"
 	done >>"$root/METALOG"
@@ -283,13 +289,55 @@ desktop_install()
 	echo 'bde_enable="YES"' >>"$root/etc/rc.conf"
 }
 
+# What makes a system the one on the installer's USB stick. bryair-install leaves
+# all of this out of the system that it puts on a disk.
+installer_files()
+{
+	live=$src/tools/bryair/live
+	mkdir -p "$root/etc/rc.conf.d" "$root/boot/loader.conf.d" "$root/home"
+	cp "$live/bryair-install.sh" "$root/usr/sbin/bryair-install"
+	cp "$live/bryair_live.rc" "$root/etc/rc.d/bryair_live"
+	echo 'root_rw_mount="NO"' >"$root/etc/rc.conf.d/root"
+	# Nothing on the stick changes, so there is no place to save this.
+	printf 'entropy_file="NO"\nentropy_boot_file="NO"\n' \
+	    >"$root/etc/rc.conf.d/random"
+	# USB sticks can take a while to show up.
+	echo 'vfs.mountroot.timeout="30"' >"$root/boot/loader.conf.d/live.conf"
+	echo '/dev/gpt/bryair-live	/	ufs	ro,noatime	1	1' >"$root/etc/fstab"
+	{
+		grep -q '^\./home ' "$root/METALOG" ||
+		    echo "./home type=dir uname=root gname=wheel mode=0755"
+		for file in usr/sbin/bryair-install etc/rc.d/bryair_live; do
+			echo "./$file type=file uname=root gname=wheel mode=0755"
+		done
+		for file in etc/rc.conf.d/root etc/rc.conf.d/random \
+		    boot/loader.conf.d/live.conf; do
+			echo "./$file type=file uname=root gname=wheel mode=0644"
+		done
+	} >"$work/live.metalog"
+	# A disk that's made to measure needs no growing.
+	rm "$root/firstboot"
+	grep -v '^\./firstboot ' "$root/METALOG" >"$work/metalog.new"
+	cat "$work/metalog.new" "$work/live.metalog" >"$root/METALOG"
+	rm "$work/metalog.new" "$work/live.metalog"
+}
+
 make_image()
 {
+	if [ $installer = yes ]; then
+		label=bryair-live
+		# Only as big as what's in it, so that writing it to the stick
+		# doesn't take long
+		set -- -b 3%
+	else
+		label=rootfs
+		set -- -s 3g
+	fi
 	tools=$obj/tmp/legacy
 	PATH=$tools/usr/sbin:$tools/usr/bin:$tools/bin:$PATH
 
 	(cd "$root" && makefs -B little -D -N "$root/etc" -t ffs \
-	    -o version=2,label=bryair,softupdates=1 -s 3g \
+	    -o version=2,label=bryair,softupdates=1 "$@" \
 	    "$work/root.ufs" METALOG)
 
 	mkdir -p "$work/esp/EFI/BOOT"
@@ -299,10 +347,12 @@ make_image()
 	    -s 33292k "$work/esp.fat" "$work/esp"
 
 	# The first start grows the file system to the size of the disk.
-	mkimg -s gpt -f "$format" --capacity "$size" -b "$work/loader/boot.mbr" \
+	set -- --capacity "$size"
+	[ $installer = no ] || set --
+	mkimg -s gpt -f "$format" "$@" -b "$work/loader/boot.mbr" \
 	    -p freebsd-boot/bootfs:="$work/loader/boot.bin" \
 	    -p efi/efiboot0:="$work/esp.fat" \
-	    -p freebsd-ufs/rootfs:="$work/root.ufs" -o "$image.new"
+	    -p freebsd-ufs/$label:="$work/root.ufs" -o "$image.new"
 	mv "$image.new" "$image"
 	rm -f "$work/root.ufs" "$work/esp.fat"
 }
@@ -326,7 +376,23 @@ step configure "Adding the image's own settings" configure
 if [ $desktop = yes ]; then
 	step desktop "Adding the desktop" desktop_install
 fi
+if [ $installer = yes ]; then
+	step installer "Adding the installer" installer_files
+fi
 step image "Making the disk image" make_image
+
+if [ $installer = yes ]; then
+	cat <<-X
+	$(date +%H:%M:%S)  Done: $image
+
+	To put it on a USB stick, which erases the stick, find its name with "lsblk -d".
+	With sdX in place of that name:
+	  sudo dd if=$image of=/dev/sdX bs=4M conv=fsync status=progress
+
+	Then start the computer from it, with Secure Boot turned off.
+	X
+	exit 0
+fi
 
 cat <<X
 $(date +%H:%M:%S)  Done: $image

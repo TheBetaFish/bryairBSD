@@ -44,10 +44,17 @@ void fw_print(const char *s);
 int fw_key(void);		/* KEY_NONE if none was pressed */
 uint32_t fw_ms(void);		/* a clock that starts anywhere */
 int fw_parts(void);		/* how many partitions could be the system's */
+/* A partition's own number (its GUID, 16 bytes), or NULL */
+const uint8_t *fw_part_id(int part);
 bool fw_read(int part, uint64_t at, void *to, size_t n);
 /* A block that begins at a multiple of 2 MB, under 4 GB, with "more" bytes
  * after it that nothing else is in. It's asked for once. */
 void *fw_memory(size_t n, size_t more);
+/* Some memory for the loader itself. All of it is asked for before that block. */
+void *fw_room(size_t n);
+/* Other systems that the firmware can start, by number: their names, or NULL */
+const char *fw_other(int i);
+_Noreturn void fw_start_other(int i);
 bool fw_has_setup(void);
 _Noreturn void fw_setup(void);	/* go to the firmware's own settings */
 _Noreturn void fw_restart(void);
@@ -105,7 +112,8 @@ void smbios(const void *at, uint32_t n);
 void draw_start(void);
 void draw_progress(int thousandths);
 void draw_hint(const char *s);
-void draw_menu(const char *const *items, int n, int chosen);
+/* The icons are main.c's enum what. */
+void draw_menu(const char *const *items, const int *icons, int n, int chosen);
 void draw_plain(void);		/* away with the menu */
 void draw_problem(const char *what, const char *more);
 /* The picture as the kernel can show it, or how much room that needs */

@@ -5,7 +5,7 @@
 # Alt+F1 is a text console. make-image.sh puts this in /etc/rc.d.
 
 # PROVIDE: bde
-# REQUIRE: LOGIN
+# REQUIRE: LOGIN bootlogo
 # KEYWORD: nojail shutdown
 
 . /etc/rc.subr
@@ -17,6 +17,7 @@ pidfile="/var/run/${name}.pid"
 procname="/usr/bin/bryair-desktop"
 command="/usr/sbin/daemon"
 start_cmd="bde_start"
+stop_precmd="bde_going"
 bde_svcj="NO"
 
 load_rc_config $name
@@ -33,6 +34,12 @@ bde_start()
 	    PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin \
 	    "$command" -c -p "$pidfile" -o "/var/log/${name}.log" \
 	    "$procname" -l <>"$bde_console"
+}
+
+# When the whole system stops, and not just this, the logo comes next.
+bde_going()
+{
+	[ -z "$rc_fast" ] || : >/var/run/bde.down
 }
 
 run_rc_command "$1"

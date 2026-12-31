@@ -2,7 +2,7 @@
 #
 # bryairBSD's boot loader. It's for GNU and BSD make, with clang and lld:
 #   make			boot.efi, boot.mbr and boot.bin
-#   make art BDE=folder		art.bin again, from the desktop's source
+#   make art BDE=folder		art.bin and bryair.art again, with the desktop's source
 #
 # boot.efi is a program for UEFI. With older firmware (BIOS), boot.mbr is the
 # start of the disk, and it reads boot.bin from the freebsd-boot partition.
@@ -19,6 +19,12 @@ FLAGS	= -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector \
 EFI	= --target=x86_64-unknown-windows -mno-red-zone
 BIOS	= --target=i686-unknown-none-elf -march=i686 -fno-pic \
 	  -fno-asynchronous-unwind-tables
+
+# The desktop's source, which draws the art
+DESKTOP	= desk shell ui look wall space settings gfx font letters png jpeg keys \
+	  terminal files editor paint small config calculator monitor mines link \
+	  clients serve surfaces keymap accounts session gate install programs \
+	  gpu console wayland script
 
 HDRS	= boot.h disk.h efi.h
 SRCS	= lib.c ufs.c disk.c config.c kernel.c draw.c main.c
@@ -46,10 +52,14 @@ $(O)/boot.mbr: mbr.S Makefile
 	    --oformat binary -o $@ $(O)/mbr.o
 
 art:
-	$(HOSTCC) -std=c11 -O2 -D_GNU_SOURCE -I$(BDE)/src -o $(O)/mkart mkart.c \
-	    $(BDE)/src/gfx.c $(BDE)/src/font.c $(BDE)/src/letters.c \
-	    $(BDE)/src/png.c $(BDE)/src/jpeg.c -lm -lpthread
-	$(O)/mkart $(BDE)/data/logo.png >art.bin
+	mkdir -p $(O)
+	$(HOSTCC) -std=c11 -O2 -D_GNU_SOURCE -Dmain=desktop_main \
+	    -DLOGO='"$(BDE)/data/logo.png"' -DICONS='"$(BDE)/data/icons.png"' \
+	    -DPREFIX='"/usr"' -c -o $(O)/desktop.o $(BDE)/src/main.c
+	$(HOSTCC) -std=c11 -O2 -D_GNU_SOURCE -DPREFIX='"/usr"' -I$(BDE)/src \
+	    -o $(O)/mkart mkart.c $(O)/desktop.o $(DESKTOP:%=$(BDE)/src/%.c) \
+	    -lm -lpthread
+	$(O)/mkart $(BDE)
 
 clean:
 	rm -rf $(O)/efi.o $(O)/bios.o $(O)/mbr.o $(O)/boot.efi $(O)/boot.mbr \
