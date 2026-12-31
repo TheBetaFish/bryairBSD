@@ -64,7 +64,8 @@ have the extensions for coding video. `man libvulkan` has the details. Building 
 `stand/bryair` has our own boot loader, written for bryairBSD and 0BSD. It starts with UEFI
 and with older firmware (BIOS), reads the disk, and starts the kernel. Press a key while
 the logo is there for a menu: it can show the kernel's messages, start for repairs, or
-start the system from before an update. "Start for repairs" gives whoever sits at the
+start the system from before an update. With UEFI it also has the other systems that the
+firmware knows. "Start for repairs" gives whoever sits at the
 computer full access without a password, as in FreeBSD.
 
 It reads `/boot/loader.conf` like FreeBSD's does. `autoboot_delay` is how many seconds it
@@ -86,6 +87,32 @@ leaves it out, and brings FreeBSD's back.
 It builds the way FreeBSD does: see [FreeBSD's README](../README.md) and
 [the handbook](https://docs.freebsd.org/en/books/handbook/cutting-edge/#makeworld).
 
+## Putting it on a computer
+
+bryairBSD is young. It has only been tested in virtual machines so far, so don't put it on
+a computer that you need, and have a copy of what matters to you first.
+
+This makes an installer for a USB stick, on Linux:
+
+```sh
+tools/bryair/make-image.sh -i
+```
+
+When it's done, it prints how to write it to the stick. That erases the stick. Then start
+the computer from it, with Secure Boot turned off in the firmware's settings, because the
+boot loader isn't signed. "Try It" opens the desktop without changing anything on the
+computer, and keeps nothing. "Install" asks for the disk:
+
+- It can erase the disk and use all of it, at least 8 GB.
+- With UEFI, it can also use the biggest free part of a disk and leave the other systems on
+  it alone. Make that room first, with their own tools: it doesn't shrink anything. Its boot
+  loader comes first then, and its menu starts the others. For that, press a key while the
+  logo is there.
+
+The first start from the disk asks for your name and a password. There is no encryption
+yet. From a text console, `bryair-install` does the same as the installer on the screen.
+root has no password there.
+
 ## Trying it in a virtual machine
 
 On Linux, this builds everything and makes a disk image that boots with BIOS or UEFI:
@@ -104,7 +131,7 @@ makes your account. root gets the same password. After that there's a login scre
 Settings, Accounts adds more people. Ctrl+Alt+F1 goes to a text console, and Alt+F9 back.
 `-n` makes an image without the desktop, and `-d` uses a copy of its source that you have.
 
-It's for testing. There is no installer or compiler. Until there's an account, root has no
+It's for testing. There is no compiler. Until there's an account, root has no
 password, and an image without the desktop leaves it to you to set one.
 
 ## Thanks

@@ -1,0 +1,35 @@
+#!/bin/sh
+# SPDX-License-Identifier: 0BSD
+#
+# PROVIDE: bryair_live
+# REQUIRE: root
+# BEFORE: hostid_save mountcritlocal
+
+# On the USB stick with the installer, nothing is written to the stick. The folders
+# that a running system changes are copies in memory, and gone when it's off.
+
+. /etc/rc.subr
+
+name=bryair_live
+desc="Keep changes in memory"
+start_cmd=bryair_live_start
+stop_cmd=:
+
+bryair_live_start()
+{
+	local dir
+
+	# The stick itself, also after its folders are hidden
+	mount_nullfs -o ro / /media || return 1
+	for dir in etc var root home tmp mnt; do
+		mount -t tmpfs tmpfs "/$dir" &&
+		    tar -cf - -C "/media/$dir" . | tar -xpf - -C "/$dir" ||
+		    warn "/$dir can't be changed"
+	done
+	umount /media
+	# For "Try It"
+	pw useradd -n guest -c Guest -m -s /bin/sh -G wheel,operator,video -w none
+}
+
+load_rc_config $name
+run_rc_command "$1"

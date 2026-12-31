@@ -48,6 +48,9 @@ bool fw_read(int part, uint64_t at, void *to, size_t n);
 /* A block that begins at a multiple of 2 MB, under 4 GB, with "more" bytes
  * after it that nothing else is in. It's asked for once. */
 void *fw_memory(size_t n, size_t more);
+/* Other systems that the firmware can start, by number: their names, or NULL */
+const char *fw_other(int i);
+_Noreturn void fw_start_other(int i);
 bool fw_has_setup(void);
 _Noreturn void fw_setup(void);	/* go to the firmware's own settings */
 _Noreturn void fw_restart(void);

@@ -210,6 +210,20 @@ fw_memory(size_t n, size_t more)
 	return NULL;
 }
 
+const char *
+fw_other(int i)
+{
+	(void)i;
+	return NULL;
+}
+
+void
+fw_start_other(int i)
+{
+	(void)i;
+	fw_restart();
+}
+
 bool
 fw_has_setup(void)
 {

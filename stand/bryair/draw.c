@@ -187,6 +187,7 @@ draw_menu(const char *const *items, int n, int chosen)
 	/* The logo moves up if the last ones don't fit under it. */
 	end = logo_middle() + ((int)logo_h + 28 + n * ROW + 64) * big;
 	y = logo_middle() - (end > (int)screen.h ? end - (int)screen.h : 0);
+	y = y < 0 ? 0 : y;
 	if (y != logo_y)
 		logo_draw(y);
 	y = under_logo();

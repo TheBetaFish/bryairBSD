@@ -3,8 +3,8 @@
  * kernel. */
 #include "boot.h"
 
-enum { ITEMS = 8 };
-enum what { START, MESSAGES, REPAIR, OLD, SETUP, RESTART, OFF };
+enum { ITEMS = 16 };
+enum what { START, MESSAGES, REPAIR, OLD, SETUP, RESTART, OFF, OTHER };
 
 static const char *const labels[] = {
 	[START] = "Start bryairBSD",
@@ -32,8 +32,9 @@ problem(const char *what, const char *more)
 static void
 menu(void)
 {
-	const char *names[ITEMS];
-	enum what what[ITEMS];
+	static char start[4][64];
+	const char *names[ITEMS], *other;
+	int what[ITEMS];
 	int n = 0, chosen = 0, key, i;
 	struct file f;
 
@@ -43,6 +44,13 @@ menu(void)
 			continue;
 		what[n] = i;
 		names[n++] = labels[i];
+		for (key = 0; i == OLD - 1 && key < 4 && (other = fw_other(
+		    key)) != NULL; key++) {
+			copy_text(start[key], sizeof(start[key]), "Start ");
+			add_text(start[key], sizeof(start[key]), other);
+			what[n] = OTHER + key;
+			names[n++] = start[key];
+		}
 	}
 	for (;;) {
 		draw_menu(names, n, chosen);
@@ -55,6 +63,8 @@ menu(void)
 		else if (key == KEY_ESC)
 			break;
 		else if (key == KEY_ENTER) {
+			if (what[chosen] >= OTHER)
+				fw_start_other(what[chosen] - OTHER);
 			switch (what[chosen]) {
 			case START:
 				break;
