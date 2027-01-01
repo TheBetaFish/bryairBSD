@@ -1,0 +1,6 @@
+{
+global:
+	bryair_*;
+local:
+	*;
+};

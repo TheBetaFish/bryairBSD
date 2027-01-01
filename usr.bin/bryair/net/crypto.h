@@ -96,6 +96,12 @@ void aead_seal(const struct aead *a, const uint8_t nonce[12], const void *also,
 /* n is with the tag. If it's false, there's nothing to be used in out. */
 bool aead_open(const struct aead *a, const uint8_t nonce[12], const void *also,
     size_t also_n, const uint8_t *in, size_t n, uint8_t *out);
+/* The same with the tag somewhere else, and not in n */
+void aead_seal_apart(const struct aead *a, const uint8_t nonce[12], const void *also,
+    size_t also_n, const uint8_t *in, size_t n, uint8_t *out, uint8_t tag[TAG]);
+bool aead_open_apart(const struct aead *a, const uint8_t nonce[12], const void *also,
+    size_t also_n, const uint8_t *in, size_t n, uint8_t *out,
+    const uint8_t tag[TAG]);
 
 /* ---- Agreeing on a secret ---- */
 

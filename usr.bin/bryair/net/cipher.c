@@ -905,36 +905,48 @@ aead_start(struct aead *a, enum cipher kind, const uint8_t *key)
 }
 
 void
-aead_seal(const struct aead *a, const uint8_t nonce[12], const void *also,
-    size_t also_n, const uint8_t *in, size_t n, uint8_t *out)
+aead_seal_apart(const struct aead *a, const uint8_t nonce[12], const void *also,
+    size_t also_n, const uint8_t *in, size_t n, uint8_t *out, uint8_t tag[TAG])
 {
 	if (a->kind == CHACHA20_POLY1305) {
 		chacha_stream(a->key, nonce, 1, in, n, out);
-		chacha_tag(a, nonce, also, also_n, out, n, out + n);
+		chacha_tag(a, nonce, also, also_n, out, n, tag);
 	} else {
 		stream(a, nonce, 2, in, n, out);
-		gcm_tag(a, nonce, also, also_n, out, n, out + n);
+		gcm_tag(a, nonce, also, also_n, out, n, tag);
 	}
 }
 
 bool
-aead_open(const struct aead *a, const uint8_t nonce[12], const void *also,
-    size_t also_n, const uint8_t *in, size_t n, uint8_t *out)
+aead_open_apart(const struct aead *a, const uint8_t nonce[12], const void *also,
+    size_t also_n, const uint8_t *in, size_t n, uint8_t *out, const uint8_t tag[TAG])
 {
-	uint8_t tag[TAG];
+	uint8_t want[TAG];
 
-	if (n < TAG)
-		return false;
-	n -= TAG;
 	if (a->kind == CHACHA20_POLY1305)
-		chacha_tag(a, nonce, also, also_n, in, n, tag);
+		chacha_tag(a, nonce, also, also_n, in, n, want);
 	else
-		gcm_tag(a, nonce, also, also_n, in, n, tag);
-	if (!same_secret(tag, in + n, TAG))
+		gcm_tag(a, nonce, also, also_n, in, n, want);
+	if (!same_secret(want, tag, TAG))
 		return false;
 	if (a->kind == CHACHA20_POLY1305)
 		chacha_stream(a->key, nonce, 1, in, n, out);
 	else
 		stream(a, nonce, 2, in, n, out);
 	return true;
+}
+
+void
+aead_seal(const struct aead *a, const uint8_t nonce[12], const void *also,
+    size_t also_n, const uint8_t *in, size_t n, uint8_t *out)
+{
+	aead_seal_apart(a, nonce, also, also_n, in, n, out, out + n);
+}
+
+bool
+aead_open(const struct aead *a, const uint8_t nonce[12], const void *also,
+    size_t also_n, const uint8_t *in, size_t n, uint8_t *out)
+{
+	return n >= TAG && aead_open_apart(a, nonce, also, also_n, in, n - TAG, out,
+	    in + n - TAG);
 }

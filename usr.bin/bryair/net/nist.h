@@ -38,6 +38,7 @@ void nist_add(const struct nist *c, struct nist_point *r,
     const struct nist_point *a, const struct nist_point *b);
 void nist_minus(const struct nist *c, struct nist_point *r,
     const struct nist_point *a);
+void nist_none(const struct nist *c, struct nist_point *p);	/* nowhere */
 bool nist_nowhere(const struct nist *c, const struct nist_point *p);
 /* How often is c->size bytes. */
 void nist_mul(const struct nist *c, struct nist_point *r,

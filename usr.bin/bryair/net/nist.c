@@ -91,8 +91,8 @@ nist_get(int bits)
 
 /* ---- Points ---- */
 
-static void
-nowhere(const struct nist *c, struct nist_point *p)
+void
+nist_none(const struct nist *c, struct nist_point *p)
 {
 	memset(p, 0, sizeof(*p));
 	memcpy(p->y, c->p.one, sizeof(p->y));
@@ -190,11 +190,11 @@ nist_mul(const struct nist *c, struct nist_point *r, const struct nist_point *p,
 	int i, j;
 	size_t k;
 
-	nowhere(c, &table[0]);
+	nist_none(c, &table[0]);
 	table[1] = *p;
 	for (i = 2; i < 16; i++)
 		nist_add(c, &table[i], &table[i - 1], p);
-	nowhere(c, &sum);
+	nist_none(c, &sum);
 	for (i = 0; i < c->size * 2; i++) {
 		unsigned four = times[i / 2] >> (i % 2 ? 0 : 4) & 15;
 
