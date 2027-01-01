@@ -223,6 +223,14 @@ SUBDIR.${MK_WIRELESS}+=	wpa
 
 SUBDIR.${MK_TESTS}+=	tests
 
+.if ${MK_BRYAIR_UTILS} != "no"
+# bryairBSD has its own.
+.include "${SRCTOP}/usr.bin/bryair/replaced.mk"
+.for _cmd in ${OWN_USRSBIN}
+SUBDIR:=	${SUBDIR:N${_cmd}}
+.endfor
+.endif
+
 .include <bsd.arch.inc.mk>
 
 SUBDIR_PARALLEL=

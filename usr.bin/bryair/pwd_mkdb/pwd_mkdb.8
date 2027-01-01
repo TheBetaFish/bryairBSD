@@ -1,0 +1,92 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt PWD_MKDB 8
+.Os
+.Sh NAME
+.Nm pwd_mkdb
+.Nd install a new file with the accounts
+.Sh SYNOPSIS
+.Nm
+.Op Fl CiNp
+.Op Fl d Ar folder
+.Op Fl s Ar megabytes
+.Op Fl u Ar user
+.Ar file
+.Sh DESCRIPTION
+.Nm
+checks a
+.Ar file
+with accounts, as
+.Xr passwd 5
+describes them.
+If all of it is right, it makes the two databases in which
+.Xr getpwnam 3
+looks for users, and moves the
+.Ar file
+to
+.Pa /etc/master.passwd .
+If something is wrong, it says in which line, and nothing changes.
+.Pp
+.Xr pw 8
+and
+.Xr passwd 1
+do the same without this program.
+.Xr vipw 8
+and
+.Xr chpass 1
+run it.
+.Pp
+The options are:
+.Bl -tag -width "-s megabytes"
+.It Fl C
+Only check the file.
+.It Fl d Ar folder
+Everything goes there instead of
+.Pa /etc .
+.It Fl i
+Go on even if the file can't be locked.
+This needs
+.Fl d .
+.It Fl N
+If the file is locked, end with an error instead of waiting.
+.It Fl p
+Make
+.Pa /etc/passwd
+too, which everyone can read and which has no passwords.
+.It Fl s Ar megabytes
+How much memory each database may use while it's made.
+It's 2, and more is only quicker with many thousands of users.
+.It Fl u Ar user
+Only this user has changed.
+.Nm
+makes all of it anyway.
+.El
+.Pp
+The
+.Ar file
+has to be on the same disk as the folder.
+.Sh FILES
+.Bl -tag -width /etc/master.passwd -compact
+.It Pa /etc/master.passwd
+the accounts, with passwords
+.It Pa /etc/passwd
+the same without them
+.It Pa /etc/pwd.db
+a database of
+.Pa /etc/passwd
+.It Pa /etc/spwd.db
+a database with passwords, which only root can read
+.El
+.Sh EXIT STATUS
+0 if it worked, and 1 if not.
+.Sh EXAMPLES
+Make the databases again:
+.Pp
+.Dl pwd_mkdb -p /etc/master.passwd
+.Sh SEE ALSO
+.Xr passwd 1 ,
+.Xr getpwnam 3 ,
+.Xr passwd 5 ,
+.Xr bryair-utils 7 ,
+.Xr pw 8 ,
+.Xr vipw 8

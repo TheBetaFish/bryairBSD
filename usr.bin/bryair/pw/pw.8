@@ -1,0 +1,329 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt PW 8
+.Os
+.Sh NAME
+.Nm pw
+.Nd add, change, show and remove users and groups
+.Sh SYNOPSIS
+.Nm
+.Op Fl R Ar folder | Fl V Ar etc
+.Cm useradd
+.Ar name
+.Op options
+.Nm
+.Cm useradd Fl D
+.Op options
+.Nm
+.Cm userdel
+.Ar user
+.Op Fl r
+.Nm
+.Cm usermod
+.Ar user
+.Op options
+.Nm
+.Cm usershow
+.Ar user | Fl a
+.Op Fl 7FP
+.Nm
+.Cm groupadd
+.Ar name
+.Op options
+.Nm
+.Cm groupdel
+.Ar group
+.Nm
+.Cm groupmod
+.Ar group
+.Op options
+.Nm
+.Cm groupshow
+.Ar group | Fl a
+.Op Fl FP
+.Nm
+.Cm usernext | groupnext
+.Nm
+.Cm lock | unlock
+.Ar user
+.Sh DESCRIPTION
+.Nm
+changes the accounts and the groups of this computer.
+On the desktop, Settings can add users too.
+.Pp
+Changes need root.
+Either all of a change is made or none of it, and two changes at the same time wait for
+each other.
+.Pp
+.Cm useradd
+can also be written as
+.Cm adduser ,
+.Cm user add
+or
+.Cm add user ,
+and the others too.
+.Ar user
+and
+.Ar group
+are a name or an ID.
+With
+.Fl n Ar name ,
+and with
+.Fl u Ar id
+for users or
+.Fl g Ar id
+for groups, it's clear which of them is meant, as a name can be a number.
+.Ql pw useradd help
+shows the options of
+.Cm useradd .
+.Pp
+These options go before the command:
+.Bl -tag -width "-M file"
+.It Fl R Ar folder
+Change the system that's in this folder.
+.It Fl V Ar etc
+The files are in this folder and not in
+.Pa /etc .
+Mailboxes, and jobs of
+.Xr cron 8
+and
+.Xr at 1 ,
+are left alone then.
+.It Fl M Ar file
+Write down for
+.Xr mtree 5
+which files a new home folder has.
+.El
+.Pp
+These are for all commands:
+.Bl -tag -width "-C file"
+.It Fl C Ar file
+Read this one instead of
+.Pa /etc/pw.conf .
+.It Fl N
+Change nothing, and only show what the account or group would be.
+.It Fl P
+Show it in words.
+.It Fl q
+Don't say what went wrong.
+.El
+.Ss Users
+.Cm useradd
+and
+.Cm usermod
+have these options.
+What isn't given comes from
+.Xr pw.conf 5
+for a new user, and stays as it is for others.
+.Bl -tag -width "-G groups"
+.It Fl b Ar folder
+Make the home folder in this one instead of
+.Pa /home .
+.It Fl c Ar text
+The full name.
+An office and two telephone numbers can come after it, with commas between.
+.It Fl d Ar folder
+The home folder.
+.It Fl e Ar date
+When the account ends.
+The
+.Ar date
+is like
+.Ql 31-Dec-2030 ,
+.Ql 2030-12-31 ,
+or
+.Ql +3w
+for three weeks from now, with
+.Cm m
+for minutes,
+.Cm h
+for hours,
+.Cm d
+for days,
+.Cm w
+for weeks,
+.Cm o
+for months and
+.Cm y
+for years.
+It can also be in seconds since 1970.
+0 is never.
+.It Fl g Ar group
+The main group.
+A new user gets a group of their own, with their name, if this isn't given.
+.It Fl G Ar groups
+Other groups, with commas between.
+The user leaves all that aren't in this list.
+To add someone to one more group, use
+.Cm groupmod Fl m .
+.It Fl h Ar fd
+Read the password from the open file with this number, like 0 for standard input.
+With
+.Fl ,
+no password fits.
+.It Fl H Ar fd
+The same, for a password as it gets stored, see
+.Xr crypt 3 .
+.It Fl k Ar folder
+What a new home folder has in it is copied from here.
+.It Fl l Ar name
+The new name, only for
+.Cm usermod .
+The home folder isn't moved.
+.It Fl L Ar class
+The class in
+.Xr login.conf 5 .
+.It Fl m
+Make the home folder.
+If it's there, files that it lacks are added.
+.It Fl M Ar mode
+The permissions of a new home folder.
+.It Fl o
+It's fine if another user has the same ID, only for
+.Cm useradd .
+.It Fl p Ar date
+When the password has to be changed.
+.It Fl s Ar shell
+The shell.
+Without a folder, it's looked for.
+.It Fl u Ar id
+The ID.
+.It Fl w Ar method
+.Cm no ,
+.Cm none ,
+.Cm yes
+or
+.Cm random ,
+as
+.Cm defaultpasswd
+in
+.Xr pw.conf 5 .
+.El
+.Pp
+.Cm useradd Fl D
+makes what's given the default for new users, in
+.Pa /etc/pw.conf .
+It takes
+.Fl bgGkLMsw ,
+and some are different:
+.Fl e
+and
+.Fl p
+are numbers of days, and
+.Fl u
+and
+.Fl i
+are the lowest and the highest ID for users and for groups, like
+.Ql 1000,32000 .
+.Pp
+.Cm userdel
+also removes the mailbox of the user, their
+.Xr crontab 5 ,
+their jobs for
+.Xr at 1 ,
+and a group that has their name, if nobody else is in it.
+With
+.Fl r ,
+the home folder goes too.
+Files in it that belong to others stay, and so does everything if another user has the same
+ID.
+.Pp
+.Cm usershow
+shows a line as in
+.Xr passwd 5 .
+With
+.Fl 7
+it's as in
+.Pa /etc/passwd ,
+with
+.Fl a
+it's everyone, and with
+.Fl F
+there's a line even for someone who doesn't exist.
+.Cm usernext
+shows the IDs that the next user and group would get.
+.Pp
+.Cm lock
+makes an account useless without forgetting its password, and
+.Cm unlock
+brings it back.
+.Ss Groups
+.Bl -tag -width "-M users"
+.It Fl g Ar id
+The ID, and with
+.Fl o
+another group may have the same.
+.It Fl l Ar name
+The new name, only for
+.Cm groupmod .
+.It Fl M Ar users
+Who's in it, with commas between.
+.It Fl m Ar users
+Who's in it as well, only for
+.Cm groupmod .
+.It Fl d Ar users
+Who isn't in it any more, only for
+.Cm groupmod .
+.El
+.Pp
+.Fl h
+and
+.Fl H
+are as for users.
+.Sh FILES
+.Bl -tag -width /etc/master.passwd -compact
+.It Pa /etc/master.passwd
+users
+.It Pa /etc/group
+groups
+.It Pa /etc/pw.conf
+what new users are like
+.It Pa /var/log/userlog
+what was changed
+.El
+.Sh EXIT STATUS
+0 if it worked.
+Otherwise it's one of
+.Xr sysexits 3 :
+.Bl -tag -width 99 -compact
+.It 64
+there's no such option or command
+.It 65
+what's given isn't right, is taken already, or there's no such group to change
+.It 67
+there's no such user or group
+.It 70
+no ID is free
+.It 72
+a shell or a folder isn't there
+.It 74
+a file can't be read or written
+.It 77
+it needs root
+.It 78
+something in
+.Pa pw.conf
+is wrong
+.El
+.Sh EXAMPLES
+Add Ann, who can become root, with a home folder and a password that's shown:
+.Pp
+.Dl pw useradd ann -c \(dqAnn Other\(dq -m -G wheel -w random
+.Pp
+Let Fred use the sound:
+.Pp
+.Dl pw groupmod audio -m fred
+.Pp
+Remove Ann, and her files:
+.Pp
+.Dl pw userdel ann -r
+.Sh SEE ALSO
+.Xr chpass 1 ,
+.Xr passwd 1 ,
+.Xr root 1 ,
+.Xr group 5 ,
+.Xr passwd 5 ,
+.Xr pw.conf 5 ,
+.Xr bryair-utils 7 ,
+.Xr adduser 8 ,
+.Xr pwd_mkdb 8

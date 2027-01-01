@@ -3,7 +3,7 @@
 .include <src.tools.mk>
 
 PROG=	login
-SRCS=	login.c access.c accounts.c password.c hash.c user.c
+SRCS=	login.c access.c accounts.c people.c password.c hash.c user.c
 
 .PATH:	${.CURDIR:H}/net
 CFLAGS+=	-I${.CURDIR:H}/net

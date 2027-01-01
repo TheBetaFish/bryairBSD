@@ -2,19 +2,14 @@
 #include "accounts.h"
 
 #include <sys/param.h>
-#include <sys/file.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
+#include <sys/time.h>
 
 #include <err.h>
-#include <errno.h>
-#include <fcntl.h>
 #include <grp.h>
-#include <limits.h>
 #include <readpassphrase.h>
 #include <signal.h>
-#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,11 +18,12 @@
 #include <unistd.h>
 
 #include "password.h"
+#include "people.h"
 #include "user.h"
 
 #define ACCOUNTS "/etc/master.passwd"
 
-enum { BIGGEST = 64 << 20, PATIENCE = 10 };
+enum { PATIENCE = 10 };
 /* passwd(1) of FreeBSD, and the login window, take as many. */
 enum { LONGEST = 127 };
 
@@ -67,68 +63,6 @@ prepare(void)
 		err(1, "/");
 }
 
-/* The lock that pw(8), vipw(8) and chpass(1) use, too. They put a new file in its
- * place, and then the lock is on the old one. */
-static int
-lock_accounts(void)
-{
-	struct stat mine, now;
-	int fd;
-
-	for (int tries = 0;; tries++) {
-		if ((fd = open(ACCOUNTS, O_RDONLY | O_CLOEXEC)) < 0) {
-			warn(ACCOUNTS);
-			return -1;
-		}
-		if (!flock(fd, LOCK_EX | LOCK_NB) && !fstat(fd, &mine) &&
-		    !stat(ACCOUNTS, &now) && mine.st_ino == now.st_ino &&
-		    mine.st_dev == now.st_dev)
-			return fd;
-		close(fd);
-		if (tries == PATIENCE) {
-			warnx("someone else is changing the accounts just now. "
-			    "Try again later");
-			return -1;
-		}
-		sleep(1);
-	}
-}
-
-static void
-forget(char *text, size_t n)
-{
-	explicit_bzero(text, n);
-	free(text);
-}
-
-static char *
-read_all(int fd, size_t *size)
-{
-	struct stat st;
-	char *text = NULL;
-	ssize_t n;
-
-	*size = 0;
-	if (fstat(fd, &st))
-		return NULL;
-	if (st.st_size < 0 || st.st_size > BIGGEST) {
-		errno = EFBIG;
-		return NULL;
-	}
-	if (!(text = malloc((size_t)st.st_size + 1)))
-		return NULL;
-	while (*size < (size_t)st.st_size && (n = read(fd, text + *size,
-	    (size_t)st.st_size - *size)) != 0) {
-		if (n < 0) {
-			forget(text, (size_t)st.st_size + 1);
-			return NULL;
-		}
-		*size += (size_t)n;
-	}
-	text[*size] = '\0';
-	return text;
-}
-
 /* Where the line of an account begins, which is name:password:uid:gid:class:change:... */
 static char *
 find_line(char *text, const char *name)
@@ -151,83 +85,56 @@ field(char *p, int n)
 	return p;
 }
 
-static bool
-write_with(FILE *f, char *text, size_t size, char *line, const char *stored,
-    time_t change)
+/* All the rest stays as it is, byte for byte. */
+static char *
+with_password(const char *text, size_t size, char *line, const char *stored,
+    time_t change, size_t *new_size)
 {
 	char *password = field(line, 1), *uid = field(line, 2),
-	    *old = field(line, 5), *after = field(line, 6);
+	    *old = field(line, 5), *after = field(line, 6), *new = NULL;
+	FILE *f;
 
 	if (!after) {
 		warnx("%s: the line of this account is broken", ACCOUNTS);
-		return false;
+		return NULL;
 	}
-	/* All the rest stays as it is, byte for byte. */
-	if (fwrite(text, 1, (size_t)(password - text), f) != (size_t)(password -
-	    text) || fprintf(f, "%s:%.*s%lld:", stored, (int)(old - uid), uid,
-	    (long long)change) < 0 || fwrite(after, 1, size - (size_t)(after -
-	    text), f) != size - (size_t)(after - text) || fflush(f) ||
-	    fsync(fileno(f))) {
-		warn("writing the accounts");
-		return false;
+	if (!(f = open_memstream(&new, new_size))) {
+		warn(NULL);
+		return NULL;
 	}
-	return true;
-}
-
-/* It checks the file, puts it in its place, and makes what getpwnam(3) reads. */
-static bool
-install(const char *path, const char *name)
-{
-	char *const args[] = { __DECONST(char *, "pwd_mkdb"),
-	    __DECONST(char *, "-p"), __DECONST(char *, "-u"),
-	    __DECONST(char *, name), __DECONST(char *, path), NULL };
-	char *const none[] = { NULL };
-	int status;
-	pid_t pid;
-
-	if ((errno = posix_spawn(&pid, "/usr/sbin/pwd_mkdb", NULL, NULL, args,
-	    none))) {
-		warn("pwd_mkdb");
-		return false;
+	fwrite(text, 1, (size_t)(password - text), f);
+	fprintf(f, "%s:%.*s%lld:", stored, (int)(old - uid), uid,
+	    (long long)change);
+	fwrite(after, 1, size - (size_t)(after - text), f);
+	if (ferror(f) | fclose(f)) {
+		warn(NULL);
+		free(new);
+		return NULL;
 	}
-	while (waitpid(pid, &status, 0) < 0)
-		if (errno != EINTR) {
-			warn("pwd_mkdb");
-			return false;
-		}
-	return WIFEXITED(status) && !WEXITSTATUS(status);
+	return new;
 }
 
 static bool
 store(const char *name, const char *stored, time_t change)
 {
-	char path[] = "/etc/passwd.XXXXXX", *text, *line;
+	const struct people_install how = { .dir = "/etc", .called = ACCOUNTS,
+	    .passwd = true };
+	char *text, *line, *new = NULL;
+	size_t size, new_size = 0;
 	bool ok = false;
-	size_t size;
-	int lock, fd;
-	FILE *f;
+	int lock;
 
-	if ((lock = lock_accounts()) < 0)
+	if ((lock = people_lock(ACCOUNTS, PATIENCE)) < 0)
 		return false;
-	if (!(text = read_all(lock, &size)))
+	if (!(text = people_read(lock, &size)))
 		warn(ACCOUNTS);
 	else if (!(line = find_line(text, name)))
 		warnx("%s: this account isn't in %s", name, ACCOUNTS);
-	else if ((fd = mkostemp(path, O_CLOEXEC)) < 0)
-		warn("/etc");
-	else {
-		if ((f = fdopen(fd, "w"))) {
-			ok = write_with(f, text, size, line, stored, change);
-			ok = !fclose(f) && ok && install(path, name);
-		} else {
-			warn(NULL);
-			close(fd);
-		}
-		if (!ok)
-			(void)unlink(path);
-	}
-	if (text)
-		forget(text, size + 1);
+	else if ((new = with_password(text, size, line, stored, change,
+	    &new_size)))
+		ok = people_install(&how, new, new_size);
+	people_forget(text, size);
+	people_forget(new, new_size);
 	close(lock);
 	return ok;
 }

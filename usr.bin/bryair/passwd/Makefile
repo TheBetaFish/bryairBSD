@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 
 PROG=	passwd
-SRCS=	passwd.c accounts.c password.c hash.c user.c
+SRCS=	passwd.c accounts.c people.c password.c hash.c user.c
 BINOWN=	root
 BINMODE=4555
 

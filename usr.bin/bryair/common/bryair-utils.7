@@ -38,6 +38,8 @@ These took the place of the ones of
 .Xr mount 8 ,
 .Xr passwd 1 ,
 .Xr ps 1 ,
+.Xr pw 8 ,
+.Xr pwd_mkdb 8 ,
 .Xr sysctl 8
 and
 .Xr which 1 .
@@ -46,7 +48,9 @@ Those are still in
 except for
 .Cm killall ,
 .Cm login ,
-.Cm passwd
+.Cm passwd ,
+.Cm pw ,
+.Cm pwd_mkdb
 and
 .Cm which .
 .Pp
@@ -82,6 +86,35 @@ There is no
 .Fl -libxo ,
 and nothing that looks at crash dumps.
 Lines are only cut off at the edge of a terminal, and not in a pipe.
+.It Cm pw
+It doesn't know NIS, so
+.Fl Y
+and
+.Fl y
+are errors, and it makes no file systems for home folders.
+If something in a command is wrong, nothing changes, not even the group.
+.Cm expire_days
+and
+.Cm password_days
+in
+.Xr pw.conf 5
+are counted from the day when the account is made.
+Names and IDs that are taken can't be given to another user or group, except with
+.Fl o ,
+and
+.Cm wheel
+can't be removed.
+Programs in the skeleton folder lose the set-user-ID bit.
+Shells in
+.Pa /usr/bin ,
+.Pa /usr/local/bin
+and
+.Pa /usr/sbin
+are found by name too.
+Passwords of groups are stored with SHA-512.
+.It Cm pwd_mkdb
+.Fl u
+makes everything, and a time that isn't a number is an error.
 .It Cm sysctl
 With
 .Fl a ,

@@ -1,0 +1,94 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt PW.CONF 5
+.Os
+.Sh NAME
+.Nm pw.conf
+.Nd what new accounts are like
+.Sh DESCRIPTION
+.Xr pw 8
+reads
+.Pa /etc/pw.conf
+for what its options don't say.
+Without that file, everything is as it's shown here.
+.Ql pw useradd -D
+writes it.
+.Pp
+Each line has a keyword, and its value after a
+.Dq = .
+Values can be in quotes.
+Lines that begin with
+.Dq #
+are comments.
+Lines with more than 1024 bytes are ignored.
+.Bl -tag -width password_days
+.It Cm defaultpasswd No = no
+The password of a new account:
+.Cm no
+if none fits until
+.Xr passwd 1
+sets one,
+.Cm random
+for one that
+.Xr pw 8
+makes and shows,
+.Cm yes
+for the name of the user, and
+.Cm none
+if no password is needed.
+The last two aren't safe.
+.It Cm reuseuids , reusegids No = no
+With
+.Cm yes ,
+a new user or group gets the lowest ID that's free.
+With
+.Cm no ,
+it's the one after the highest, so that nobody gets the files of someone who's gone.
+.It Cm skeleton No = /usr/share/skel
+What's in this folder is copied into new home folders.
+.Pa dot.profile
+becomes
+.Pa .profile
+there.
+.It Cm newmail No = no
+A file with the text of a mail for new users.
+.It Cm logfile No = /var/log/userlog
+Every change is written down there.
+.It Cm home No = /home
+The folder for home folders.
+.It Cm homemode No = 0777
+The permissions of a new home folder, less those in the
+.Xr umask 2 .
+.It Cm shellpath No = /bin:/usr/bin:/usr/local/bin:/usr/sbin
+Where to look for a shell that's given without a folder.
+.It Cm defaultshell No = sh
+The shell, if no other is given.
+.It Cm defaultgroup
+The group of new users.
+If it's empty, everyone gets a group of their own.
+.It Cm extragroups
+Other groups for new users, with commas between.
+.It Cm defaultclass
+The class from
+.Xr login.conf 5
+for new users.
+.It Cm minuid , mingid No = 1000
+.It Cm maxuid , maxgid No = 32000
+IDs for new users and groups are in this range.
+.It Cm expire_days , password_days No = 0
+After so many days the account ends, or the password has to be changed.
+0 is never.
+.El
+.Pp
+.Cm shells
+and
+.Cm nispasswd
+can be there too, for FreeBSD's
+.Xr pw 8 ,
+but mean nothing.
+.Sh SEE ALSO
+.Xr passwd 1 ,
+.Xr group 5 ,
+.Xr login.conf 5 ,
+.Xr passwd 5 ,
+.Xr pw 8
