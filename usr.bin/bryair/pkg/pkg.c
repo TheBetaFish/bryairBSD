@@ -435,7 +435,7 @@ check(const char *data, size_t n, const char *sig, size_t sig_n, const char *pri
 /* ---- Putting it in ---- */
 
 static int
-run(char *const *args)
+run(char *const *args, bool silent)
 {
 	int status;
 	pid_t pid = fork();
@@ -445,6 +445,8 @@ run(char *const *args)
 	if (pid == 0) {
 		if (quiet)
 			dup2(open("/dev/null", O_WRONLY), STDOUT_FILENO);
+		if (silent)
+			dup2(open("/dev/null", O_WRONLY), STDERR_FILENO);
 		execv(args[0], args);
 		warn("%s", args[0]);
 		_exit(127);
@@ -453,6 +455,18 @@ run(char *const *args)
 		if (errno != EINTR)
 			err(1, "waitpid");
 	return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+}
+
+/* Apps may need OpenSSL's libraries, which the system doesn't have, and the first one
+ * that does is pkg. with is the one to get them with. */
+static void
+openssl(const char *how, const char *with)
+{
+	const char *args[] = { "/usr/libexec/bryair/openssl", how, with, NULL };
+
+	if (!*root && !getenv("BRYAIR_OPENSSL") && access(args[0], X_OK) == 0 &&
+	    access("/usr/local", W_OK) == 0)
+		run((char *const *)(uintptr_t)args, false);
 }
 
 /* A package has the program in it that can put it in place. */
@@ -485,9 +499,12 @@ install(const char *data, size_t n, bool again)
 		const char *tar[] = { "/usr/bin/tar", "-x", "-f", file, "-C", dir, in,
 		    NULL };
 
-		status = run((char *const *)(uintptr_t)tar);
+		/* It says that it takes the "/" off, each time. */
+		if ((status = run((char *const *)(uintptr_t)tar, true)) != 0)
+			warnx("%s can't be unpacked", file);
 	}
 	if (status == 0) {
+		openssl("get", tool);
 		args[i++] = tool;
 		if (*root) {
 			args[i++] = "-r";
@@ -498,12 +515,12 @@ install(const char *data, size_t n, bool again)
 			args[i++] = "-f";
 		args[i++] = file;
 		args[i] = NULL;
-		status = run((char *const *)(uintptr_t)args);
+		status = run((char *const *)(uintptr_t)args, false);
 	}
 	{
 		const char *rm[] = { "/bin/rm", "-rf", dir, NULL };
 
-		run((char *const *)(uintptr_t)rm);
+		run((char *const *)(uintptr_t)rm, false);
 	}
 	free(file);
 	free(tool);
@@ -572,17 +589,6 @@ bootstrap(const char *only, const char *file, bool again)
 		return status;
 	}
 	errx(1, "couldn't get pkg. %s", why);
-}
-
-/* Apps may need OpenSSL's libraries, which the system doesn't have. */
-static void
-openssl(const char *how)
-{
-	const char *args[] = { "/usr/libexec/bryair/openssl", how, NULL };
-
-	if (!*root && !getenv("BRYAIR_OPENSSL") && access(args[0], X_OK) == 0 &&
-	    access("/usr/local", W_OK) == 0)
-		run((char *const *)(uintptr_t)args);
 }
 
 /* ---- */
@@ -684,7 +690,7 @@ main(int argc, char **argv)
 			return 0;
 		}
 		if (what && (!strcmp(what, "install") || !strcmp(what, "upgrade")))
-			openssl(*what == 'i' ? "get" : "new");
+			openssl(*what == 'i' ? "get" : "new", tool);
 		argv[0] = tool;
 		execv(tool, argv);
 		err(1, "%s", tool);
@@ -708,7 +714,6 @@ main(int argc, char **argv)
 	}
 	if ((status = bootstrap(repo, file, again)) != 0)
 		return status;
-	openssl("get");
 	if (ours || file)
 		return 0;
 	if (!there(&tool))

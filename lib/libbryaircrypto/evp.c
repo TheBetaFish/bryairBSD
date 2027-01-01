@@ -846,7 +846,8 @@ EVP_PKEY_CTX_new_id(int type, ENGINE *e)
 	EVP_PKEY_CTX *c = NULL;
 
 	(void)e;
-	if (type == EVP_PKEY_RSA || type == EVP_PKEY_EC || type == EVP_PKEY_HKDF)
+	if (type == EVP_PKEY_RSA || type == EVP_PKEY_EC || type == EVP_PKEY_ED25519 ||
+	    type == EVP_PKEY_HKDF)
 		c = calloc(1, sizeof(*c));
 	if (!c) {
 		wrong(ERR_LIB_EVP, EVP_R_UNSUPPORTED);
@@ -952,11 +953,18 @@ new_rsa(int bits)
 static int
 make(EVP_PKEY_CTX *c, EVP_PKEY **k, bool whole)
 {
-	EVP_PKEY *to = *k ? *k : EVP_PKEY_new();
+	EVP_PKEY *to;
 	EC_KEY *ec = NULL;
+	uint8_t seed[KEY_SIZE];
 	int fine;
 
-	if (!to)
+	if (c->type == EVP_PKEY_ED25519 && whole && !*k) {
+		random_bytes(seed, sizeof(seed));
+		*k = raw(c->type, seed, sizeof(seed), true);
+		wipe(seed, sizeof(seed));
+		return *k != NULL;
+	}
+	if (!(to = *k ? *k : EVP_PKEY_new()))
 		return 0;
 	if (c->type == EVP_PKEY_RSA && whole) {
 		fine = EVP_PKEY_assign(to, EVP_PKEY_RSA, new_rsa(c->bits));

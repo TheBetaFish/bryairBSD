@@ -215,6 +215,19 @@ others(void)
 	EVP_PKEY_free(k[0]);
 	EVP_PKEY_free(k[1]);
 
+	k[0] = NULL;
+	NEED(p = EVP_PKEY_CTX_new_id(EVP_PKEY_ED25519, NULL));
+	NEED(EVP_PKEY_keygen_init(p) > 0 && EVP_PKEY_keygen(p, &k[0]) > 0);
+	EVP_PKEY_CTX_free(p);
+	n = 32;
+	NEED(EVP_PKEY_get_raw_private_key(k[0], got[0], &n) && n == 32);
+	NEED(k[1] = EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, NULL, got[0], n));
+	NEED(EVP_PKEY_get_raw_public_key(k[0], got[0], &n) &&
+	    EVP_PKEY_get_raw_public_key(k[1], got[1], &n) && n == 32);
+	NEED(!memcmp(got[0], got[1], 32));
+	EVP_PKEY_free(k[0]);
+	EVP_PKEY_free(k[1]);
+
 	for (i = 0; i < 2; i++) {
 		c[i] = EVP_CIPHER_CTX_new();
 		NEED(EVP_CipherInit(c[i], EVP_aes_256_gcm(), key_, iv, !i));
