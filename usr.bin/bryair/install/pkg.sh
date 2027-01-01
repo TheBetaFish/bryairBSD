@@ -44,38 +44,47 @@ fonts()
 	    cp $FONTS /usr/local/etc/fonts/conf.d/59-bryair.conf
 }
 
-# Runs pkg and shows how far it is. All it says goes to the log.
+# Runs pkg and shows how far it is. All it says goes to the log. It's read word by
+# word, as the rest of a line only comes when that part is done.
 run()
 {
 	: > $LOG || exit 1
-	{ pkg "$@" 2>&1; echo "=$?"; } | awk -v log_file=$LOG -v tty="$TTY" '
-	function show(text) {
-		if (tty) {
-			printf "\r\033[K  %s", text
-			fflush()
+	{ pkg "$@" 2>&1; echo $? > $LOG.end; } | tee $LOG |
+	    awk -v tty="$TTY" -v RS=' ' '
+	BEGIN {
+		say["Fetching"] = "Getting"
+		say["Deinstalling"] = "Removing"
+		say["Installing"] = say["Reinstalling"] = "Unpacking"
+		say["Upgrading"] = say["Extracting"] = "Unpacking"
+	}
+	tty {
+		n = split($0, words, "\n")
+		for (i = 1; i <= n; i++) {
+			word = words[i]
+			if (word ~ /[0-9]+\/[0-9]+\]$/) {
+				at = word
+				gsub(/[^0-9\/]/, "", at)
+				sub("/", " of ", at)
+				verb = ""
+			} else if (at != "" && word in say)
+				verb = say[word]
+			else if (verb != "" && word != "") {
+				sub(/:$/, "", word)
+				sub(/[.]+$/, "", word)
+				sub(/\.pkg$/, "", word)
+				sub(/~.*$/, "", word)
+				new = verb " " word " (" at ")"
+				if (new != old) {
+					printf "\r\033[K  %s", new
+					fflush()
+				}
+				old = new
+				at = verb = ""
+			}
 		}
 	}
-	/^=[0-9]+$/ { status = substr($0, 2) + 0; next }
-	{ print > log_file }
-	/\[ *[0-9]+\/[0-9]+\]/ {
-		match($0, /\[ *[0-9]+\/[0-9]+\]/)
-		at = substr($0, RSTART + 1, RLENGTH - 2)
-		rest = substr($0, RSTART + RLENGTH + 1)
-		gsub(/ /, "", at)
-		sub(/^\//, " of ", at)
-		sub("/", " of ", at)
-		split(rest, w, " ")
-		name = w[2]
-		sub(/\.pkg:?$/, "", name)
-		sub(/[.]+$/, "", name)
-		sub(/~.*$/, "", name)
-		sub(/:$/, "", name)
-		if (w[1] ~ /^(Fetching|Installing|Upgrading|Extracting|Reinstalling|Deinstalling)$/)
-			show((w[1] == "Fetching" ? "Getting " : \
-			    w[1] == "Deinstalling" ? "Removing " : \
-			    "Unpacking ") name " (" at ")")
-	}
-	END { if (tty) printf "\r\033[K"; exit status }' && return 0
+	END { if (tty) printf "\r\033[K" }'
+	[ "$(cat $LOG.end)" != 0 ] || return 0
 	echo "install: this went wrong. The end of $LOG:" >&2
 	tail -n 12 $LOG | sed 's/^/    /' >&2
 	return 1
@@ -93,7 +102,11 @@ ready()
 		}
 		libraries
 	fi
-	pkg update -q -r $FROM > $LOG 2>&1 || {
+	[ -z "$TTY" ] || printf '  Looking at the list of apps'
+	pkg update -q -r $FROM > $LOG 2>&1
+	good=$?
+	[ -z "$TTY" ] || printf '\r\033[K'
+	[ $good = 0 ] || {
 		tail -n 5 $LOG >&2
 		fail "couldn't get the list of apps. Is there a network?"
 	}
