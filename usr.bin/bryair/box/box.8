@@ -1,0 +1,115 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt BOX 8
+.Os
+.Sh NAME
+.Nm box
+.Nd run an app where it sees only what it's given
+.Sh SYNOPSIS
+.Nm /usr/libexec/bryair/box
+.Op Fl c | i
+.Ar name
+.Ar command
+.Op Ar argument ...
+.Sh DESCRIPTION
+The apps that
+.Xr install 1
+gets for a user run in a box, which is a
+.Xr jail 8
+made for them.
+They are started with
+.Nm
+by the desktop's menu and by the commands in
+.Pa ~/.apps/bin ,
+so there's rarely a reason to type it.
+.Pp
+In its box, an app has:
+.Bl -bullet -compact
+.It
+the system, which it can only read
+.It
+the user's apps in
+.Pa /usr/local ,
+which it can only read, too
+.It
+a home folder of its own, which is
+.Pa ~/.apps/homes/ Ns Ar name
+outside
+.It
+the user's
+.Pa Downloads
+.It
+the desktop, to show its windows
+.It
+the network, the graphics card and sound
+.El
+.Pp
+It doesn't have the user's other files, the user's other programs, other users, disks,
+cameras and other devices.
+It runs as the user, and can't become root or anybody else: programs such as
+.Xr root 1
+and
+.Xr su 1
+don't work.
+.Pp
+All windows of an app share one box.
+With
+.Fl c ,
+.Nm
+makes one of its own for each command, and that also has the folder that it was started
+in, unless this is the home folder itself.
+Apps without an entry for menus are started like that.
+With
+.Fl i ,
+it's a box for installing: the user's apps can be written to, and there's nothing else of
+the user's in it.
+.Ss Settings
+.Pa ~/.apps/settings
+has lines such as these:
+.Bd -literal -offset indent
+gimp.share = Downloads, Pictures
+gimp.network = no
+.Ed
+.Pp
+.Cm share
+lists the folders in the home folder that an app can use.
+.Cm nothing
+means none, and
+.Cm everything
+is the whole home folder, which leaves little of the box.
+An app that is running has to be closed first for a change to count.
+.Sh SECURITY
+A box keeps an app that has gone wrong away from the user's files.
+It isn't a wall against everything:
+.Bl -bullet -compact
+.It
+Apps can use the network like any program, also to reach other programs on the same
+computer.
+.It
+They share the system's kernel.
+.It
+They can record sound.
+.It
+What's in a shared folder can be changed and removed.
+.It
+Two apps can both see what's in
+.Pa Downloads .
+.El
+.Sh FILES
+.Bl -tag -width /var/run/box -compact
+.It Pa ~/.apps/settings
+what apps may use
+.It Pa ~/.apps/homes
+the apps' home folders
+.It Pa /var/run/box
+where boxes are put together
+.It Pa /etc/defaults/devfs.rules
+.Cm devfsrules_box
+says which devices are in a box
+.El
+.Sh EXIT STATUS
+That of the command, 126 or 127 if it couldn't be started, and 1 if there's no box.
+.Sh SEE ALSO
+.Xr install 1 ,
+.Xr jail 2 ,
+.Xr jail 8

@@ -41,9 +41,54 @@ These are written from scratch, from manual pages and system headers, and are 0B
 - `pidof`, which FreeBSD doesn't have
 - `cat`, `hostname`, `id`, `kill`, `killall`, `mount`, `ps`, `sysctl` and `which`, which
   took the place of FreeBSD's. [REPLACING.md](REPLACING.md) is about that
+- `install`, `root` and `box`, for apps. See below
 
 They get everything from the kernel directly, and need no `/proc`. Building with
 `WITHOUT_BRYAIR_UTILS` leaves them out, and FreeBSD's come back.
+
+## Apps
+
+```sh
+install firefox
+```
+
+That's all, and nobody has to be root. The app is in the desktop's menu then, and its
+commands can be typed. `uninstall firefox` removes it, `install -q word` looks for apps,
+`install -u` updates them, and `install` alone lists them.
+
+They are yours alone, in `~/.apps`, and each runs in a box of its own. There it has a home
+folder of its own and your Downloads, and can't see your other files, your other programs or
+most of the computer. It can use the network, the screen and the sound. `~/.apps/settings`
+changes that for an app:
+
+```
+firefox.share = Downloads, Pictures
+firefox.network = no
+```
+
+A box makes it a lot harder for an app to do harm, but it isn't a promise: all of them share
+one kernel.
+
+`install -a` is for everyone who uses the computer. That takes root, and has no box. The
+apps are FreeBSD's packages, and `with = name` in `/etc/install.conf` chooses another source,
+which can be a small script. `man install` has all of it. It also still copies files, as
+makefiles expect it to.
+
+### Being root
+
+`root command` runs a command as root, after asking for your own password. It doesn't ask
+again in that terminal for five minutes. `root` alone starts a shell, and `root -k` forgets
+that you were asked. People who manage the computer may use it, and `/etc/root.conf`
+says who else. It's here instead of `sudo` and `doas`.
+
+### Graphics cards
+
+Without a driver, the processor does all of the drawing. Settings, Look has a button that
+gets the driver for a card by AMD, Intel or NVIDIA, which works after a restart. So does
+`root /usr/libexec/bryair/graphics on`, and `off` goes back. The drivers are FreeBSD's
+packages of Linux's, and NVIDIA's own. If one doesn't work and the screen stays dark, start
+for repairs from the loader's menu and type
+`mount -u / && /usr/libexec/bryair/graphics off`.
 
 ## Vulkan
 

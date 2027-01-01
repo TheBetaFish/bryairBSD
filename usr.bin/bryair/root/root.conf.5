@@ -1,0 +1,40 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt ROOT.CONF 5
+.Os
+.Sh NAME
+.Nm root.conf
+.Nd who may use root, and how
+.Sh DESCRIPTION
+.Pa /etc/root.conf
+is for
+.Xr root 1 .
+It doesn't have to exist.
+Only root may be able to write it, or
+.Xr root 1
+refuses to work.
+.Pp
+Each line is a setting.
+What comes after a
+.Ql #
+is ignored.
+.Bl -tag -width ask
+.It Cm who
+The users and groups that may use it, with commas between them.
+It's
+.Cm wheel
+if this isn't there.
+.It Cm ask
+For how many minutes a password counts in a terminal, or
+.Cm always
+to ask every time, or
+.Cm never .
+It's 5 if this isn't there.
+.El
+.Sh EXAMPLES
+.Bd -literal -offset indent
+who = wheel, fred
+ask = always
+.Ed
+.Sh SEE ALSO
+.Xr root 1

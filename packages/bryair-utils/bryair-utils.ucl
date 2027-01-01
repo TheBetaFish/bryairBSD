@@ -6,6 +6,6 @@ comment = "Utilities written for bryairBSD"
 
 desc = <<EOD
 The bedit(1) text editor, the bpager(1) text viewer, pidof(1), and new versions of
-killall, mount, ps and sysctl, which are installed in /usr/libexec/bryair next to
-the system's own. See bryair-utils(7).
+others such as mount and ps, install(1) to get apps, box(8), which they run in, and
+root(1), to run a command as root. See bryair-utils(7).
 EOD

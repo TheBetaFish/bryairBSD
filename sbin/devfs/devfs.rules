@@ -91,3 +91,21 @@ add include $devfsrules_unhide_basic
 add include $devfsrules_unhide_login
 add include $devfsrules_jail
 add path pf unhide
+
+# bryairBSD: what an app in a box has (box(8)): the above, its terminal, the
+# graphics card and sound. box(8) uses this number.
+#
+[devfsrules_box=6]
+add include $devfsrules_hide_all
+add include $devfsrules_unhide_basic
+add include $devfsrules_unhide_login
+add path tty unhide
+add path ctty unhide
+add path dri unhide
+add path 'dri/*' unhide
+add path drm unhide
+add path 'drm/*' unhide
+add path 'nvidia*' unhide
+add path 'dsp*' unhide
+add path 'mixer*' unhide
+add path sndstat unhide

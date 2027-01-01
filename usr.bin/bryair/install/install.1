@@ -1,0 +1,154 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt INSTALL 1
+.Os
+.Sh NAME
+.Nm install ,
+.Nm uninstall
+.Nd get apps
+.Sh SYNOPSIS
+.Nm
+.Op Fl ay
+.Op Fl w Ar source
+.Ar app ...
+.Nm
+.Fl r
+.Op Fl ay
+.Op Fl w Ar source
+.Ar app ...
+.Nm uninstall
+.Op Fl ay
+.Op Fl w Ar source
+.Ar app ...
+.Nm
+.Fl u
+.Op Fl ay
+.Op Fl w Ar source
+.Nm
+.Fl q
+.Op Fl w Ar source
+.Ar word
+.Nm
+.Sh DESCRIPTION
+.Nm
+gets apps, with all they need:
+.Pp
+.Dl install firefox
+.Pp
+They are for you alone, and nobody has to be root for that.
+Afterwards they are in the desktop's menu, and their commands can be typed.
+Each runs in a box, where it can't see most of your files.
+.Xr box 8
+says what it can see, and how to change that.
+.Pp
+Without anything, it lists the apps that you installed.
+The options are:
+.Bl -tag -width "-w source"
+.It Fl a
+For everyone who uses this computer.
+That takes
+.Xr root 1 ,
+and these apps don't run in a box.
+It's always so when root runs
+.Nm .
+.It Fl q
+Look for apps with a
+.Ar word
+in their names, or in what they're for.
+.It Fl r
+Remove apps, and what nothing else needs then.
+What another app needs stays until that one goes.
+Their files in
+.Pa ~/.apps/homes
+stay.
+.Nm uninstall
+does the same.
+.It Fl u
+Update all of your apps.
+.It Fl w Ar source
+Get them from this
+.Ar source ,
+and not from the usual one.
+.It Fl y
+Don't ask.
+.El
+.Ss Sources
+Where apps come from is up to a program called a source.
+The one that comes with the system is
+.Cm pkg ,
+for the packages of
+.Fx ,
+with
+.Xr pkg 8 .
+Another one is chosen with
+.Pp
+.Dl with = name
+.Pp
+in
+.Pa /etc/install.conf ,
+or in
+.Pa ~/.apps/settings.install
+for your own apps only.
+.Pp
+A source is a program in
+.Pa /etc/install.d ,
+which gets one of these:
+.Bl -tag -width "remove app ..."
+.It Cm plan Ar app ...
+Say what would be installed.
+It exits with 0 if that's possible, and with 3 if it's all there already.
+.It Cm add Ar app ...
+Install them, without asking anything.
+.It Cm has Ar app ...
+Exit with 0 if somebody asked for all of these, and say which one it isn't.
+.It Cm remove Ar app ...
+Remove them, but nothing that other apps need.
+.It Cm update
+Update all.
+.It Cm list
+Print the apps that somebody asked for.
+.It Cm find Ar word
+Look for apps.
+.It Cm files
+Print a line for each program and each
+.Pa .desktop
+file of these apps: the name of the app, a blank, and the path.
+.El
+.Pp
+It runs in a box as the user, and can write to
+.Pa /usr/local ,
+where the apps go, and to
+.Pa /var .
+Both are the user's own.
+For everyone's apps, it runs as root and without a box.
+.Ss Copying files
+Another
+.Nm
+copies files, and makefiles use it.
+It's still there: whatever is meant for that one, such as
+.Ql install -m 755 prog /usr/local/bin ,
+is handed over to
+.Xr install-files 1 .
+That's everything with options that aren't listed here, or with a name that is a path or a
+file that exists, and everything that isn't typed at a terminal, unless it has one of the
+options above.
+.Sh FILES
+.Bl -tag -width ~/.apps/homes -compact
+.It Pa ~/.apps
+your apps
+.It Pa ~/.apps/bin
+their commands
+.It Pa ~/.apps/homes
+the home folder of each app
+.It Pa ~/.apps/var/log/install.log
+what the source said last
+.It Pa ~/.local/share/applications
+their entries for the menu
+.It Pa /etc/install.conf
+settings for everyone
+.El
+.Sh SEE ALSO
+.Xr install-files 1 ,
+.Xr root 1 ,
+.Xr box 8 ,
+.Xr pkg 8

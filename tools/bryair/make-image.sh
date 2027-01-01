@@ -206,6 +206,9 @@ configure()
 	/dev/gpt/rootfs	/	ufs	rw,noatime	1	1
 	X
 	echo 'boot_multicons="YES"' >"$root/boot/loader.conf"
+	# After a crash of the kernel, start again. Otherwise it waits for someone
+	# to look into that, and that isn't visible on the desktop.
+	echo 'debug.debugger_on_panic="0"' >>"$root/boot/loader.conf"
 	# Messages would only be in the way of the desktop. The loader's menu
 	# can show them, and so does Escape.
 	if [ $desktop = yes ]; then
@@ -293,6 +296,13 @@ desktop_install()
 	install -d "$new/usr/local/etc/fonts/conf.d"
 	install -m 644 "$src/tools/bryair/fonts.conf" \
 	    "$new/usr/local/etc/fonts/conf.d/59-bryair.conf"
+	# Each user's own apps get a copy of this one.
+	install -m 644 "$src/tools/bryair/fonts.conf" \
+	    "$new/usr/share/fonts/bryair/fonts.conf"
+	install -d "$new/usr/libexec/bryair"
+	install -m 755 "$src/tools/bryair/graphics.sh" \
+	    "$new/usr/libexec/bryair/graphics"
+	install -m 755 "$src/tools/bryair/graphics.rc" "$new/etc/rc.d/graphics"
 
 	(cd "$new" && find . -type d) | while read -r dir; do
 		[ -d "$root/$dir" ] && continue

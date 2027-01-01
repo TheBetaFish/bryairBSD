@@ -180,6 +180,8 @@
             ..
         ..
         bryair		tags=package=bryair-utils
+            sources	tags=package=bryair-utils
+            ..
         ..
         bsdinstall
         ..

@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: 0BSD
+#
+# Loads the graphics card's driver, if /usr/libexec/bryair/graphics has got one.
+
+# PROVIDE: graphics
+# REQUIRE: FILESYSTEMS kldxref
+# BEFORE: DAEMON
+# KEYWORD: nojail shutdown
+
+. /etc/rc.subr
+
+name=graphics
+desc="Graphics card's driver"
+start_cmd="/usr/libexec/bryair/graphics start"
+stop_cmd="/usr/libexec/bryair/graphics stop"
+
+load_rc_config $name
+graphics_svcj=NO
+run_rc_command "$1"

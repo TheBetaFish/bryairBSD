@@ -221,8 +221,10 @@ extract_pkg_static(int fd, char *p, int sz)
 				fprintf(stderr, "extracting %s...\n",
 				    archive_entry_pathname(ae));
 			}
+			/* bryairBSD: users have packages of their own. */
 			r = archive_read_extract(a, ae,
-			    ARCHIVE_EXTRACT_OWNER | ARCHIVE_EXTRACT_PERM |
+			    (geteuid() == 0 ? ARCHIVE_EXTRACT_OWNER : 0) |
+			    ARCHIVE_EXTRACT_PERM |
 			    ARCHIVE_EXTRACT_TIME | ARCHIVE_EXTRACT_ACL |
 			    ARCHIVE_EXTRACT_FFLAGS | ARCHIVE_EXTRACT_XATTR);
 			strlcpy(p, archive_entry_pathname(ae), sz);

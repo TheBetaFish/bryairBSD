@@ -1,0 +1,65 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd December 31, 2026
+.Dt ROOT 1
+.Os
+.Sh NAME
+.Nm root
+.Nd run a command as root
+.Sh SYNOPSIS
+.Nm
+.Op Fl u Ar user
+.Op Ar command Op Ar argument ...
+.Nm
+.Fl k
+.Sh DESCRIPTION
+.Nm
+runs a
+.Ar command
+as root, who may change everything:
+.Pp
+.Dl root bedit /etc/rc.conf
+.Pp
+Without a
+.Ar command ,
+it starts a shell.
+.Pp
+People who may change the system can use it, which are those in the group wheel.
+It asks for your own password, and then not again for five minutes in the same terminal.
+.Xr root.conf 5
+changes both.
+Everything that's done with it is written to
+.Pa /var/log/auth.log .
+.Pp
+The options are:
+.Bl -tag -width "-u user"
+.It Fl k
+Forget that the password was right, so that it's asked for the next time.
+.It Fl u Ar user
+Become this
+.Ar user ,
+and not root.
+.El
+.Sh ENVIRONMENT
+The command gets a new environment.
+From the old one, only
+.Ev TERM ,
+.Ev COLORTERM ,
+.Ev LANG ,
+.Ev LC_*
+and the variables that name a proxy for the network are kept.
+.Ev HOME ,
+.Ev USER ,
+.Ev LOGNAME
+and
+.Ev SHELL
+are those of the new user, and
+.Ev ROOT_FROM
+is the name of the one who ran
+.Nm .
+.Sh EXIT STATUS
+That of the command, 126 or 127 if it couldn't be started, and 1 if
+.Nm
+refused.
+.Sh SEE ALSO
+.Xr su 1 ,
+.Xr root.conf 5
