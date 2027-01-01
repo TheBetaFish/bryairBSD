@@ -215,7 +215,7 @@ mix_columns(struct bits *s)
 }
 
 static void
-aes_4_blocks(const struct aead *a, const uint8_t *in, uint8_t *out)
+aes_4_blocks(const struct aes *a, const uint8_t *in, uint8_t *out)
 {
 	struct bits s, keys[15];
 	uint8_t four[64];
@@ -244,7 +244,7 @@ aes_4_blocks(const struct aead *a, const uint8_t *in, uint8_t *out)
 }
 
 static void
-aes_keys(struct aead *a, const uint8_t *key, int words)
+aes_keys(struct aes *a, const uint8_t *key, int words)
 {
 	uint8_t w[60][4], four[64] = { 0 }, power = 1;
 	struct bits s;
@@ -276,6 +276,58 @@ aes_keys(struct aead *a, const uint8_t *key, int words)
 	wipe(w, sizeof(w));
 	wipe(four, sizeof(four));
 	wipe(&s, sizeof(s));
+}
+
+/* ---- The way back ---- */
+
+/* Which bits of 1/x are where is found by undoing the mixing of substitute(). */
+static void
+substitute_back(struct bits *s)
+{
+	struct bits x2, x3, x12, x15, t;
+	int i;
+
+	t = *s;
+	for (i = 0; i < 8; i++)
+		s->b[i] = t.b[(i + 2) & 7] ^ t.b[(i + 5) & 7] ^ t.b[(i + 7) & 7] ^
+		    (0x05 >> i & 1 ? ~(uint64_t)0 : 0);
+	square(&x2, s, 1);
+	multiply(&x3, &x2, s);
+	square(&x12, &x3, 2);
+	multiply(&x15, &x12, &x3);
+	square(&t, &x15, 4);
+	multiply(&t, &t, &x12);
+	multiply(s, &t, &x2);
+}
+
+static void
+open_4_blocks(const struct aes *a, const uint8_t *in, uint8_t *out)
+{
+	struct bits s, key;
+	uint8_t four[64];
+	int i, k;
+
+	apart(&s, in);
+	for (i = a->rounds; i >= 0; i--) {
+		for (k = 0; k < 4; k++)
+			memcpy(four + 16 * k, a->key[i], 16);
+		apart(&key, four);
+		for (k = 0; k < 8; k++)
+			s.b[k] ^= key.b[k];
+		if (i == 0)
+			break;
+		/* Mixing columns four times changes nothing, and neither does
+		 * shifting rows. */
+		if (i < a->rounds)
+			for (k = 0; k < 3; k++)
+				mix_columns(&s);
+		for (k = 0; k < 8; k++)
+			s.b[k] = shift_rows(shift_rows(shift_rows(s.b[k])));
+		substitute_back(&s);
+	}
+	together(&s, out);
+	wipe(&key, sizeof(key));
+	wipe(four, sizeof(four));
 }
 
 /* ---- GCM ---- */
@@ -339,7 +391,7 @@ aes_stream(const struct aead *a, const uint8_t nonce[12], uint32_t from,
 		count(blocks + 16 * i, from + (uint32_t)i);
 	}
 	for (; n > 0; in += k, out += k, n -= k) {
-		aes_4_blocks(a, blocks, key);
+		aes_4_blocks(&a->aes, blocks, key);
 		k = n < 64 ? n : 64;
 		for (i = 0; i < k; i++)
 			out[i] = in[i] ^ key[i];
@@ -462,8 +514,8 @@ fast_stream(const struct aead *a, const uint8_t nonce[12], uint32_t from,
 	size_t k;
 	int i, r, many;
 
-	for (i = 0; i <= a->rounds; i++)
-		keys[i] = _mm_loadu_si128((const __m128i *)a->key[i]);
+	for (i = 0; i <= a->aes.rounds; i++)
+		keys[i] = _mm_loadu_si128((const __m128i *)a->aes.key[i]);
 	memcpy(first, nonce, 12);
 	put32(first + 12, from);
 	at = _mm_loadu_si128((__m128i *)first);
@@ -474,7 +526,7 @@ fast_stream(const struct aead *a, const uint8_t nonce[12], uint32_t from,
 			    keys[0]);
 			at = _mm_add_epi32(at, one);
 		}
-		for (r = 1; r < a->rounds; r++)
+		for (r = 1; r < a->aes.rounds; r++)
 			for (i = 0; i < many; i++)
 				b[i] = _mm_aesenc_si128(b[i], keys[r]);
 		for (i = 0; i < many; i++) {
@@ -495,6 +547,43 @@ fast_stream(const struct aead *a, const uint8_t nonce[12], uint32_t from,
 		}
 	}
 }
+
+FAST static void
+fast_back(struct aes *a)
+{
+	int i;
+
+	memcpy(a->back[0], a->key[0], 16);
+	memcpy(a->back[a->rounds], a->key[a->rounds], 16);
+	for (i = 1; i < a->rounds; i++)
+		_mm_storeu_si128((__m128i *)a->back[i], _mm_aesimc_si128(
+		    _mm_loadu_si128((const __m128i *)a->key[i])));
+}
+
+FAST static void
+fast_blocks(const struct aes *a, const uint8_t *in, size_t n, uint8_t *out, bool open)
+{
+	__m128i keys[15], b[8];
+	int i, r, many;
+
+	for (i = 0; i <= a->rounds; i++)
+		keys[i] = _mm_loadu_si128((const __m128i *)(open ?
+		    a->back[a->rounds - i] : a->key[i]));
+	for (; n > 0; n -= (size_t)many, in += 16 * many, out += 16 * many) {
+		many = n < 8 ? (int)n : 8;
+		for (i = 0; i < many; i++)
+			b[i] = _mm_xor_si128(_mm_loadu_si128((const __m128i *)(in +
+			    16 * i)), keys[0]);
+		for (r = 1; r < a->rounds; r++)
+			for (i = 0; i < many; i++)
+				b[i] = open ? _mm_aesdec_si128(b[i], keys[r]) :
+				    _mm_aesenc_si128(b[i], keys[r]);
+		for (i = 0; i < many; i++)
+			_mm_storeu_si128((__m128i *)(out + 16 * i), open ?
+			    _mm_aesdeclast_si128(b[i], keys[r]) :
+			    _mm_aesenclast_si128(b[i], keys[r]));
+	}
+}
 #else
 bool
 aes_is_fast(void)
@@ -502,6 +591,117 @@ aes_is_fast(void)
 	return false;
 }
 #endif
+
+/* ---- AES on its own ---- */
+
+void
+aes_start(struct aes *a, const uint8_t *key, size_t size)
+{
+	memset(a, 0, sizeof(*a));
+	aes_keys(a, key, (int)size / 4);
+#ifdef FAST
+	if (aes_is_fast())
+		fast_back(a);
+#endif
+}
+
+static void
+blocks(const struct aes *a, const uint8_t *in, size_t n, uint8_t *out, bool open)
+{
+	uint8_t four[64];
+	size_t k;
+
+#ifdef FAST
+	if (aes_is_fast()) {
+		fast_blocks(a, in, n, out, open);
+		return;
+	}
+#endif
+	for (; n > 0; n -= k, in += 16 * k, out += 16 * k) {
+		k = n < 4 ? n : 4;
+		memset(four, 0, sizeof(four));
+		memcpy(four, in, 16 * k);
+		if (open)
+			open_4_blocks(a, four, four);
+		else
+			aes_4_blocks(a, four, four);
+		memcpy(out, four, 16 * k);
+	}
+	wipe(four, sizeof(four));
+}
+
+void
+aes_seal(const struct aes *a, const uint8_t *in, size_t n, uint8_t *out)
+{
+	blocks(a, in, n, out, false);
+}
+
+void
+aes_open(const struct aes *a, const uint8_t *in, size_t n, uint8_t *out)
+{
+	blocks(a, in, n, out, true);
+}
+
+void
+aes_cbc_seal(const struct aes *a, uint8_t at[AES_BLOCK], const uint8_t *in, size_t n,
+    uint8_t *out)
+{
+	int i;
+
+	for (; n > 0; n--, in += AES_BLOCK, out += AES_BLOCK) {
+		for (i = 0; i < AES_BLOCK; i++)
+			at[i] ^= in[i];
+		blocks(a, at, 1, at, false);
+		memcpy(out, at, AES_BLOCK);
+	}
+}
+
+void
+aes_cbc_open(const struct aes *a, uint8_t at[AES_BLOCK], const uint8_t *in, size_t n,
+    uint8_t *out)
+{
+	uint8_t was[8 * AES_BLOCK], now[8 * AES_BLOCK];
+	size_t i, k;
+
+	for (; n > 0; n -= k, in += k * AES_BLOCK, out += k * AES_BLOCK) {
+		k = n < 8 ? n : 8;
+		memcpy(was, in, k * AES_BLOCK);
+		blocks(a, was, k, now, true);
+		for (i = 0; i < AES_BLOCK; i++)
+			now[i] ^= at[i];
+		for (; i < k * AES_BLOCK; i++)
+			now[i] ^= was[i - AES_BLOCK];
+		memcpy(at, was + (k - 1) * AES_BLOCK, AES_BLOCK);
+		memcpy(out, now, k * AES_BLOCK);
+	}
+	wipe(now, sizeof(now));
+}
+
+void
+aes_count(const struct aes *a, uint8_t at[AES_BLOCK], const uint8_t *in, size_t n,
+    uint8_t *out)
+{
+	uint64_t high = big64(at), low = big64(at + 8);
+	uint8_t key[8 * AES_BLOCK];
+	size_t i, k;
+
+	for (; n > 0; n -= k, in += k, out += k) {
+		k = n < sizeof(key) ? n : sizeof(key);
+		for (i = 0; i < k; i += AES_BLOCK) {
+			put_big64(key + i, high);
+			put_big64(key + i + 8, low++);
+			high += low == 0;
+		}
+		blocks(a, key, (k + 15) / 16, key, false);
+		for (i = 0; i + 8 <= k; i += 8)
+			put64(out + i, get64(in + i) ^ get64(key + i));
+		for (; i < k; i++)
+			out[i] = in[i] ^ key[i];
+	}
+	put_big64(at, high);
+	put_big64(at + 8, low);
+	wipe(key, sizeof(key));
+}
 
 static void
 stream(const struct aead *a, const uint8_t nonce[12], uint32_t from,
@@ -650,7 +850,7 @@ chacha_tag(const struct aead *k, const uint8_t nonce[12], const void *also,
 	struct poly p = { 0 };
 	uint64_t h0, h1, h2, m;
 
-	chacha_block(k->key[0], nonce, 0, key);
+	chacha_block(k->key, nonce, 0, key);
 	p.r[0] = get64(key) & 0x0ffffffc0fffffff;
 	p.r[1] = get64(key + 8) & 0x0ffffffc0ffffffc;
 	poly_add(&p, also, also_n);
@@ -687,11 +887,11 @@ aead_start(struct aead *a, enum cipher kind, const uint8_t *key)
 		memcpy(a->key, key, 32);
 		return;
 	}
-	aes_keys(a, key, kind == AES_128_GCM ? 4 : 8);
+	aes_start(&a->aes, key, kind == AES_128_GCM ? 16 : 32);
 	{
 		uint8_t four[64] = { 0 };
 
-		aes_4_blocks(a, four, four);
+		aes_4_blocks(&a->aes, four, four);
 		memcpy(zero, four, 16);
 		wipe(four, sizeof(four));
 	}
@@ -709,7 +909,7 @@ aead_seal(const struct aead *a, const uint8_t nonce[12], const void *also,
     size_t also_n, const uint8_t *in, size_t n, uint8_t *out)
 {
 	if (a->kind == CHACHA20_POLY1305) {
-		chacha_stream(a->key[0], nonce, 1, in, n, out);
+		chacha_stream(a->key, nonce, 1, in, n, out);
 		chacha_tag(a, nonce, also, also_n, out, n, out + n);
 	} else {
 		stream(a, nonce, 2, in, n, out);
@@ -733,7 +933,7 @@ aead_open(const struct aead *a, const uint8_t nonce[12], const void *also,
 	if (!same_secret(tag, in + n, TAG))
 		return false;
 	if (a->kind == CHACHA20_POLY1305)
-		chacha_stream(a->key[0], nonce, 1, in, n, out);
+		chacha_stream(a->key, nonce, 1, in, n, out);
 	else
 		stream(a, nonce, 2, in, n, out);
 	return true;

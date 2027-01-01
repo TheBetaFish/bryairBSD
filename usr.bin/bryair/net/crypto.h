@@ -16,6 +16,8 @@ void random_bytes(void *p, size_t n);
 
 /* The number is the size in bytes. */
 enum { SHA256 = 32, SHA384 = 48, SHA512 = 64, HASH_MOST = 64 };
+/* Not for anything new: two texts with the same one can be made. */
+enum { MD5 = 16, SHA1 = 20 };
 
 struct hash {
 	int size;
@@ -44,6 +46,33 @@ void hkdf_expand(int size, const uint8_t *key, const void *info, size_t info_n,
  * RFC 8018. The rounds make it slow, so that guessing is, too. */
 void key_from_word(const char *word, const uint8_t *salt, size_t salt_n, int rounds,
     uint8_t key[32]);
+/* The same with any hash, and as long as you like */
+void key_from_text(int size, const void *text, size_t text_n, const void *salt,
+    size_t salt_n, uint32_t rounds, uint8_t *key, size_t n);
+
+/* ---- AES on its own ---- */
+
+enum { AES_BLOCK = 16 };
+
+struct aes {
+	int rounds;
+	uint8_t key[15][AES_BLOCK];	/* of the rounds */
+	uint8_t back[15][AES_BLOCK];	/* and for the way back */
+};
+
+void aes_start(struct aes *a, const uint8_t *key, size_t size);	/* 16, 24, 32 */
+/* Blocks, each on its own. in and out may be the same. */
+void aes_seal(const struct aes *a, const uint8_t *in, size_t blocks, uint8_t *out);
+void aes_open(const struct aes *a, const uint8_t *in, size_t blocks, uint8_t *out);
+/* Each block is mixed with the one before it. at goes on for the next call. */
+void aes_cbc_seal(const struct aes *a, uint8_t at[AES_BLOCK], const uint8_t *in,
+    size_t blocks, uint8_t *out);
+void aes_cbc_open(const struct aes *a, uint8_t at[AES_BLOCK], const uint8_t *in,
+    size_t blocks, uint8_t *out);
+/* Counting blocks, as SP 800-38A has it: both ways are the same. at goes on by
+ * every block that was begun. */
+void aes_count(const struct aes *a, uint8_t at[AES_BLOCK], const uint8_t *in,
+    size_t n, uint8_t *out);
 
 /* ---- Ciphers that notice changes ---- */
 
@@ -51,8 +80,8 @@ enum cipher { AES_128_GCM, AES_256_GCM, CHACHA20_POLY1305 };
 
 struct aead {
 	enum cipher kind;
-	int rounds;
-	uint8_t key[15][16];		/* of the rounds, or the key */
+	struct aes aes;
+	uint8_t key[32];		/* of ChaCha20 */
 	uint64_t h[2];
 	uint8_t powers[4][16];		/* of h, for the processor's way */
 };
