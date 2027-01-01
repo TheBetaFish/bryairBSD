@@ -30,6 +30,8 @@ which is
 These took the place of the ones of
 .Fx :
 .Xr cat 1 ,
+.Xr certctl 8 ,
+.Xr fetch 1 ,
 .Xr getty 8 ,
 .Xr hostname 1 ,
 .Xr id 1 ,
@@ -38,6 +40,7 @@ These took the place of the ones of
 .Xr login 1 ,
 .Xr mount 8 ,
 .Xr passwd 1 ,
+.Xr pkg 7 ,
 .Xr ps 1 ,
 .Xr pw 8 ,
 .Xr pwd_mkdb 8 ,
@@ -48,6 +51,12 @@ and
 .Pp
 This is different:
 .Bl -tag -width sysctl
+.It Cm fetch
+It doesn't know FTP or client certificates.
+.Fl -no-verify-peer
+and
+.Fl -no-verify-hostname
+are refused, instead of trusting just anybody.
 .It Cm getty
 It doesn't dial, answer calls, notice PPP or guess the speed, and the settings of
 .Xr gettytab 5
@@ -79,6 +88,10 @@ on
 are no error.
 .It Cm passwd
 It only knows the accounts of this computer, and neither NIS nor Kerberos.
+.It Cm pkg
+This is only the one that gets the real
+.Xr pkg 8
+and starts it.
 .It Cm ps
 There is no
 .Fl -libxo ,
