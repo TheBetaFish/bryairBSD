@@ -255,6 +255,16 @@ fs_text(const char *path, char *to, size_t room)
 }
 
 bool
+fs_overwrite(const char *path, const char *text, size_t n)
+{
+	struct file f;
+
+	return fs_open(path, &f) && (f.mode & IS_KIND) == IS_FILE && n <=
+	    f.size && f.blocks[0] != 0 && fw_write(fs.part, f.blocks[0] <<
+	    fs.fragment_shift, text, n);
+}
+
+bool
 fs_list(const char *path, void (*each)(const char *name))
 {
 	struct file f;

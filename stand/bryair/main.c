@@ -30,6 +30,73 @@ problem(const char *what, const char *more)
 	fw_restart();
 }
 
+/* ---- Updates ---- */
+
+/* update(8) leaves a word and a digit in this file: "ready" for an update that's to be put
+ * in its place, "trying" for one that still has to show that it works, and "undo".
+ * The digit counts how often that was tried. bryair-apply does the work, in place
+ * of init. */
+#define STEP "/var/db/update/step"
+enum { TRIES = 3 };
+static char step[16];
+
+static bool
+step_is(const char *word)
+{
+	return begins(step, word) && step[strlen(word)] == ' ';
+}
+
+static void
+step_begin(const char *word)
+{
+	memset(step, ' ', 8);
+	memcpy(step, word, strlen(word));
+	step[8] = '0';
+}
+
+static void
+step_read(void)
+{
+	if (!fs_text(STEP, step, sizeof(step)) || strlen(step) < 10)
+		step[0] = '\0';
+}
+
+static void
+old_kernel(void)
+{
+	struct file f;
+
+	if (!fs_open("/boot/kernel.old/kernel", &f))
+		return;
+	copy_text(kernel, sizeof(kernel), "/boot/kernel.old/kernel");
+	set("module_path", "/boot/kernel.old;/boot/modules");
+}
+
+/* Before the kernel starts */
+static void
+step_take(void)
+{
+	bool apply;
+
+	/* It started three times, and nobody ever got to log in. */
+	if (step_is("trying") && step[8] >= '0' + TRIES)
+		step_begin("undo");
+	apply = step_is("ready") || step_is("undo");
+	if ((!apply && !step_is("trying")) || step[8] < '0' || step[8] >= '0' +
+	    TRIES)
+		return;
+	step[8]++;
+	/* When it can't be counted, it could go on like this forever. */
+	if (!fs_overwrite(STEP, step, 9) || !apply)
+		return;
+	draw_hint(step_is("undo") ? "Going back to the version before" :
+	    "Finishing the update");
+	if (step_is("undo"))
+		old_kernel();
+	set("init_path", "/sbin/bryair-apply:/sbin/init");
+	unset("boot_single");
+}
+
 static void
 menu(void)
 {
@@ -80,10 +147,9 @@ menu(void)
 				set("boot_single", "YES");
 				break;
 			case OLD:
-				copy_text(kernel, sizeof(kernel),
-				    "/boot/kernel.old/kernel");
-				set("module_path",
-				    "/boot/kernel.old;/boot/modules");
+				old_kernel();
+				if (step_is("trying") || step_is("good"))
+					step_begin("undo");
 				break;
 			case SETUP:
 				fw_setup();
@@ -166,9 +232,11 @@ boot(void)
 	for (began = fw_ms(); fw_ms() - began < wait && !wanted;)
 		if (fw_key() != KEY_NONE)
 			wanted = true;
+	step_read();
 	if (wanted)
 		menu();
 	draw_hint("");
+	step_take();
 	draw_progress(0);
 	problems = kernel_load(kernel, draw_progress);
 	if (problems != NULL)

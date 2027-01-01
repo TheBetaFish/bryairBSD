@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: 0BSD
+#
+# Looks which USB sticks are there when the system starts. Later, devd tells.
+
+# PROVIDE: bryair_disks
+# REQUIRE: FILESYSTEMS devd
+
+. /etc/rc.subr
+
+name=bryair_disks
+rcvar=bryair_disks_enable
+start_cmd="bryair_disks_start"
+stop_cmd="/usr/libexec/bryair/disks logout"
+
+: "${bryair_disks_enable:=YES}"
+
+bryair_disks_start() {
+	rm -rf /var/run/bryair/said /var/run/bryair/gone
+	# What was left there when the power went
+	rmdir /media/* 2>/dev/null
+	/usr/libexec/bryair/disks changed
+}
+
+load_rc_config $name
+run_rc_command "$1"

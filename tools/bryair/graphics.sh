@@ -13,7 +13,7 @@
 # that didn't happen, the next start goes without the driver. These are for that, and
 # /etc/rc.d/graphics and the desktop run them:
 #
-#   graphics start | stop | worked
+#   graphics start | stop | worked | updated
 #
 # $TRY has where this is: "new", "trying", "failed", "good", or "again" for one that
 # was good and hasn't been seen to work since this start.
@@ -172,9 +172,15 @@ worked()
 	esac
 }
 
+# There's another kernel now, and a driver can need a newer one for that.
+updated()
+{
+	[ ! -e $TRY ] || now new
+}
+
 [ "$(id -u)" = 0 ] || { echo "graphics: only root can do this" >&2; exit 1; }
 case $1 in
-look|start|stop|worked) "$1" ;;
+look|start|stop|worked|updated) "$1" ;;
 on|off)
 	echo "== $(date) graphics $1"
 	"$1" ;;

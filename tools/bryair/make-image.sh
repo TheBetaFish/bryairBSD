@@ -197,10 +197,18 @@ install_target()
 
 configure()
 {
-	cat >"$root/etc/rc.conf" <<-'X'
+	# What bryairBSD sets differently is in vendor.conf, which updates replace.
+	# rc.conf belongs to who uses the computer.
+	cat >"$root/etc/defaults/vendor.conf" <<-'X'
+	# What bryairBSD sets for every computer. Change it in /etc/rc.conf.
 	hostname="bryairBSD"
 	ifconfig_DEFAULT="DHCP inet6 accept_rtadv"
 	growfs_enable="YES"
+	ntpd_enable="YES"
+	ntpd_sync_on_start="YES"
+	X
+	cat >"$root/etc/rc.conf" <<-'X'
+	# The settings of this computer. /etc/defaults has what they are without this.
 	X
 	cat >"$root/etc/fstab" <<-'X'
 	/dev/gpt/rootfs	/	ufs	rw,noatime	1	1
@@ -218,7 +226,7 @@ configure()
 	# With this file there, the first start grows the file system to
 	# fill the disk.
 	: >"$root/firstboot"
-	for file in etc/rc.conf etc/fstab boot/loader.conf boot/device.hints \
+	for file in etc/defaults/vendor.conf etc/rc.conf etc/fstab boot/loader.conf boot/device.hints \
 	    firstboot; do
 		echo "./$file type=file uname=root gname=wheel mode=0644"
 	done >>"$root/METALOG"
@@ -241,6 +249,33 @@ wifi()
 	etc/rc.conf.d/network 0644
 	etc/wpa_supplicant.conf 0600
 	usr/libexec/bryair/wifi 0755
+	X
+}
+
+# What update(8) needs, besides the program itself
+updates()
+{
+	cp "$src/tools/bryair/update.rc" "$root/etc/rc.d/bryair_update"
+	cp "$src/tools/bryair/update.conf" "$root/etc/update.conf"
+	echo "./etc/rc.d/bryair_update type=file uname=root gname=wheel mode=0755
+	./etc/update.conf type=file uname=root gname=wheel mode=0644" |
+	    tr -d '\t' >>"$root/METALOG"
+}
+
+# The list of everything in this system, to see later what an update changes. It
+# says when this was built, and release.sh takes the same time.
+index()
+{
+	echo "$(date +%s) $(git -C "$src" rev-parse --short HEAD 2>/dev/null ||
+	    :)" >"$work/bryairBSD.built"
+	read -r built name <"$work/bryairBSD.built"
+	python3 "$src/tools/bryair/release.py" -t "$built" -n "$name" "$root" \
+	    "$work/index"
+	mkdir -p "$root/var/db/update"
+	cp "$work/index" "$root/var/db/update/index"
+	cat >>"$root/METALOG" <<-'X'
+	./var/db/update type=dir uname=root gname=wheel mode=0755
+	./var/db/update/index type=file uname=root gname=wheel mode=0644
 	X
 }
 
@@ -303,6 +338,12 @@ desktop_install()
 	install -m 755 "$src/tools/bryair/graphics.sh" \
 	    "$new/usr/libexec/bryair/graphics"
 	install -m 755 "$src/tools/bryair/graphics.rc" "$new/etc/rc.d/graphics"
+	install -m 755 "$src/tools/bryair/disks.sh" \
+	    "$new/usr/libexec/bryair/disks"
+	install -m 755 "$src/tools/bryair/disks.rc" "$new/etc/rc.d/bryair_disks"
+	install -d "$new/etc/devd"
+	install -m 644 "$src/tools/bryair/disks.conf" \
+	    "$new/etc/devd/bryair-disks.conf"
 
 	(cd "$new" && find . -type d) | while read -r dir; do
 		[ -d "$root/$dir" ] && continue
@@ -316,7 +357,7 @@ desktop_install()
 		cp "$new/$file" "$root/$file"
 		echo "$file type=file uname=root gname=wheel mode=$mode"
 	done >>"$root/METALOG"
-	echo 'bde_enable="YES"' >>"$root/etc/rc.conf"
+	echo 'bde_enable="YES"' >>"$root/etc/defaults/vendor.conf"
 }
 
 # What makes a system the one on the installer's USB stick. bryair-install leaves
@@ -331,6 +372,8 @@ installer_files()
 	# Nothing on the stick changes, so there is no place to save this.
 	printf 'entropy_file="NO"\nentropy_boot_file="NO"\n' \
 	    >"$root/etc/rc.conf.d/random"
+	# The stick stays as it is.
+	echo 'bryair_update_enable="NO"' >"$root/etc/rc.conf.d/bryair_update"
 	# USB sticks can take a while to show up.
 	echo 'vfs.mountroot.timeout="30"' >"$root/boot/loader.conf.d/live.conf"
 	echo '/dev/gpt/bryair-live	/	ufs	ro,noatime	1	1' >"$root/etc/fstab"
@@ -341,7 +384,7 @@ installer_files()
 			echo "./$file type=file uname=root gname=wheel mode=0755"
 		done
 		for file in etc/rc.conf.d/root etc/rc.conf.d/random \
-		    boot/loader.conf.d/live.conf; do
+		    etc/rc.conf.d/bryair_update boot/loader.conf.d/live.conf; do
 			echo "./$file type=file uname=root gname=wheel mode=0644"
 		done
 	} >"$work/live.metalog"
@@ -407,6 +450,8 @@ step wifi "Adding the settings for Wi-Fi" wifi
 if [ $desktop = yes ]; then
 	step desktop "Adding the desktop" desktop_install
 fi
+step updates "Adding the settings for updates" updates
+step index "Making the list of files" index
 if [ $installer = yes ]; then
 	step installer "Adding the installer" installer_files
 fi

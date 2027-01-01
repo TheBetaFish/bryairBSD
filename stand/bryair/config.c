@@ -85,6 +85,48 @@ is_on(const char *name)
 	return v != NULL && (v[0] == 'Y' || v[0] == 'y' || v[0] == '1');
 }
 
+bool
+size_wanted(uint32_t *w, uint32_t *h)
+{
+	const char *s = get("screen_size");
+
+	if (s == NULL)
+		return false;
+	*w = number(s);
+	while (*s != '\0' && *s != 'x')
+		s++;
+	*h = *s == 'x' ? number(s + 1) : 0;
+	return *w > 0 && *h > 0;
+}
+
+void
+size_add(uint32_t w, uint32_t h)
+{
+	static struct { uint32_t w, h; } had[64];
+	static char name[] = "screen_sizes.0", line[120];
+	static int n;
+	int i;
+
+	if (w < 640 || h < 480 || w > 16384 || h > 16384 || n == 64)
+		return;
+	for (i = 0; i < n; i++)
+		if (had[i].w == w && had[i].h == h)
+			return;
+	had[n].w = w;
+	had[n++].h = h;
+	/* The kernel doesn't take settings that are longer than 128. */
+	if (strlen(line) + 13 > sizeof(line)) {
+		name[sizeof(name) - 2]++;
+		line[0] = '\0';
+	}
+	if (line[0] != '\0')
+		add_text(line, sizeof(line), " ");
+	add_number(line, sizeof(line), w, 10);
+	add_text(line, sizeof(line), "x");
+	add_number(line, sizeof(line), h, 10);
+	set(name, line);
+}
+
 static bool
 in_name(char c)
 {

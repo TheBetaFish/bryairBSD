@@ -1,0 +1,50 @@
+#!/bin/sh
+# SPDX-License-Identifier: 0BSD
+#
+# After an update, this does what's left to do. Then it looks for the next one from
+# time to time, and gets it ready while the computer is in use. See update(8).
+
+# PROVIDE: bryair_update
+# REQUIRE: FILESYSTEMS var_run
+# BEFORE: LOGIN
+# KEYWORD: nojail
+
+. /etc/rc.subr
+
+name=bryair_update
+desc="Updates"
+rcvar=bryair_update_enable
+pidfile=/var/run/bryair_update.pid
+start_cmd=bryair_update_start
+stop_cmd=bryair_update_stop
+extra_commands=look
+look_cmd=bryair_update_look
+
+: "${bryair_update_enable:=YES}"
+
+bryair_update_start()
+{
+	/usr/sbin/update started
+	/usr/sbin/daemon -f -p $pidfile /etc/rc.d/bryair_update look
+}
+
+bryair_update_stop()
+{
+	pkill -F $pidfile 2>/dev/null
+}
+
+bryair_update_look()
+{
+	sleep 120
+	# On the desktop, an update has worked when someone logs in there. Here it
+	# has when the system has been on for this long.
+	checkyesno bde_enable || /usr/sbin/update worked
+	while :; do
+		/usr/sbin/update auto >>/var/log/update.log 2>&1
+		sleep 21600
+	done
+}
+
+load_rc_config $name
+load_rc_config bde
+run_rc_command "$1"

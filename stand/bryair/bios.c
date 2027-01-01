@@ -103,7 +103,7 @@ disk_shift(int part)
 }
 
 static bool
-sectors(uint64_t first, uint32_t count)
+sectors(uint64_t first, uint32_t count, bool write)
 {
 	struct packet {
 		uint16_t size, count, offset, segment;
@@ -112,7 +112,7 @@ sectors(uint64_t first, uint32_t count)
 	int tries;
 
 	for (tries = 0; tries < 3; tries++) {
-		struct regs r = { .ax = 0x4200, .dx = disk,
+		struct regs r = { .ax = write ? 0x4300 : 0x4200, .dx = disk,
 		    .si = (uintptr_t)low };
 
 		*p = (struct packet){ 16, count, 0, (uintptr_t)disk_room >> 4,
@@ -137,11 +137,18 @@ disk_sectors(int part, uint64_t first, uint32_t count)
 	/* Many can't read more than 127 at once. */
 	for (; good && count > 0; count -= now, first += now) {
 		now = count > 64 ? 64 : count;
-		good = sectors(parts[part].first + first, now);
+		good = sectors(parts[part].first + first, now, false);
 		disk_room += now * 512;
 	}
 	disk_room = all;
 	return good;
+}
+
+bool
+disk_write(int part, uint64_t sector)
+{
+	return sector <= parts[part].last - parts[part].first &&
+	    sectors(parts[part].first + sector, 1, true);
 }
 
 /* The partitions with UFS, from the disk's table (GPT) */
@@ -153,7 +160,7 @@ find_parts(void)
 	uint64_t at;
 	uint32_t count, size, i;
 
-	if (!sectors(1, 1) || memcmp(disk_room, "EFI PART", 8) != 0)
+	if (!sectors(1, 1, false) || memcmp(disk_room, "EFI PART", 8) != 0)
 		return;
 	memcpy(&at, disk_room + 72, 8);
 	memcpy(&count, disk_room + 80, 4);
@@ -164,7 +171,7 @@ find_parts(void)
 		uint32_t per = 512 / size;
 		const uint8_t *e = disk_room + i % per * size;
 
-		if (i % per == 0 && !sectors(at + i / per, 1))
+		if (i % per == 0 && !sectors(at + i / per, 1, false))
 			return;
 		if (memcmp(e, ufs, 16) == 0) {
 			memcpy(ids[nparts], e + 16, 16);
@@ -308,7 +315,7 @@ start_screen(void)
 	static uint16_t modes[256];
 	struct regs r = { .ax = 0x4f00 };
 	const char *most = get("vbe_max_resolution");
-	uint32_t w = 1280, h = 1024, list, best = 0;
+	uint32_t w = 1280, h = 1024, list, best = 0, most_w = 0, most_h = 0;
 	int i, n, mode = -1;
 
 	memcpy(low, "VBE2", 4);
@@ -330,6 +337,8 @@ start_screen(void)
 	    0) {
 		w = low[56] | (low[58] & 0xf0) << 4;
 		h = low[59] | (low[61] & 0xf0) << 4;
+		most_w = w;
+		most_h = h;
 	}
 	if (most != NULL) {
 		w = number(most);
@@ -337,6 +346,7 @@ start_screen(void)
 			most++;
 		h = *most == 'x' ? number(most + 1) : w;
 	}
+	size_wanted(&w, &h);
 	for (i = 0; i < n; i++) {
 		uint32_t mw, mh;
 
@@ -349,7 +359,11 @@ start_screen(void)
 		/* It has to be there, in color, and all in memory at once, with
 		 * 32 bits for each pixel. */
 		if ((r.ax & 0xffff) != 0x004f || (at16(0) & 0x99) != 0x99 ||
-		    low[25] != 32 || mw > w || mh > h || mw * mh <= best ||
+		    low[25] != 32)
+			continue;
+		if (most_w == 0 || (mw <= most_w && mh <= most_h))
+			size_add(mw, mh);
+		if (mw > w || mh > h || mw * mh <= best ||
 		    mw < 640 || mh < 480)
 			continue;
 		best = mw * mh;

@@ -177,6 +177,15 @@ disk_sectors(int part, uint64_t first, uint32_t count)
 	    disk_room) == 0;
 }
 
+bool
+disk_write(int part, uint64_t sector)
+{
+	struct block_io *io = parts[part];
+
+	return !io->media->read_only && io->write(io, io->media->id, sector,
+	    io->media->sector, disk_room) == 0 && io->flush(io) == 0;
+}
+
 static void *
 pages(int type, uint64_t n)
 {
@@ -327,6 +336,29 @@ fw_off(void)
 		sys->runtime->reset(RESET_OFF, 0, 0, NULL);
 }
 
+/* Look which sizes there are, and take the one that the settings ask for. */
+static void
+sizes(void)
+{
+	uint32_t i, w = 0, h = 0, mode = graphics->mode->now, now = mode;
+	bool wanted = size_wanted(&w, &h);
+	struct graphics_mode *m = graphics->mode->info;
+	uint64_t size;
+
+	/* It may have that size already. */
+	wanted = wanted && (m->w != w || m->h != h);
+	for (i = 0; i < graphics->mode->count; i++) {
+		if (graphics->query(graphics, i, &size, &m) != 0 ||
+		    m->format > 1)
+			continue;
+		size_add(m->w, m->h);
+		if (wanted && m->w == w && m->h == h && mode == now)
+			mode = i;
+	}
+	if (mode != now && graphics->set(graphics, mode) != 0)
+		graphics->set(graphics, now);
+}
+
 void
 fw_screen(void)
 {
@@ -337,6 +369,7 @@ fw_screen(void)
 		graphics = NULL;
 		return;
 	}
+	sizes();
 	m = graphics->mode->info;
 	if (m->format > 1 || graphics->mode->at == 0) {
 		graphics = NULL;

@@ -22,9 +22,10 @@ BIOS	= --target=i686-unknown-none-elf -march=i686 -fno-pic \
 
 # The desktop's source, which draws the art
 DESKTOP	= desk shell ui look wall space settings gfx font letters png jpeg keys \
-	  terminal files editor paint small config calculator monitor mines link \
-	  clients serve surfaces keymap accounts session gate install programs \
-	  gpu console wayland script
+	  layouts terminal files editor paint small config calculator monitor \
+	  mines link clients serve surfaces keymap accounts place disks screens \
+	  pick session gate install programs net key sound status driver gpu kms \
+	  console wayland script
 
 HDRS	= boot.h disk.h efi.h
 SRCS	= lib.c ufs.c disk.c config.c kernel.c draw.c main.c

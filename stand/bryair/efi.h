@@ -134,6 +134,9 @@ struct block_io {
 	void *reset;
 	status (API *read)(struct block_io *, uint32_t media, uint64_t first,
 	    uint64_t size, void *);
+	status (API *write)(struct block_io *, uint32_t media, uint64_t first,
+	    uint64_t size, const void *);
+	status (API *flush)(struct block_io *);
 };
 
 struct graphics_mode {
@@ -143,7 +146,10 @@ struct graphics_mode {
 };
 
 struct graphics {
-	void *query, *set, *copy;
+	status (API *query)(struct graphics *, uint32_t mode, uint64_t *size,
+	    struct graphics_mode **);
+	status (API *set)(struct graphics *, uint32_t mode);
+	void *copy;
 	struct {
 		uint32_t count, now;
 		struct graphics_mode *info;

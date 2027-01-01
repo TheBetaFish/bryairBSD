@@ -38,6 +38,12 @@ extern struct screen screen;
 /* Called when the settings are there, as they can say how big it is */
 void fw_screen(void);
 
+/* The size that's asked for with screen_size="1280x800": false if none is */
+bool size_wanted(uint32_t *w, uint32_t *h);
+/* One that the screen can have. The desktop offers them, and finds them in
+ * screen_sizes.0, screen_sizes.1, and so on. */
+void size_add(uint32_t w, uint32_t h);
+
 enum { KEY_NONE, KEY_ENTER = '\r', KEY_ESC = 27, KEY_UP = 256, KEY_DOWN };
 
 void fw_print(const char *s);
@@ -47,6 +53,8 @@ int fw_parts(void);		/* how many partitions could be the system's */
 /* A partition's own number (its GUID, 16 bytes), or NULL */
 const uint8_t *fw_part_id(int part);
 bool fw_read(int part, uint64_t at, void *to, size_t n);
+/* This only changes a few bytes, all in one sector. */
+bool fw_write(int part, uint64_t at, const void *from, size_t n);
 /* A block that begins at a multiple of 2 MB, under 4 GB, with "more" bytes
  * after it that nothing else is in. It's asked for once. */
 void *fw_memory(size_t n, size_t more);
@@ -76,6 +84,8 @@ bool fs_open(const char *path, struct file *f);
 bool fs_read(const struct file *f, uint64_t at, void *to, size_t n);
 /* A small text file, ended by a 0. It's cut off if it's too long. */
 bool fs_text(const char *path, char *to, size_t room);
+/* Other bytes at the start of a file, which stays as long as it is. */
+bool fs_overwrite(const char *path, const char *text, size_t n);
 /* Calls each() for every name in a folder. */
 bool fs_list(const char *path, void (*each)(const char *name));
 

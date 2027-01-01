@@ -602,7 +602,8 @@ install()
 		set -e
 		cd "$mine/to"
 		rm -f etc/rc.d/bryair_live etc/rc.conf.d/root etc/rc.conf.d/random \
-		    boot/loader.conf.d/live.conf usr/sbin/bryair-install
+		    etc/rc.conf.d/bryair_update boot/loader.conf.d/live.conf \
+		    usr/sbin/bryair-install
 		{
 			printf '/dev/gpt/%s\t/\tufs\trw,noatime\t1\t1\n' "$root"
 			[ -z "$home_part" ] || printf \

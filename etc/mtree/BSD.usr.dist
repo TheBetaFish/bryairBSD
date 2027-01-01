@@ -482,6 +482,8 @@
             ..
         ..
         keys
+            bryair          tags=package=bryair-utils
+            ..
             pkg
                 revoked         tags=package=runtime
                 ..

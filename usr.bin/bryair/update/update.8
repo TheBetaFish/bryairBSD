@@ -1,0 +1,76 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt UPDATE 8
+.Os
+.Sh NAME
+.Nm update
+.Nd get a newer bryairBSD
+.Sh SYNOPSIS
+.Nm
+.Op Cm check | get | undo
+.Nm
+.Cm automatic
+.Cm yes | no
+.Sh DESCRIPTION
+.Nm
+looks if there is a newer version of the system, and gets what's different in it.
+That happens while the computer is in use, and changes nothing yet.
+The next start puts it in its place, which takes some seconds.
+.Pp
+It does this by itself a few times a day, and the desktop says when one is ready.
+Apps have updates of their own, which aren't a part of this.
+.Pp
+Only root can use it:
+.Bl -tag -width "automatic yes | no"
+.It Cm check
+Only look if there is one.
+.It Cm get
+Get it, which is the same as without a word.
+.It Cm undo
+Go back to the version before the last update.
+The next start does that.
+.It Cm automatic yes | no
+Should it do this by itself?
+.El
+.Ss If one doesn't work
+After an update, the system has to show that it works: someone logs in on the desktop.
+When that didn't happen in three starts, the version before comes back.
+To do that at once, press a key while the computer starts, and choose
+.Dq Start the previous system .
+.Ss What stays
+Nobody's own files are touched.
+Files in
+.Pa /etc ,
+.Pa /root ,
+.Pa /var
+and
+.Pa /usr/local ,
+and the settings of the boot loader, are only replaced if nobody changed them.
+The accounts and passwords always stay.
+.Ss Who makes them
+A version has a list of its files, with a signature.
+Without one that fits a key in
+.Pa /usr/share/keys/bryair ,
+nothing is used, and neither is a file that isn't exactly the one in the list, or a
+version that's older than what is there.
+.Pp
+The boot loader itself isn't updated yet.
+.Sh FILES
+.Bl -tag -width "/usr/share/keys/bryair"
+.It Pa /etc/update.conf
+Settings:
+.Dq from = Ar place
+is an address, or a folder, for example on a USB stick.
+.Dq automatic = no
+turns off that it looks by itself.
+.It Pa /usr/share/keys/bryair
+The keys that are trusted, as files that end in
+.Pa .pub
+.It Pa /var/db/update
+What's getting ready, and what's from before
+.It Pa /var/log/update.log
+What happened
+.El
+.Sh SEE ALSO
+.Xr install 1 ,
+.Xr root 1
