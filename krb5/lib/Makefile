@@ -7,8 +7,18 @@
 # under sponsorship from the FreeBSD Foundation.
 #
 
+.include <src.opts.mk>
+
 SUBDIR=	crypto krb5 gssapi rpc kdb kadm5clnt kadm5srv apputils krad kadmin_common kprop_util
 
 # SUBDIR_PARALLEL=
+
+.if ${MK_EXTRA_PROGRAMS} == "no"
+# A desktop doesn't need these.
+.include "${SRCTOP}/usr.bin/bryair/left-out.mk"
+.for _cmd in ${OUT_KRB5_LIB}
+SUBDIR:=	${SUBDIR:N${_cmd}}
+.endfor
+.endif
 
 .include <bsd.subdir.mk>

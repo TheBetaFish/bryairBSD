@@ -37,6 +37,29 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Compiler | LLVM, under the Apache license. It's a tool to build with, and isn't in the disk image |
 | Drivers for graphics cards | Add-ons that you install, under their own licenses |
 
+## What is left out
+
+What a desktop doesn't need isn't replaced but left out: mail, NIS and NFS servers, ZFS and
+DTrace, virtual machines, Kerberos servers, RAID tools, and so on. That is two lists:
+
+- `share/mk/bryair.opts.mk` has the parts that FreeBSD has an option for.
+- `usr.bin/bryair/left-out.mk` has the other programs, libraries and start scripts.
+
+The source of all of that is still there, and `WITH_ZFS=yes`, for example, builds a part
+again. `WITH_EXTRA_PROGRAMS=yes` does that for the second list. Leaving it in makes it easy
+to take over FreeBSD's fixes.
+
+Apps from packages load some of FreeBSD's libraries. So before a library is left out, look
+which packages need it. The libraries of Kerberos, for example, stay for Firefox.
+
+Different because of that:
+
+- Messages from `periodic` go to `/var/log/daily.log`, `weekly.log` and `monthly.log`, and
+  not to root's mail. What `cron` wants to send is dropped.
+- There's no `/rescue`. Start from the installer's USB stick to repair a system.
+- There's no `csh`. Give accounts that use it another shell before the update:
+  `pw usermod NAME -s /bin/sh`.
+
 ## What our own programs still use of FreeBSD
 
 Only its C library. Nothing else of it is linked into them.
@@ -91,5 +114,4 @@ Compared, and what toybox's lack before they can be next:
 The ones that every script uses, like `ls`, `cp`, `rm`, `chmod`, `sed` and `grep`, need
 a lot more cases before anyone can say what's missing.
 
-FreeBSD's versions stay in the source, for `/rescue`, for the tools that the build itself
-uses, and for `WITHOUT_TOYBOX` and `WITHOUT_BRYAIR_UTILS`.
+FreeBSD's versions stay in the source, for the tools that the build itself uses, and for `WITHOUT_TOYBOX` and `WITHOUT_BRYAIR_UTILS`.

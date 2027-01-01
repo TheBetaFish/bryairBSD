@@ -288,6 +288,10 @@ _LIBRARIES+= \
 		osmcomp \
 		opensm \
 		osmvendor
+.else
+_LIBRARIES+= \
+		ibverbs \
+		rdmacm
 .endif
 
 .if ${MK_BEARSSL} == "yes"
@@ -532,6 +536,9 @@ _DP_opensm=	pthread
 _DP_osmcomp=	pthread
 _DP_osmvendor=	ibumad pthread
 _DP_pcap=	ibverbs mlx5 bnxtre
+_DP_rdmacm=	ibverbs
+.else
+_DP_ibverbs=
 _DP_rdmacm=	ibverbs
 .endif
 

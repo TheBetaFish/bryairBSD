@@ -210,6 +210,7 @@ __DEFAULT_NO_OPTIONS = \
     DISK_IMAGE_TOOLS_BOOTSTRAP \
     DTRACE_ASAN \
     DTRACE_TESTS \
+    EXTRA_PROGRAMS \
     HESIOD \
     IPFILTER_IPFS \
     LLVM_FULL_DEBUGINFO \
@@ -388,6 +389,9 @@ BROKEN_OPTIONS+= TESTS
 BROKEN_OPTIONS+=BHYVE_SNAPSHOT
 .endif
 
+# What a desktop doesn't need is off.
+.include <bryair.opts.mk>
+
 .-include <site.src.opts.mk>
 
 .include <bsd.mkopt.mk>
@@ -534,7 +538,6 @@ MK_DEPEND_CLEANUP:=	no
 # MK_* options whose default value depends on another option.
 #
 .for vv in \
-    KERBEROS_SUPPORT/KERBEROS \
     MAN_UTILS/MAN
 .if defined(WITH_${vv:H})
 MK_${vv:H}:=	yes
@@ -544,5 +547,11 @@ MK_${vv:H}:=	no
 MK_${vv:H}:=	${MK_${vv:T}}
 .endif
 .endfor
+
+# The Kerberos libraries are there for apps from packages. Our own system does
+# without them.
+.if !defined(WITH_KERBEROS_SUPPORT)
+MK_KERBEROS_SUPPORT:=	no
+.endif
 
 .endif #  !target(__<src.opts.mk>__)

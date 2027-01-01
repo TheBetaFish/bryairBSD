@@ -2,6 +2,10 @@
 
 PACKAGE=	bsdconfig
 
+.if ${MK_EXTRA_PROGRAMS} == "no"
+# sysrc is made of these. Nothing else here is needed.
+SUBDIR=	share
+.else
 SUBDIR=	console \
 	datetime \
 	diskmgmt \
@@ -23,13 +27,16 @@ SUBDIR=	console \
 .if ${MK_EXAMPLES} != "no"
 SUBDIR+= examples
 .endif
+.endif
 
+.if ${MK_EXTRA_PROGRAMS} != "no"
 FILESDIR=	${LIBEXECDIR}/bsdconfig
 FILES=		USAGE
 
 SCRIPTS= bsdconfig
 
 MAN= bsdconfig.8
+.endif
 
 HAS_TESTS=
 SUBDIR.${MK_TESTS}+=	tests

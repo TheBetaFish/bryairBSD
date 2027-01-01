@@ -137,4 +137,13 @@ SUBDIR:=	${SUBDIR:N${_cmd}}
 
 .include <bsd.arch.inc.mk>
 
+.if ${MK_EXTRA_PROGRAMS} == "no"
+# A desktop doesn't need these.
+.include "${SRCTOP}/usr.bin/bryair/left-out.mk"
+.for _cmd in ${OUT_LIBEXEC}
+SUBDIR:=	${SUBDIR:N${_cmd}}
+SUBDIR.yes:=	${SUBDIR.yes:N${_cmd}}
+.endfor
+.endif
+
 .include <bsd.subdir.mk>

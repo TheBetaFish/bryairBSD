@@ -243,13 +243,22 @@ SUBDIR.${MK_TESTS_SUPPORT}+=	liblutok
 SUBDIR.${MK_TESTS}+=	tests
 SUBDIR.${MK_UNBOUND}+=	libunbound
 SUBDIR.${MK_USB}+=	libusbhid libusb
-SUBDIR.${MK_OFED}+=	ofed
+SUBDIR+=	ofed
 SUBDIR.${MK_VERIEXEC}+=	libveriexec
 SUBDIR.${MK_VULKAN}+=	libvulkan
 SUBDIR.${MK_ZFS}+=	libbe
 
 .if !make(install)
 SUBDIR_PARALLEL=
+.endif
+
+.if ${MK_EXTRA_PROGRAMS} == "no"
+# A desktop doesn't need these.
+.include "${SRCTOP}/usr.bin/bryair/left-out.mk"
+.for _cmd in ${OUT_LIB}
+SUBDIR:=	${SUBDIR:N${_cmd}}
+SUBDIR.yes:=	${SUBDIR.yes:N${_cmd}}
+.endfor
 .endif
 
 .include <bsd.subdir.mk>

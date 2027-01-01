@@ -374,6 +374,19 @@ RIP+=		routed
 .endif
 .endif
 
+.if ${MK_EXTRA_PROGRAMS} == "no"
+# What these start isn't there.
+.include "${SRCTOP}/usr.bin/bryair/left-out.mk"
+.for _rc in ${OUT_RC}
+CONFS:=	${CONFS:N${_rc}}
+NFS:=	${NFS:N${_rc}}
+.endfor
+.for _rc in ${OUT_RC_GROUPS}
+CONFGROUPS:=	${CONFGROUPS:N${_rc}}
+CONFGROUPS.yes:=	${CONFGROUPS.yes:N${_rc}}
+.endfor
+.endif
+
 .for fg in ${CONFGROUPS} ${CONFGROUPS.yes}
 ${fg}MODE?=	${BINMODE}
 ${fg}PACKAGE?=	rc

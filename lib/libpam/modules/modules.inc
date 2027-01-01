@@ -9,7 +9,7 @@ MODULES		+= pam_exec
 MODULES		+= pam_ftpusers
 MODULES		+= pam_group
 MODULES		+= pam_guest
-.if ${MK_KERBEROS} != "no"
+.if ${MK_KERBEROS_SUPPORT} != "no"
 MODULES		+= pam_krb5
 MODULES		+= pam_ksu
 .endif
@@ -28,6 +28,8 @@ MODULES		+= pam_self
 .if ${MK_OPENSSH} != "no"
 MODULES		+= pam_ssh
 .endif
+.if ${MK_EXTRA_PROGRAMS} != "no"
 MODULES		+= pam_tacplus
+.endif
 MODULES		+= pam_unix
 MODULES		+= pam_xdg

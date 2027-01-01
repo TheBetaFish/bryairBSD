@@ -3373,6 +3373,10 @@ lib/libgcc_s_asneeded__L: lib/libgcc_s__L
 lib/libcxxrt__L: lib/libgcc_s_asneeded__L
 lib/libcrypt__L: lib/libmd__L
 
+.if ${MK_EXTRA_PROGRAMS} != "no"
+_lib_libtacplus=	lib/libtacplus
+.endif
+
 _prebuild_libs=	${_kerberos5_lib_libasn1} \
 		${_kerberos5_lib_libhdb} \
 		${_kerberos5_lib_libheimbase} \
@@ -3408,7 +3412,8 @@ _prebuild_libs=	${_kerberos5_lib_libasn1} \
 		${_krb5_lib_kadm5srvmit} \
 		${_krb5_lib_kadm5clntmit} \
 		lib/libpam/libpam lib/libthr \
-		${_lib_libradius} lib/libsbuf lib/libtacplus \
+		${_lib_libradius} lib/libsbuf \
+		${_lib_libtacplus} \
 		lib/libgeom \
 		${_lib_librt} \
 		${_cddl_lib_libumem} ${_cddl_lib_libnvpair} \
@@ -3454,7 +3459,12 @@ lib/ofed/libibmad__L:	lib/ofed/libibumad__L
 lib/ofed/complib__L:	lib/libthr__L
 lib/ofed/libbnxtre__L:	lib/ofed/libibverbs__L lib/libthr__L
 lib/ofed/libmlx5__L:	lib/ofed/libibverbs__L lib/libthr__L
+.else
+# For lib/ofed/librdmacm
+_prebuild_libs+=	lib/ofed/libibverbs
 .endif
+
+lib/ofed/libibverbs__L:	lib/libthr__L
 
 .if ${MK_CASPER} != "no"
 _lib_casper=	lib/libcasper
@@ -3516,7 +3526,10 @@ cddl/lib/libctf__L: lib/libz__L cddl/lib/libspl__L
 cddl/lib/libdtrace__L: lib/libxo__L
 .endif
 # cddl/lib/libdtrace requires lib/libproc and lib/librtld_db
-_prebuild_libs+=	lib/libprocstat lib/libproc lib/librtld_db
+_prebuild_libs+=	lib/libprocstat
+.if ${MK_EXTRA_PROGRAMS} != "no"
+_prebuild_libs+=	lib/libproc lib/librtld_db
+.endif
 lib/libprocstat__L: lib/libelf__L lib/libkvm__L lib/libutil__L
 lib/libproc__L: lib/libprocstat__L
 lib/librtld_db__L: lib/libprocstat__L
@@ -3608,14 +3621,15 @@ _krb5_util_build_tools=	krb5/util/build-tools
 _krb5_util_compileet=	krb5/util/compile_et
 _krb5_util_et=		krb5/util/et
 _krb5_util_profile=	krb5/util/profile
-_krb5_util_ss=		krb5/util/ss
 _krb5_util_support=	krb5/util/support
-_krb5_util_verto=	krb5/util/verto
 _krb5_lib=		krb5/lib
 _krb5_lib_krb5=		krb5/lib/krb5
-_krb5_lib_kdb5=		krb5/lib/kdb
 _krb5_lib_crypto=	krb5/lib/crypto
 _krb5_lib_gssapikrb5=	krb5/lib/gssapi
+.if ${MK_EXTRA_PROGRAMS} != "no"
+_krb5_util_ss=		krb5/util/ss
+_krb5_util_verto=	krb5/util/verto
+_krb5_lib_kdb5=		krb5/lib/kdb
 _krb5_lib_gssrpc=	krb5/lib/rpc
 _krb5_lib_apputils=	krb5/lib/apputils
 _krb5_lib_kadm5clntmit=	krb5/lib/kadm5clnt
@@ -3623,6 +3637,7 @@ _krb5_lib_kadm5srvmit=	krb5/lib/kadm5srv
 _krb5_lib_kadm_common=	krb5/lib/kadm_common
 _krb5_lib_kproputil=	krb5/lib/kprop_util
 _krb5_lib_krad=		krb5/lib/krad
+.endif
 .else
 _kerberos5_lib=	kerberos5/lib
 _kerberos5_lib_libasn1= kerberos5/lib/libasn1

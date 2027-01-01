@@ -103,6 +103,9 @@ __INIT_ALL_DEFAULT=	none
 BROKEN_SINGLE_OPTIONS+=	INIT_ALL zero none
 .endif
 
+# What a desktop doesn't need is off, as for the rest of the system.
+.-include <bryair.opts.mk>
+
 # expanded inline from bsd.mkopt.mk to avoid share/mk dependency
 
 # Those that default to yes

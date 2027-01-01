@@ -1,0 +1,6 @@
+Build and install the programs, libraries and startup scripts of
+.Fx
+that bryairBSD leaves out because a desktop doesn't need them, and that have no
+option of their own.
+They are listed in
+.Pa usr.bin/bryair/left-out.mk .
