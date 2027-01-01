@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: 0BSD */
+/* Made by tests/tables.py */
+/* All but p and q are times 2^256, as mont_mul() wants it. */
+static const struct curve p256 = { .n = 4,
+	.p.m = { 0xffffffffffffffff, 0xffffffff, 0x0, 0xffffffff00000001, 0x0, 0x0 },
+	.p.rr = { 0x3, 0xfffffffbffffffff, 0xfffffffffffffffe, 0x4fffffffd, 0x0, 0x0 },
+	.p.one = { 0x1, 0xffffffff00000000, 0xffffffffffffffff, 0xfffffffe, 0x0, 0x0 },
+	.q.m = { 0xf3b9cac2fc632551, 0xbce6faada7179e84, 0xffffffffffffffff, 0xffffffff00000000, 0x0, 0x0 },
+	.q.rr = { 0x83244c95be79eea2, 0x4699799c49bd6fa6, 0x2845b2392b6bec59, 0x66e12d94f3d95620, 0x0, 0x0 },
+	.q.one = { 0xc46353d039cdaaf, 0x4319055258e8617b, 0x0, 0xffffffff, 0x0, 0x0 },
+	.b = { 0xd89cdf6229c4bddf, 0xacf005cd78843090, 0xe5a220abf7212ed6, 0xdc30061d04874834, 0x0, 0x0 },
+	.x = { 0x79e730d418a9143c, 0x75ba95fc5fedb601, 0x79fb732b77622510, 0x18905f76a53755c6, 0x0, 0x0 },
+	.y = { 0xddf25357ce95560a, 0x8b4ab8e4ba19e45c, 0xd2e88688dd21f325, 0x8571ff1825885d85, 0x0, 0x0 },
+	.p.k = 0x1, .q.k = 0xccd1c8aaee00bc4f };
+/* All but p and q are times 2^384, as mont_mul() wants it. */
+static const struct curve p384 = { .n = 6,
+	.p.m = { 0xffffffff, 0xffffffff00000000, 0xfffffffffffffffe, 0xffffffffffffffff, 0xffffffffffffffff, 0xffffffffffffffff },
+	.p.rr = { 0xfffffffe00000001, 0x200000000, 0xfffffffe00000000, 0x200000000, 0x1, 0x0 },
+	.p.one = { 0xffffffff00000001, 0xffffffff, 0x1, 0x0, 0x0, 0x0 },
+	.q.m = { 0xecec196accc52973, 0x581a0db248b0a77a, 0xc7634d81f4372ddf, 0xffffffffffffffff, 0xffffffffffffffff, 0xffffffffffffffff },
+	.q.rr = { 0x2d319b2419b409a9, 0xff3d81e5df1aa419, 0xbc3e483afcb82947, 0xd40d49174aab1cc5, 0x3fb05b7a28266895, 0xc84ee012b39bf21 },
+	.q.one = { 0x1313e695333ad68d, 0xa7e5f24db74f5885, 0x389cb27e0bc8d220, 0x0, 0x0, 0x0 },
+	.b = { 0x81188719d412dcc, 0xf729add87a4c32ec, 0x77f2209b1920022e, 0xe3374bee94938ae2, 0xb62b21f41f022094, 0xcd08114b604fbff9 },
+	.x = { 0x3dd0756649c0b528, 0x20e378e2a0d6ce38, 0x879c3afc541b4d6e, 0x6454868459a30eff, 0x812ff723614ede2b, 0x4d3aadc2299e1513 },
+	.y = { 0x23043dad4b03a4fe, 0xa1bfa8bf7bb4a9ac, 0x8bade7562e83b050, 0xc6c3521968f4ffd9, 0xdd8002263969a840, 0x2b78abc25a15c5e9 },
+	.p.k = 0x100000001, .q.k = 0x6ed46089e88fdc45 };

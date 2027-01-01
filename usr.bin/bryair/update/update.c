@@ -13,12 +13,6 @@
 #include <sys/time.h>
 #include <sys/wait.h>
 
-#include <openssl/evp.h>
-#include <zlib.h>
-#ifdef __FreeBSD__
-#include <fetch.h>
-#endif
-
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -29,6 +23,9 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "base.h"
+#include "crypto.h"
+#include "http.h"
 #include "index.h"
 #include "swap.h"
 
@@ -41,6 +38,8 @@
 
 static char from[1024] = USUAL;
 static bool automatic = true, tty;
+enum { INDEX_MOST = 64 << 20 };
+
 static struct index here, there;
 static char *there_file;
 static size_t there_size;
@@ -175,64 +174,80 @@ conf_automatic(bool on)
 
 /* ---- Where it comes from ---- */
 
-/* One of the files there, from some place on */
-static FILE *
-source(const char *name, uint64_t offset)
+/* A file of a folder here, or one of a web server's */
+struct source {
+	FILE *file;
+	struct http *web;
+};
+
+static const char *source_why = "";	/* what was wrong with the last one */
+
+static void
+source_close(struct source *f)
 {
-	char path[1200];
-	FILE *f = NULL;
-
-	snprintf(path, sizeof(path), "%s/%s", from, name);
-	if (from[0] == '/') {
-		f = fopen(path, "r");
-		if (f != NULL && fseeko(f, (off_t)offset, SEEK_SET) < 0) {
-			fclose(f);
-			f = NULL;
-		}
-		return f;
-	}
-#ifdef __FreeBSD__
-	struct url *u = fetchParseURL(path);
-	struct url_stat st;
-
-	if (u == NULL)
-		return NULL;
-	u->offset = (off_t)offset;
-	f = fetchXGet(u, &st, "");
-	/* It can answer with all of the file, and start at its beginning. */
-	if (f != NULL && (uint64_t)u->offset != offset) {
-		fclose(f);
-		f = NULL;
-	}
-	fetchFreeURL(u);
-#endif
-	return f;
+	if (f->file != NULL)
+		fclose(f->file);
+	http_close(f->web);
+	*f = (struct source){ 0 };
 }
 
-static char *
-read_all(FILE *f, size_t most, size_t *size)
+/* One of the files there, from some place on. status is the server's answer. */
+static bool
+source_open(struct source *f, const char *name, uint64_t offset, int *status)
 {
-	size_t room = 1 << 20, n = 0, got;
-	char *all = malloc(room), *more;
+	char path[1200];
 
-	while (all != NULL && (got = fread(all + n, 1, room - n, f)) > 0) {
-		n += got;
-		if (n < room)
-			continue;
-		more = room < most ? realloc(all, room * 2) : NULL;
-		if (more == NULL) {
-			free(all);
-			return NULL;
-		}
-		all = more;
-		room *= 2;
+	*f = (struct source){ 0 };
+	*status = 0;
+	snprintf(path, sizeof(path), "%s/%s", from, name);
+	if (from[0] != '/') {
+		f->web = http_get(path, offset, status, &source_why);
+		return f->web != NULL;
 	}
-	if (all != NULL && ferror(f)) {
-		free(all);
-		return NULL;
+	f->file = fopen(path, "r");
+	if (f->file != NULL && fseeko(f->file, (off_t)offset, SEEK_SET) < 0)
+		source_close(f);
+	return f->file != NULL;
+}
+
+/* As many as there are, up to n. Less is the end, and -1 if it broke. */
+static ssize_t
+source_read(struct source *f, void *to, size_t n)
+{
+	size_t at = 0;
+	ssize_t got;
+
+	if (f->file != NULL) {
+		at = fread(to, 1, n, f->file);
+		return ferror(f->file) ? -1 : (ssize_t)at;
 	}
-	*size = n;
-	return all;
+	while (at < n) {
+		got = http_read(f->web, (char *)to + at, n - at);
+		if (got < 0)
+			return -1;
+		if (got == 0)
+			break;
+		at += (size_t)got;
+	}
+	return (ssize_t)at;
+}
+
+/* All of it, unless that's more than most */
+static bool
+read_all(struct source *f, size_t most, struct buf *all)
+{
+	static char part[1 << 16];
+	ssize_t n;
+
+	while ((n = source_read(f, part, sizeof(part))) > 0) {
+		buf_add(all, part, (size_t)n);
+		if (all->n > most)
+			break;
+	}
+	if (n == 0)
+		return true;
+	buf_free(all);
+	return false;
 }
 
 /* ---- Is there something new? ---- */
@@ -240,17 +255,15 @@ read_all(FILE *f, size_t most, size_t *size)
 static void
 here_read(void)
 {
-	FILE *f = fopen(at(INDEX), "r");
-	char *all;
-	size_t size;
+	struct source f = { .file = fopen(at(INDEX), "r") };
+	struct buf all = { 0 };
 
-	if (f == NULL)
+	if (f.file == NULL)
 		return;
-	all = read_all(f, 64 << 20, &size);
-	fclose(f);
-	if (all != NULL)
-		index_read(&here, all, size);
-	free(all);
+	if (read_all(&f, INDEX_MOST, &all))
+		index_read(&here, all.p, all.n);
+	source_close(&f);
+	buf_free(&all);
 }
 
 /* What's different from the version here, going by the two lists */
@@ -277,8 +290,10 @@ static int
 check(void)
 {
 	const char *wrong;
-	FILE *f;
-	int signer;
+	struct source f;
+	struct buf all = { 0 };
+	int signer, status;
+	bool good;
 
 	now.state = "looking";
 	tell();
@@ -289,21 +304,23 @@ check(void)
 		tell();
 		return 2;
 	}
-	f = source("bryairBSD.index", 0);
-	if (f == NULL) {
-#ifdef __FreeBSD__
-		if (from[0] != '/' && fetchLastErrCode == FETCH_UNAVAIL) {
+	if (!source_open(&f, "bryairBSD.index", 0, &status)) {
+		/* The newest release may have no update with it. */
+		if (status == 404) {
 			now.state = "newest";
 			tell();
 			return 1;
 		}
-#endif
-		fail("There's no connection to where updates come from.");
+		fail(strstr(source_why, "who it is") != NULL ? "The server where "
+		    "updates come from can't prove who it is." : "There's no "
+		    "connection to where updates come from.");
 		return 2;
 	}
-	there_file = read_all(f, 64 << 20, &there_size);
-	fclose(f);
-	if (there_file == NULL) {
+	good = read_all(&f, INDEX_MOST, &all);
+	source_close(&f);
+	there_file = all.p;
+	there_size = all.n;
+	if (!good) {
 		fail("The connection broke. Try it again later.");
 		return 2;
 	}
@@ -335,26 +352,23 @@ static bool
 file_sum(const char *path, uint8_t *sum)
 {
 	static char part[1 << 18];
-	EVP_MD_CTX *c = EVP_MD_CTX_new();
 	int fd = open(path, O_RDONLY | O_NOFOLLOW);
-	ssize_t n = -1;
-	bool good = false;
+	struct hash h;
+	ssize_t n;
 
-	if (fd >= 0 && c != NULL && EVP_DigestInit_ex(c, EVP_sha256(), NULL) ==
-	    1) {
-		while ((n = read(fd, part, sizeof(part))) > 0)
-			EVP_DigestUpdate(c, part, n);
-		good = n == 0 && EVP_DigestFinal_ex(c, sum, NULL) == 1;
-	}
-	if (fd >= 0)
-		close(fd);
-	EVP_MD_CTX_free(c);
-	return good;
+	if (fd < 0)
+		return false;
+	hash_start(&h, SHA256);
+	while ((n = read(fd, part, sizeof(part))) > 0)
+		hash_add(&h, part, (size_t)n);
+	hash_end(&h, sum);
+	close(fd);
+	return n == 0;
 }
 
 /* Is what's here the same as in that list? */
 static bool
-same(const struct entry *e, const struct stat *st)
+as_it_was(const struct entry *e, const struct stat *st)
 {
 	uint8_t sum[32];
 	char to[PATH_MAX];
@@ -439,12 +453,12 @@ compare_all(void)
 		was = index_find(&here, e->path);
 		/* What someone took out, or has as they like it, stays so. */
 		if (e->own && was != NULL && was->kind != 'd' && (!is ||
-		    !same(was, &st)))
+		    !as_it_was(was, &st)))
 			continue;
 		/* Nor is there a reason to touch what someone put there. */
 		if (e->own && was == NULL && is)
 			continue;
-		if (is && same(e, &st)) {
+		if (is && as_it_was(e, &st)) {
 			if (same_owner(e, &st) || (was != NULL && was->mode ==
 			    e->mode && was->uid == e->uid && was->gid ==
 			    e->gid))
@@ -462,7 +476,7 @@ compare_all(void)
 
 		if (e->kind == 'd' || index_find(&there, e->path) != NULL ||
 		    lstat(at("%s", e->path), &st) < 0 || S_ISDIR(st.st_mode) ||
-		    (e->own && !same(e, &st)))
+		    (e->own && !as_it_was(e, &st)))
 			continue;
 		line_add(GONE, e, &st);
 	}
@@ -475,8 +489,16 @@ odd:
 
 /* ---- Getting it ---- */
 
-static FILE *stream;
+static struct source stream;
+static bool streams;
 static uint64_t stream_at;
+
+static void
+stream_end(void)
+{
+	source_close(&stream);
+	streams = false;
+}
 
 /* The next bytes at a place of bryairBSD.files. What's near is read over, as asking
  * again takes longer. */
@@ -484,23 +506,21 @@ static bool
 stream_to(uint64_t where)
 {
 	static char over[1 << 16];
+	int status;
 
-	if (stream != NULL && (where < stream_at || where - stream_at > 1 <<
-	    20)) {
-		fclose(stream);
-		stream = NULL;
-	}
-	if (stream == NULL) {
-		stream = source("bryairBSD.files", where);
+	if (streams && (where < stream_at || where - stream_at > 1 << 20))
+		stream_end();
+	if (!streams) {
+		streams = source_open(&stream, "bryairBSD.files", where,
+		    &status);
 		stream_at = where;
-		return stream != NULL;
+		return streams;
 	}
 	while (stream_at < where) {
 		size_t n = where - stream_at < sizeof(over) ? where -
 		    stream_at : sizeof(over);
 
-		n = fread(over, 1, n, stream);
-		if (n == 0)
+		if (source_read(&stream, over, n) != (ssize_t)n)
 			return false;
 		stream_at += n;
 	}
@@ -524,51 +544,41 @@ write_all(int fd, const unsigned char *p, size_t n)
 static bool
 unpack(const struct entry *e, int fd)
 {
-	static unsigned char in[1 << 16], out[1 << 18];
-	EVP_MD_CTX *c = EVP_MD_CTX_new();
-	z_stream z = { 0 };
+	enum { BACK = 1 << 15 };	/* what the next part can point to */
+	static unsigned char in[1 << 14];
+	struct gunzip *g = gunzip_new();
+	struct buf out = { 0 };
 	uint64_t left = e->packed, size = 0;
 	uint8_t sum[32];
-	int how = Z_OK;
-	size_t n;
+	struct hash h;
+	size_t n, old = 0;
+	bool good = true;
 
-	if (c == NULL || EVP_DigestInit_ex(c, EVP_sha256(), NULL) != 1 ||
-	    inflateInit(&z) != Z_OK) {
-		EVP_MD_CTX_free(c);
-		return false;
-	}
-	while (how == Z_OK && left > 0) {
-		n = fread(in, 1, left < sizeof(in) ? left : sizeof(in), stream);
-		if (n == 0)
+	hash_start(&h, SHA256);
+	while (good && left > 0) {
+		n = left < sizeof(in) ? left : sizeof(in);
+		good = source_read(&stream, in, n) == (ssize_t)n;
+		if (!good)
 			break;
 		stream_at += n;
 		left -= n;
 		progress(n);
-		z.next_in = in;
-		z.avail_in = n;
-		do {
-			z.next_out = out;
-			z.avail_out = sizeof(out);
-			how = inflate(&z, Z_NO_FLUSH);
-			n = sizeof(out) - z.avail_out;
-			size += n;
-			/* It can't fill the disk with something else. */
-			if ((how != Z_OK && how != Z_STREAM_END && how !=
-			    Z_BUF_ERROR) || size > e->size || !write_all(fd,
-			    out, n)) {
-				how = Z_DATA_ERROR;
-				break;
-			}
-			EVP_DigestUpdate(c, out, n);
-		} while (how == Z_OK && (z.avail_in > 0 || z.avail_out == 0));
-		if (how == Z_BUF_ERROR)
-			how = Z_OK;
+		/* It can't fill the disk with something else. */
+		good = gunzip_more(g, in, n, &out, old + (e->size - size)) &&
+		    write_all(fd, (unsigned char *)out.p + old, out.n - old);
+		if (!good)
+			break;
+		hash_add(&h, out.p + old, out.n - old);
+		size += out.n - old;
+		old = out.n < BACK ? out.n : BACK;
+		memmove(out.p, out.p + out.n - old, old);
+		out.n = old;
 	}
-	inflateEnd(&z);
-	n = EVP_DigestFinal_ex(c, sum, NULL);
-	EVP_MD_CTX_free(c);
-	return n == 1 && how == Z_STREAM_END && left == 0 && size == e->size &&
-	    memcmp(sum, e->sum, 32) == 0;
+	good = good && gunzip_done(g) && size == e->size;
+	gunzip_free(g);
+	buf_free(&out);
+	hash_end(&h, sum);
+	return good && memcmp(sum, e->sum, 32) == 0;
 }
 
 static bool
@@ -615,7 +625,7 @@ prepare(size_t i)
 			return "The list of files makes no sense.";
 		if (link(at(NEW "/tree%s", e->to), new) == 0)
 			return NULL;
-		if (lstat(at("%s", e->to), &st) == 0 && same(first, &st) &&
+		if (lstat(at("%s", e->to), &st) == 0 && as_it_was(first, &st) &&
 		    same_owner(first, &st) && link(at("%s", e->to), new) == 0)
 			return NULL;
 	}
@@ -631,10 +641,8 @@ prepare(size_t i)
 			good = copy(at("%s", e->path), e, fd);
 		else {
 			good = stream_to(e->where) && unpack(e, fd);
-			if (!good && stream != NULL) {
-				fclose(stream);
-				stream = NULL;
-			}
+			if (!good)
+				stream_end();
 			if (!good)
 				sleep(turn);
 		}
@@ -883,7 +891,6 @@ main(int argc, char **argv)
 	}
 	conf_read();
 #ifdef __FreeBSD__
-	fetchTimeout = 30;
 #endif
 	if (strcmp(what, "worked") == 0) {
 		if (strcmp(step_get(), "trying") == 0)

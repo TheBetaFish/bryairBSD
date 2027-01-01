@@ -15,7 +15,6 @@ import os
 import re
 import sys
 import time
-import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 # What belongs to each computer alone: it's never replaced.
@@ -113,7 +112,7 @@ def main():
         with open(root + row[9], "rb") as f:
             data = f.read()
         row[6] = hashlib.sha256(data).hexdigest()
-        return zlib.compress(data, 9) if want else b""
+        return gzip.compress(data, 9, mtime=0) if want else b""
 
     out = open(options["-f"], "wb") if want else None
     at = 0

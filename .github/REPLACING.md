@@ -27,6 +27,7 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | `cat`, `hostname`, `id`, `kill`, `killall`, `mount`, `ps`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
 | `install`, which gets apps | Our own, 0BSD. The apps come from FreeBSD's packages, with its `pkg`, but another source can take its place |
 | `update`, for the system itself | Our own, 0BSD, in place of `freebsd-update` and packages of the system |
+| OpenSSL, zlib and libfetch | `update` uses our own, 0BSD, mostly from bryBrowser: see `usr.bin/bryair/net`. FreeBSD's other programs still use the old ones |
 | `root`, instead of `sudo` or `doas` | Our own, 0BSD |
 | `box`, which apps run in | Our own, 0BSD, on top of the kernel's jails |
 | Wi-Fi and sound | The desktop's part is our own, 0BSD. The drivers and `wpa_supplicant`, which does the encryption, aren't |
@@ -35,6 +36,17 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Kernel | FreeBSD's, about 10 million lines with its drivers. This comes last, if ever |
 | Compiler | LLVM, under the Apache license. It's a tool to build with, and isn't in the disk image |
 | Drivers for graphics cards | Add-ons that you install, under their own licenses |
+
+## What our own programs still use of FreeBSD
+
+All of them use its C library. Besides that:
+
+| Program | Library | For |
+| --- | --- | --- |
+| `root` | libcrypt, libutil | checking a password, and the limits of a user |
+| `box`, `killall`, `pidof`, `ps`, `sysctl` | libjail | jails: making them, and their names |
+
+These are small, and come next. The C library is the big one after that.
 
 ## Commands
 

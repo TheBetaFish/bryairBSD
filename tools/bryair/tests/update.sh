@@ -21,8 +21,11 @@ check() {
 }
 
 flags="-std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror -I$src/common"
-cc $flags -fsanitize=address,undefined -o update "$src"/update/*.c \
-    "$src/common/swap.c" -lcrypto -lz || exit 1
+net=$src/net
+cc $flags -I"$net" -fsanitize=address,undefined -o update "$src"/update/*.c \
+    "$net"/*.c "$src/common/swap.c" || exit 1
+cc $flags -I"$net" -o key-tool "$top/tools/bryair/key.c" "$net/sign.c" \
+    "$net/hash.c" "$net/base.c" || exit 1
 cc $flags -fsanitize=address,undefined -o apply "$src/apply/apply.c" \
     "$src/common/swap.c" || exit 1
 cc $flags -o apply-cut "$src/apply/apply.c" "$src/common/swap.c" || exit 1
@@ -102,14 +105,14 @@ for f in dir vdir; do
 	echo "./bin/$f type=file uname=root gname=wheel mode=0555" >>two/METALOG
 done
 
-openssl genpkey -algorithm ed25519 -out key 2>/dev/null
-openssl genpkey -algorithm ed25519 -out other-key 2>/dev/null
+./key-tool new key || exit 1
+./key-tool new other-key || exit 1
 release() {	# FOLDER SECONDS KEY TO
 	mkdir -p "$4"
 	python3 "$top/tools/bryair/release.py" -f "$4/bryairBSD.files" -t "$2" \
 	    -n "$1" "$1" "$4/list" >/dev/null || exit 1
 	tail -c +65 "$4/list" >"$4/text"
-	openssl pkeyutl -sign -rawin -inkey "$3" -in "$4/text" -out "$4/sum"
+	./key-tool sign "$3" <"$4/text" >"$4/sum" || exit 1
 	cat "$4/sum" "$4/text" >"$4/bryairBSD.index"
 }
 release one 1000 key from-one
@@ -123,7 +126,7 @@ rm base/METALOG base/etc/taken
 echo "changed" >base/etc/theirs
 echo "users" >base/etc/master.passwd
 cp from-one/list base/var/db/update/index
-openssl pkey -in key -pubout -out base/usr/share/keys/bryair/a.pub
+./key-tool public key >base/usr/share/keys/bryair/a.pub
 echo "from = $dir/from-two/" >base/etc/update.conf
 mkdir base/home
 echo "precious" >base/home/file

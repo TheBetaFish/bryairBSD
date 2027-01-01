@@ -1,51 +1,42 @@
 /* SPDX-License-Identifier: 0BSD */
 /* See index.h. */
-#include <openssl/evp.h>
-#include <openssl/pem.h>
-#include <zlib.h>
-
 #include <dirent.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "base.h"
 #include "index.h"
+#include "sign.h"
 
-enum { SIGNATURE = 64, MOST = 256 << 20 };
+enum { MOST = 256 << 20 };
 
 int
 index_signed(const void *file, size_t size, const char *folder)
 {
-	const unsigned char *p = file;
-	char path[PATH_MAX];
+	const uint8_t *p = file;
+	char path[PATH_MAX], text[4096];
+	uint8_t key[KEY_SIZE];
 	int found = -1;
 	struct dirent *e;
 	DIR *d = opendir(folder);
 
 	while (d != NULL && found != 1 && (e = readdir(d)) != NULL) {
 		size_t n = strlen(e->d_name);
-		EVP_MD_CTX *c;
-		EVP_PKEY *key;
 		FILE *f;
 
 		if (n < 5 || strcmp(e->d_name + n - 4, ".pub") != 0 ||
 		    snprintf(path, sizeof(path), "%s/%s", folder, e->d_name) >=
 		    (int)sizeof(path) || (f = fopen(path, "r")) == NULL)
 			continue;
-		key = PEM_read_PUBKEY(f, NULL, NULL, NULL);
+		n = fread(text, 1, sizeof(text) - 1, f);
+		text[n] = '\0';
 		fclose(f);
-		if (key == NULL)
+		if (!key_read(text, false, key))
 			continue;
-		found = found < 0 ? 0 : found;
-		c = EVP_MD_CTX_new();
-		if (c != NULL && size > SIGNATURE && EVP_PKEY_id(key) ==
-		    EVP_PKEY_ED25519 && EVP_DigestVerifyInit(c, NULL, NULL,
-		    NULL, key) == 1 && EVP_DigestVerify(c, p, SIGNATURE, p +
-		    SIGNATURE, size - SIGNATURE) == 1)
-			found = 1;
-		EVP_MD_CTX_free(c);
-		EVP_PKEY_free(key);
+		found = size > SIGN_SIZE && sign_fits(key, p + SIGN_SIZE, size -
+		    SIGN_SIZE, p) ? 1 : 0;
 	}
 	if (d != NULL)
 		closedir(d);
@@ -55,36 +46,13 @@ index_signed(const void *file, size_t size, const char *folder)
 static char *
 unpack(const void *from, size_t size)
 {
-	z_stream z = { 0 };
-	size_t room = 8 << 20;
-	char *to = malloc(room), *more;
-	int how = Z_OK;
+	struct buf to = { 0 };
 
-	if (to == NULL || size > UINT_MAX || inflateInit2(&z, 15 + 16) != Z_OK) {
-		free(to);
-		return NULL;
-	}
-	z.next_in = (Bytef *)(uintptr_t)from;
-	z.avail_in = size;
-	while (how == Z_OK) {
-		if (z.total_out + 1 == room) {
-			more = room < MOST ? realloc(to, room * 2) : NULL;
-			if (more == NULL)
-				break;
-			to = more;
-			room *= 2;
-		}
-		z.next_out = (Bytef *)to + z.total_out;
-		z.avail_out = room - z.total_out - 1;
-		how = inflate(&z, Z_NO_FLUSH);
-	}
-	to[z.total_out] = '\0';
-	inflateEnd(&z);
-	if (how != Z_STREAM_END || strlen(to) != z.total_out) {
-		free(to);
-		return NULL;
-	}
-	return to;
+	if (inflate(from, size, INFLATE_GZIP, &to, MOST) && strlen(to.p) ==
+	    to.n)
+		return to.p;
+	buf_free(&to);
+	return NULL;
 }
 
 /* It starts at the top, and can't get out of there. */
@@ -176,8 +144,8 @@ index_read(struct index *x, const void *file, size_t size)
 	long long built;
 
 	*x = (struct index){ 0 };
-	if (size <= SIGNATURE || (x->text = unpack((const char *)file +
-	    SIGNATURE, size - SIGNATURE)) == NULL)
+	if (size <= SIGN_SIZE || (x->text = unpack((const char *)file +
+	    SIGN_SIZE, size - SIGN_SIZE)) == NULL)
 		return "The list of files is damaged.";
 	for (p = x->text; *p != '\0'; p++)
 		lines += *p == '\n';
