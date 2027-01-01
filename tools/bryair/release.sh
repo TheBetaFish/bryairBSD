@@ -36,6 +36,8 @@ fi
 work=${1:-$(dirname "$src")/bryairbsd-build}
 [ -f "$work/root/METALOG" ] && [ -f "$work/bryairBSD.built" ] ||
     die "there is no system in $work. First run make-image.sh, without -i"
+[ ! -e "$work/root/usr/sbin/bryair-install" ] ||
+    die "that's the installer in $work. Run make-image.sh once more, without -i"
 [ -r "$key" ] || die "the key $key isn't there. To make one: release.sh key"
 openssl pkey -in "$key" -pubout | cmp -s - "$public" ||
     die "$public belongs to another key than $key"
