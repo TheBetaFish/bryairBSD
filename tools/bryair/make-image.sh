@@ -421,15 +421,19 @@ make_image()
 	makefs -t msdos -o fat_type=32,sectors_per_cluster=1,volume_label=EFISYS \
 	    -s 33292k "$work/esp.fat" "$work/esp"
 
+	# There's room for a bigger one later.
+	cp "$work/loader/boot.bin" "$work/boot.part"
+	truncate -s 1m "$work/boot.part"
+
 	# The first start grows the file system to the size of the disk.
 	set -- --capacity "$size"
 	[ $installer = no ] || set --
 	mkimg -s gpt -f "$format" "$@" -b "$work/loader/boot.mbr" \
-	    -p freebsd-boot/bootfs:="$work/loader/boot.bin" \
+	    -p freebsd-boot/bootfs:="$work/boot.part" \
 	    -p efi/efiboot0:="$work/esp.fat" \
 	    -p freebsd-ufs/$label:="$work/root.ufs" -o "$image.new"
 	mv "$image.new" "$image"
-	rm -f "$work/root.ufs" "$work/esp.fat"
+	rm -f "$work/root.ufs" "$work/esp.fat" "$work/boot.part"
 }
 
 echo "Building with clang $version from $bindir, in $work"

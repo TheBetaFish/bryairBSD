@@ -122,6 +122,7 @@ void smbios(const void *at, uint32_t n);
 void draw_start(void);
 void draw_progress(int thousandths);
 void draw_hint(const char *s);
+void draw_note(const char *s);	/* below the bar */
 /* The icons are main.c's enum what. */
 void draw_menu(const char *const *items, const int *icons, int n, int chosen);
 void draw_plain(void);		/* away with the menu */

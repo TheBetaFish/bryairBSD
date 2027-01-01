@@ -89,7 +89,7 @@ step_take(void)
 	/* When it can't be counted, it could go on like this forever. */
 	if (!fs_overwrite(STEP, step, 9) || !apply)
 		return;
-	draw_hint(step_is("undo") ? "Going back to the version before" :
+	draw_note(step_is("undo") ? "Going back to the version before" :
 	    "Finishing the update");
 	if (step_is("undo"))
 		old_kernel();

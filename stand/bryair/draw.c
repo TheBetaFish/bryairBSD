@@ -390,6 +390,22 @@ draw_hint(const char *s)
 	}
 }
 
+/* The same, but there's a bar as well */
+void
+draw_note(const char *s)
+{
+	struct part r = { 0, bar().y + 16 * big, w, 40 * big };
+
+	if (screen.px != NULL) {
+		restore(r);
+		sky_text(r.y + 4 * big, s);
+		show(r);
+	} else {
+		fw_print(s);
+		fw_print("\r\n");
+	}
+}
+
 /* A plate with room for this under the logo that is on it. Returns where the room
  * begins. */
 static int
