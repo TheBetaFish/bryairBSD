@@ -104,11 +104,6 @@ struct hexedit_data {
   unsigned rows, cols;
 };
 
-struct mkpasswd_data {
-  long P;
-  char *m, *S;
-};
-
 struct pwgen_data {
   char *r;
 };
@@ -481,7 +476,6 @@ extern union global_union {
 	struct fallocate_data fallocate;
 	struct fmt_data fmt;
 	struct hexedit_data hexedit;
-	struct mkpasswd_data mkpasswd;
 	struct pwgen_data pwgen;
 	struct readelf_data readelf;
 	struct realpath_data realpath;

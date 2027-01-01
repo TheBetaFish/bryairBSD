@@ -67,7 +67,6 @@ TOYS= \
 	mkdir \
 	mkfifo \
 	mknod \
-	mkpasswd \
 	mktemp \
 	mountpoint \
 	nbd-server \
@@ -173,7 +172,6 @@ TOYSRCS= \
 	toys/other/help.c \
 	toys/other/hexedit.c \
 	toys/other/mcookie.c \
-	toys/other/mkpasswd.c \
 	toys/other/mountpoint.c \
 	toys/other/nbd_server.c \
 	toys/other/printenv.c \

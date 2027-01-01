@@ -2145,7 +2145,7 @@
 #undef FLAG_m
 #endif
 
-// mkpasswd >2S:m:P#=0<0 >2S:m:P#=0<0
+// mkpasswd   >2S:m:P#=0<0
 #undef OPTSTR_mkpasswd
 #define OPTSTR_mkpasswd ">2S:m:P#=0<0"
 #ifdef CLEANUP_mkpasswd
@@ -6048,9 +6048,9 @@
 #ifndef TT
 #define TT this.mkpasswd
 #endif
-#define FLAG_P (1LL<<0)
-#define FLAG_m (1LL<<1)
-#define FLAG_S (1LL<<2)
+#define FLAG_P (FORCED_FLAG<<0)
+#define FLAG_m (FORCED_FLAG<<1)
+#define FLAG_S (FORCED_FLAG<<2)
 #endif
 
 #ifdef FOR_mkswap

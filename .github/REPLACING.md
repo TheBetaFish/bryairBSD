@@ -46,8 +46,14 @@ All of them use its C library. Besides that:
 | `root` | libutil | the limits of a user |
 
 Passwords are checked by our own `common/password.c`, and `common/jails.c` asks the kernel
-about jails, in `usr.bin/bryair`. libcrypt and libjail are still in the system, for FreeBSD's
-programs that use them: `login`, `passwd` and `pw`, and `jail`, `jls` and a few more.
+about jails, in `usr.bin/bryair`. toybox doesn't need them either, as its `mkpasswd` is left
+out. The two libraries are still in the system, for FreeBSD's programs that use them:
+
+- libcrypt: `init`, `login`, `passwd`, `pw`, `chpass`, `newgrp`, `csh`, `crypt`, and its SSH
+- libjail: `jail`, `jls`, `jexec`, `ifconfig`, `route`, `arp`, `netstat`, `sockstat`, `top`,
+  `pgrep`, `pkill`, `cpuset`, `pkg`, `zfs`, `bectl`, `ipfw` and a few rare ones
+
+They can go once those are replaced.
 
 Our own check knows passwords stored with SHA-512, as bryairBSD does, and with SHA-256. For
 the older kinds (MD5, DES, Blowfish), set the password again with `passwd`.

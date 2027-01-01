@@ -57,6 +57,6 @@ MAN=	toybox.1 ${REPLACED_BIN:=.1} ${REPLACED_USRBIN:=.1}
 CFLAGS+=	-I${.CURDIR} -I${TOYBOXDIR} -funsigned-char -fno-strict-aliasing
 WARNS?=	0
 
-LIBADD=	crypt m
+LIBADD=	m
 
 .include <bsd.prog.mk>

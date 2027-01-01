@@ -685,9 +685,9 @@
 #define CFG_MIX 0
 #define USE_MIX(...)
 #define SKIP_MIX(...) __VA_ARGS__
-#define CFG_MKPASSWD 1
-#define USE_MKPASSWD(...) __VA_ARGS__
-#define SKIP_MKPASSWD(...)
+#define CFG_MKPASSWD 0
+#define USE_MKPASSWD(...)
+#define SKIP_MKPASSWD(...) __VA_ARGS__
 #define CFG_MKSWAP 0
 #define USE_MKSWAP(...)
 #define SKIP_MKSWAP(...) __VA_ARGS__
