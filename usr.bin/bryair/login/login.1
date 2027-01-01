@@ -1,0 +1,97 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt LOGIN 1
+.Os
+.Sh NAME
+.Nm login
+.Nd log in on a terminal
+.Sh SYNOPSIS
+.Nm
+.Op Fl fp
+.Op Fl h Ar host
+.Op Ar user
+.Sh DESCRIPTION
+.Nm
+asks for a user name and a password, and then starts the shell of that user.
+.Xr getty 8
+runs it on each terminal.
+The desktop has a login screen of its own, which doesn't use this.
+.Pp
+The options are:
+.Bl -tag -width "-h host"
+.It Fl f
+The
+.Ar user
+is the right one, so don't ask for the password.
+Only root can say that, or someone who logs in as themselves.
+.It Fl h Ar host
+Where the user comes from, if that's another computer.
+Only root can say that.
+.It Fl p
+Keep the environment.
+Only root can do that.
+.El
+.Pp
+After three wrong passwords it waits, longer each time, and after ten it ends.
+It also ends when nobody has logged in for five minutes.
+.Ss Who may log in
+An account can have a date on which it ends, and its password one on which it has to be
+changed.
+.Nm
+asks for a new password then.
+.Pp
+.Xr login.access 5
+and the user's class in
+.Xr login.conf 5
+say who may log in where and when.
+Netgroups aren't supported there.
+root can only log in where
+.Xr ttys 5
+says
+.Dq secure .
+While there's a file
+.Pa /var/run/nologin ,
+only root can log in, and others are shown what's in it.
+.Ss After that
+The terminal belongs to the user, and so do the devices that
+.Xr fbtab 5
+has for it.
+The class of the user says what limits and what environment they get, and the user's own
+.Pa ~/.login_conf
+can change some of that.
+Then the last login is shown, the message of the day, and whether there is mail,
+unless there's a file
+.Pa .hushlogin
+in the home folder.
+.Nm
+stays there until the shell ends, and writes down when that was for
+.Xr last 1 .
+.Sh ENVIRONMENT
+.Ev HOME ,
+.Ev SHELL ,
+.Ev USER ,
+.Ev LOGNAME ,
+.Ev TERM ,
+.Ev PATH
+and
+.Ev XDG_RUNTIME_DIR
+are set, and what the class has.
+.Sh FILES
+.Bl -tag -width /var/log/auth.log -compact
+.It Pa /etc/fbtab
+devices that go to who logs in
+.It Pa /etc/login.access
+who may log in where
+.It Pa /etc/login.conf
+classes of users
+.It Pa /etc/motd.template
+the message of the day
+.It Pa /var/log/auth.log
+logins, and passwords that were wrong
+.El
+.Sh SEE ALSO
+.Xr last 1 ,
+.Xr passwd 1 ,
+.Xr root 1 ,
+.Xr who 1 ,
+.Xr bryair-utils 7

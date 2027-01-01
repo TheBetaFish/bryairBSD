@@ -13,7 +13,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
-#include <login_cap.h>
 #include <paths.h>
 #include <pwd.h>
 #include <readpassphrase.h>
@@ -26,6 +25,7 @@
 #include <unistd.h>
 
 #include "password.h"
+#include "user.h"
 
 #define SETTINGS "/etc/root.conf"
 #define REMEMBERED "/var/run/root"
@@ -267,7 +267,7 @@ check_password(const struct person *p)
 		refuse(p->name, "this account can't use a password");
 	if (!password_known(p->hash))
 		refuse(p->name, "this account's password is stored in an old "
-		    "way. \"passwd\" can set it again");
+		    "way. root has to set it again, with \"passwd %s\"", p->name);
 	snprintf(prompt, sizeof(prompt), "Password of %s: ", p->name);
 	for (int tries = 0; tries < 3; tries++) {
 		if (!readpassphrase(prompt, given, sizeof(given),
@@ -324,6 +324,7 @@ main(int argc, char **argv)
 {
 	const char *target = "root";
 	struct person from, to;
+	struct user_class class;
 	struct passwd *pw;
 	struct place place;
 	char path[MAXPATHLEN], cwd[MAXPATHLEN], line[1024] = "";
@@ -390,17 +391,15 @@ main(int argc, char **argv)
 		strlcpy(cwd, "?", sizeof(cwd));
 	syslog(LOG_AUTH | LOG_NOTICE, "%s in %s, as %s:%s", from.name, cwd,
 	    to.name, argc ? line : " a shell");
-	closelog();
 
 	new_environment(&from, &to);
-	if (!(pw = getpwuid(to.uid)) || setusercontext(NULL, pw, to.uid,
-	    LOGIN_SETALL & ~(unsigned)(LOGIN_SETPATH | LOGIN_SETENV |
-	    LOGIN_SETLOGIN)))
-		err(1, "becoming %s", to.name);
+	if (!(pw = getpwnam(target)) || pw->pw_uid != to.uid)
+		errx(1, "%s: this account has just changed", target);
 	explicit_bzero(pw->pw_passwd, strlen(pw->pw_passwd));
-	if (getuid() != to.uid || geteuid() != to.uid ||
-	    getgid() != to.gid || getegid() != to.gid)
+	class_open(&class, pw);
+	if (!user_become(&class, pw))
 		errx(1, "couldn't become %s", to.name);
+	closelog();
 	if (argc) {
 		execvp(*argv, argv);
 		if (errno == ENOENT)

@@ -90,9 +90,23 @@ main(void)
 		*p = *p == '.' ? '/' : '.';
 		check(!password_fits(word, hash), "changed hash fits", hash);
 	}
+	/* Ours, checked by the system's */
+	for (i = 0; i < 200; i++) {
+		char stored[PASSWORD_STORED];
+		static char before[PASSWORD_STORED];
+
+		snprintf(word, sizeof(word), "%.*s%ld", i % 120, known[1][1],
+		    random());
+		password_make(word, stored);
+		p = crypt(word, stored);
+		check(p != NULL && strcmp(p, stored) == 0 &&
+		    password_fits(word, stored), "made", stored);
+		check(strcmp(before, stored) != 0, "the same salt", stored);
+		strcpy(before, stored);
+	}
 	memset(word, 'a', sizeof(word) - 1);
 	word[PASSWORD_MOST + 1] = '\0';
 	check(!password_fits(word, known[1][1]), "too long", "");
-	printf("%d compared, %d wrong\n", tried, wrong);
+	printf("%d compared, %d wrong\n", tried + i, wrong);
 	return wrong != 0;
 }

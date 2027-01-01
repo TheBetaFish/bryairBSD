@@ -163,6 +163,26 @@ work_out(const char *key, size_t key_n, const struct stored *s, char *text)
 	wipe(salt, sizeof(salt));
 }
 
+void
+password_make(const char *given, char stored[PASSWORD_STORED])
+{
+	struct stored s = { .size = SHA512, .rounds = USUAL,
+	    .salt = stored + 3, .salt_n = SALT_MOST };
+	uint8_t random[SALT_MOST];
+	char *p = stored;
+	size_t i;
+
+	random_bytes(random, sizeof(random));
+	*p++ = '$';
+	*p++ = '6';
+	*p++ = '$';
+	for (i = 0; i < SALT_MOST; i++)
+		*p++ = letters[random[i] & 63];
+	*p++ = '$';
+	p[TEXT_MOST] = '\0';
+	work_out(given, strlen(given), &s, p);
+}
+
 bool
 password_known(const char *stored)
 {

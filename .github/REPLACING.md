@@ -39,17 +39,17 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 
 ## What our own programs still use of FreeBSD
 
-All of them use its C library. Besides that:
+Only its C library. Nothing else of it is linked into them.
 
-| Program | Library | For |
-| --- | --- | --- |
-| `root` | libutil | the limits of a user |
+`passwd` runs `pwd_mkdb`, which makes the files that the C library looks accounts up in.
+`login` does what the limits and settings in `/etc/login.conf` say by itself, in
+`common/user.c`, and `root` uses the same.
 
 Passwords are checked by our own `common/password.c`, and `common/jails.c` asks the kernel
 about jails, in `usr.bin/bryair`. toybox doesn't need them either, as its `mkpasswd` is left
 out. The two libraries are still in the system, for FreeBSD's programs that use them:
 
-- libcrypt: `init`, `login`, `passwd`, `pw`, `chpass`, `newgrp`, `csh`, `crypt`, and its SSH
+- libcrypt: `init`, `pw`, PAM (for `su`, `sshd` and `cron`), `chpass`, `newgrp`, `csh`, `crypt`, and its SSH
 - libjail: `jail`, `jls`, `jexec`, `ifconfig`, `route`, `arp`, `netstat`, `sockstat`, `top`,
   `pgrep`, `pkill`, `cpuset`, `pkg`, `zfs`, `bectl`, `ipfw` and a few rare ones
 
@@ -60,7 +60,7 @@ the older kinds (MD5, DES, Blowfish), set the password again with `passwd`.
 
 ## Commands
 
-Replaced by our own: `cat` `hostname` `id` `kill` `killall` `mount` `ps` `sysctl` `which`.
+Replaced by our own: `cat` `hostname` `id` `kill` `killall` `login` `mount` `passwd` `ps` `sysctl` `which`.
 `man bryair-utils` says what's different about them.
 
 Replaced by toybox's: `basename` `comm` `cut` `dirname` `echo` `expand` `false` `fsync` `groups`

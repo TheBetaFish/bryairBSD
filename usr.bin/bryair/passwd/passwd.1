@@ -1,0 +1,52 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt PASSWD 1
+.Os
+.Sh NAME
+.Nm passwd
+.Nd change a password
+.Sh SYNOPSIS
+.Nm
+.Op Ar user
+.Sh DESCRIPTION
+.Nm
+asks for the old password, and then twice for the new one.
+On the desktop, Settings does the same.
+.Pp
+root can give any
+.Ar user
+a new password, and isn't asked for the old one:
+.Pp
+.Dl root passwd fred
+.Pp
+A password can have up to 127 bytes.
+Letters such as \(:a take two.
+It's stored with SHA-512, as
+.Xr login 1 ,
+.Xr root 1
+and the desktop expect.
+.Pp
+If the class of the user has
+.Cm passwordtime
+in
+.Xr login.conf 5 ,
+that's how long the new password lasts.
+.Pp
+An account that's locked stays as it is.
+.Ql pw unlock
+opens it, see
+.Xr pw 8 .
+.Sh FILES
+.Bl -tag -width /etc/master.passwd -compact
+.It Pa /etc/master.passwd
+the accounts, with their passwords
+.El
+.Sh EXIT STATUS
+0 if the password was changed, and 1 if not.
+.Sh SEE ALSO
+.Xr chpass 1 ,
+.Xr login 1 ,
+.Xr root 1 ,
+.Xr passwd 5 ,
+.Xr bryair-utils 7 ,
+.Xr pw 8

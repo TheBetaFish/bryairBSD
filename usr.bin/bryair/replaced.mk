@@ -6,4 +6,4 @@
 
 OWN_BIN=	cat hostname kill ps
 OWN_SBIN=	mount sysctl
-OWN_USRBIN=	id killall which
+OWN_USRBIN=	id killall login passwd which

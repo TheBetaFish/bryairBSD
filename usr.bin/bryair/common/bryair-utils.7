@@ -1,5 +1,5 @@
 .\" SPDX-License-Identifier: 0BSD
-.Dd December 28, 2026
+.Dd January 1, 2027
 .Dt BRYAIR-UTILS 7
 .Os
 .Sh NAME
@@ -34,7 +34,9 @@ These took the place of the ones of
 .Xr id 1 ,
 .Xr kill 1 ,
 .Xr killall 1 ,
+.Xr login 1 ,
 .Xr mount 8 ,
+.Xr passwd 1 ,
 .Xr ps 1 ,
 .Xr sysctl 8
 and
@@ -42,7 +44,9 @@ and
 Those are still in
 .Pa /rescue ,
 except for
-.Cm killall
+.Cm killall ,
+.Cm login ,
+.Cm passwd
 and
 .Cm which .
 .Pp
@@ -50,6 +54,14 @@ This is different:
 .Bl -tag -width sysctl
 .It Cm killall
 A script is found by its own name.
+.It Cm login
+.Xr pam 8
+isn't used, so
+.Pa /etc/pam.d/login
+changes nothing.
+Passwords have to be stored with SHA-512 or SHA-256.
+Logins aren't in the records of
+.Xr audit 4 .
 .It Cm mount
 There is no
 .Fl -libxo .
@@ -63,6 +75,8 @@ Options that a file system doesn't know by name, but the kernel does, such as
 on
 .Xr tmpfs 4 ,
 are no error.
+.It Cm passwd
+It only knows the accounts of this computer, and neither NIS nor Kerberos.
 .It Cm ps
 There is no
 .Fl -libxo ,
