@@ -26,6 +26,7 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Small commands | 37 replaced by toybox's, see below |
 | `cat`, `hostname`, `id`, `kill`, `killall`, `mount`, `ps`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
 | `install`, which gets apps | Our own, 0BSD. The apps come from FreeBSD's packages, with its `pkg`, but another source can take its place |
+| `update`, for the system itself | Our own, 0BSD, in place of `freebsd-update` and packages of the system |
 | `root`, instead of `sudo` or `doas` | Our own, 0BSD |
 | `box`, which apps run in | Our own, 0BSD, on top of the kernel's jails |
 | Wi-Fi and sound | The desktop's part is our own, 0BSD. The drivers and `wpa_supplicant`, which does the encryption, aren't |

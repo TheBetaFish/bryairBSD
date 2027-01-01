@@ -81,6 +81,21 @@ again in that terminal for five minutes. `root` alone starts a shell, and `root 
 that you were asked. People who manage the computer may use it, and `/etc/root.conf`
 says who else. It's here instead of `sudo` and `doas`.
 
+### Updates
+
+The system looks for a newer version a few times a day, and gets what's different in it
+while you work. A sign in the desktop's bar says when it's ready, and the next start puts
+it in its place, in a few seconds. Settings, Updates has all of this, and so does
+`root update` in a terminal.
+
+If a new version doesn't work, the one before comes back: by itself after three starts
+without anyone logging in, from Settings, or from the loader's menu. Your files,
+accounts and the settings that you changed in `/etc` stay as they are.
+
+Only versions with the right signature are used. The boot loader isn't updated this way
+yet. `man update` has the details, and "Publishing an update" below is the other side of
+it.
+
 ### Graphics cards
 
 Without a driver, the processor does all of the drawing. Settings, Look has a button that
@@ -112,6 +127,9 @@ the logo is there for a menu: it can show the kernel's messages, start for repai
 start the system from before an update. With UEFI it also has the other systems that the
 firmware knows. "Start for repairs" gives whoever sits at the
 computer full access without a password, as in FreeBSD.
+
+After an update it counts the starts, and goes back to the version before if none of
+them worked.
 
 It reads `/boot/loader.conf` like FreeBSD's does. `autoboot_delay` is how many seconds it
 waits for a key. It only knows UFS so far, not ZFS or encrypted disks, and FreeBSD's loader
@@ -190,6 +208,25 @@ Settings, Accounts adds more people. Ctrl+Alt+F1 goes to a text console, and Alt
 
 It's for testing. There is no compiler. Until there's an account, root has no
 password, and an image without the desktop leaves it to you to set one.
+
+## Publishing an update
+
+Every computer only takes updates that are signed with a key which its system knows. This
+makes that key. It stays on your computer, and whoever has it can change every bryairBSD
+there is, so nobody else should. Without it, no more updates can be made, so keep a copy.
+
+```sh
+tools/bryair/release.sh key
+```
+
+The public part goes into the source, in `usr.bin/bryair/update/bryair.pub`. Commit it, and
+every image that's built from then on can be updated. For each new version,
+
+```sh
+tools/bryair/make-image.sh && tools/bryair/release.sh
+```
+
+makes two files for the newest release on GitHub, and prints the command that uploads them.
 
 ## Thanks
 

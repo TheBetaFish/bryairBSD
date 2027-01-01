@@ -20,8 +20,6 @@ stop_cmd=bryair_update_stop
 extra_commands=look
 look_cmd=bryair_update_look
 
-: "${bryair_update_enable:=YES}"
-
 bryair_update_start()
 {
 	/usr/sbin/update started
@@ -47,4 +45,5 @@ bryair_update_look()
 
 load_rc_config $name
 load_rc_config bde
+: "${bryair_update_enable:=NO}"
 run_rc_command "$1"

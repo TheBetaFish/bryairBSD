@@ -13,8 +13,6 @@ rcvar=bryair_disks_enable
 start_cmd="bryair_disks_start"
 stop_cmd="/usr/libexec/bryair/disks logout"
 
-: "${bryair_disks_enable:=YES}"
-
 bryair_disks_start() {
 	rm -rf /var/run/bryair/said /var/run/bryair/gone
 	# What was left there when the power went
@@ -23,4 +21,5 @@ bryair_disks_start() {
 }
 
 load_rc_config $name
+: "${bryair_disks_enable:=NO}"
 run_rc_command "$1"

@@ -22,6 +22,7 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#include <termios.h>
 #include <unistd.h>
 
 #include "swap.h"
@@ -310,6 +311,9 @@ mount_writable(bool writable)
 		{ __DECONST(char *, "fstype"), 7 }, { type, sizeof(type) },
 		{ __DECONST(char *, "fspath"), 7 }, { root, sizeof(root) },
 		{ __DECONST(char *, "from"), 5 }, { NULL, 0 },
+		/* Without "noro", it stays as it was mounted. */
+		{ __DECONST(char *, writable ? "noro" : "ro"), writable ? 5 :
+		    3 }, { NULL, 0 },
 	};
 	pid_t pid;
 	int status = 0;
@@ -332,7 +336,13 @@ mount_writable(bool writable)
 	}
 	v[5].iov_base = fs.f_mntfromname;
 	v[5].iov_len = strlen(fs.f_mntfromname) + 1;
-	return nmount(v, 6, MNT_UPDATE | (writable ? 0 : MNT_RDONLY)) == 0;
+	if (nmount(v, 8, MNT_UPDATE | (writable ? 0 : MNT_RDONLY)) < 0 ||
+	    statfs("/", &fs) < 0)
+		return false;
+	if (((fs.f_flags & MNT_RDONLY) == 0) == writable)
+		return true;
+	errno = EROFS;
+	return false;
 }
 
 static _Noreturn void
@@ -352,8 +362,16 @@ as_init(void)
 		work();
 		if (notes != NULL)
 			fclose(notes);
-	} else
+	} else {
 		say("The disk can't be written to: %s", strerror(errno));
+		/* Nothing has changed, so the system can start as always. */
+		tcdrain(STDERR_FILENO);
+		for (fd = 0; fd < 3; fd++)
+			close(fd);
+		execl("/sbin/init", "init", (char *)NULL);
+	}
+	/* A slow console still has to say all of it. */
+	tcdrain(STDERR_FILENO);
 	sync();
 	mount_writable(false);
 	for (;;) {

@@ -206,6 +206,7 @@ configure()
 	growfs_enable="YES"
 	ntpd_enable="YES"
 	ntpd_sync_on_start="YES"
+	bryair_update_enable="YES"
 	X
 	cat >"$root/etc/rc.conf" <<-'X'
 	# The settings of this computer. /etc/defaults has what they are without this.
@@ -357,7 +358,8 @@ desktop_install()
 		cp "$new/$file" "$root/$file"
 		echo "$file type=file uname=root gname=wheel mode=$mode"
 	done >>"$root/METALOG"
-	echo 'bde_enable="YES"' >>"$root/etc/defaults/vendor.conf"
+	printf 'bde_enable="YES"\nbryair_disks_enable="YES"\n' \
+	    >>"$root/etc/defaults/vendor.conf"
 }
 
 # What makes a system the one on the installer's USB stick. bryair-install leaves

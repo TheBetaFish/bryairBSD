@@ -239,6 +239,12 @@ boot(void)
 	step_take();
 	draw_progress(0);
 	problems = kernel_load(kernel, draw_progress);
+	if (problems != NULL && step_is("trying")) {
+		/* That's what the update did. */
+		step_begin("undo");
+		if (fs_overwrite(STEP, step, 9))
+			fw_restart();
+	}
 	if (problems != NULL)
 		problem(problems, kernel);
 	kernel_start(kernel);
