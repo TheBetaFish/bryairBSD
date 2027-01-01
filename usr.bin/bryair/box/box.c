@@ -11,7 +11,6 @@
  */
 #include <sys/param.h>
 #include <sys/event.h>
-#include <sys/jail.h>
 #include <sys/mount.h>
 #include <sys/procctl.h>
 #include <sys/socket.h>
@@ -27,7 +26,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
-#include <jail.h>
 #include <paths.h>
 #include <pwd.h>
 #include <stdarg.h>
@@ -35,6 +33,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+
+#include "jails.h"
 
 #define BOXES "/var/run/box"
 #define APPS ".apps"
@@ -568,20 +568,30 @@ mount_all(void)
 static int
 make_jail(const char *jail_name)
 {
-	const char *ip = network ? "inherit" : "disable";
-	int jid = jail_setv(JAIL_CREATE, "name", jail_name, "path", top,
-	    "persist", NULL, "host", "inherit", "ip4", ip, "ip6", ip,
-	    "enforce_statfs", "2", "children.max", "0",
-	    "allow.nochflags", NULL, "allow.noraw_sockets", NULL,
-	    "allow.noset_hostname", NULL, "allow.nosysvipc", NULL,
-	    "allow.nosocket_af", NULL, "allow.nomount", NULL,
-	    /* The user can stop their own programs. */
-	    "allow.unprivileged_parent_tampering", NULL, NULL);
+	int ip = network ? JAIL_SYS_INHERIT : JAIL_SYS_DISABLE;
+	const struct jail_part parts[] = {
+		JAIL_TEXT("name", jail_name),
+		JAIL_TEXT("path", top),
+		JAIL_ON("persist"),
+		JAIL_NUMBER("host", JAIL_SYS_INHERIT),
+		JAIL_NUMBER("ip4", ip),
+		JAIL_NUMBER("ip6", ip),
+		JAIL_NUMBER("enforce_statfs", 2),
+		JAIL_NUMBER("children.max", 0),
+		JAIL_ON("allow.nochflags"),
+		JAIL_ON("allow.noraw_sockets"),
+		JAIL_ON("allow.noset_hostname"),
+		JAIL_ON("allow.nosysvipc"),
+		JAIL_ON("allow.nosocket_af"),
+		JAIL_ON("allow.nomount"),
+		/* The user can stop their own programs. */
+		JAIL_ON("allow.unprivileged_parent_tampering"),
+	};
+	char why[JAIL_WHY];
+	int jid = jail_make(parts, nitems(parts), JAIL_CREATE, why);
 
-	if (jid < 0 && errno != EEXIST) {
-		errno = errno ? errno : EINVAL;
-		fail("jail (%s)", jail_errmsg);
-	}
+	if (jid < 0 && errno != EEXIST)
+		fail("jail (%s)", why);
 	return jid;
 }
 
@@ -636,8 +646,8 @@ keeper(const char *jail_name, int go_fd)
 	struct news n = { .jid = 0 };
 	struct kevent ev;
 	struct stat st;
+	char went, why[JAIL_WHY];
 	int null, kq, jid;
-	char went;
 
 	setsid();
 	/* The groups stay the user's: they count when it opens things as the
@@ -688,9 +698,9 @@ keeper(const char *jail_name, int go_fd)
 	(void)write(news_fd, &n, sizeof(n));
 	close(news_fd);
 	/* Once somebody is in there, it ends with the last one to leave. */
-	if (read(go_fd, &went, 1) != 1 || jail_setv(JAIL_UPDATE, "jid",
-	    (snprintf(n.text, sizeof(n.text), "%d", jid), n.text),
-	    "nopersist", NULL, NULL) < 0)
+	if (read(go_fd, &went, 1) != 1 || jail_make((struct jail_part[]){
+	    JAIL_NUMBER("jid", jid), JAIL_ON("nopersist") }, 2, JAIL_UPDATE,
+	    why) < 0)
 		(void)jail_remove(jid);
 	closefrom(kq + 1);
 	for (;;) {
@@ -920,7 +930,7 @@ main(int argc, char **argv)
 	} else
 		/* All windows of an app are in one box, as they work together. */
 		for (int tries = 0;; tries++) {
-			int jid = jail_getid(jail_name);
+			int jid = jail_find(jail_name);
 
 			if ((jid > 0 && !jail_attach(jid)) ||
 			    new_box(jail_name))

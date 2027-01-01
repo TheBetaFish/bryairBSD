@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: 0BSD
 
 PROG=	box
+SRCS=	box.c jails.c
 MAN=	box.8
 BINDIR=	/usr/libexec/bryair
 BINOWN=	root
 BINMODE=4555
-LIBADD=	jail
 
 # What pw(8) is in a box for installing
 SCRIPTS=	pw.sh

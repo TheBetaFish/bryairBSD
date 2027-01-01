@@ -43,10 +43,14 @@ All of them use its C library. Besides that:
 
 | Program | Library | For |
 | --- | --- | --- |
-| `root` | libcrypt, libutil | checking a password, and the limits of a user |
-| `box`, `killall`, `pidof`, `ps`, `sysctl` | libjail | jails: making them, and their names |
+| `root` | libutil | the limits of a user |
 
-These are small, and come next. The C library is the big one after that.
+Passwords are checked by our own `common/password.c`, and `common/jails.c` asks the kernel
+about jails, in `usr.bin/bryair`. libcrypt and libjail are still in the system, for FreeBSD's
+programs that use them: `login`, `passwd` and `pw`, and `jail`, `jls` and a few more.
+
+Our own check knows passwords stored with SHA-512, as bryairBSD does, and with SHA-256. For
+the older kinds (MD5, DES, Blowfish), set the password again with `passwd`.
 
 ## Commands
 

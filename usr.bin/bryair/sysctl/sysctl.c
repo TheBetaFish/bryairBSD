@@ -7,7 +7,6 @@
  * and description. See <sys/sysctl.h>.
  */
 #include <sys/param.h>
-#include <sys/jail.h>
 #include <sys/resource.h>
 #include <sys/sysctl.h>
 #include <sys/time.h>
@@ -17,7 +16,6 @@
 #include <err.h>
 #include <errno.h>
 #include <inttypes.h>
-#include <jail.h>
 #include <limits.h>
 #include <locale.h>
 #include <stdio.h>
@@ -26,6 +24,8 @@
 #include <sysexits.h>
 #include <time.h>
 #include <unistd.h>
+
+#include "jails.h"
 
 struct oid {
 	int id[CTL_MAXNAME];
@@ -741,7 +741,7 @@ main(int argc, char **argv)
 	if (!*argv && !nfiles && !opt.all)
 		usage();
 	if (jail) {
-		int id = jail_getid(jail);
+		int id = jail_find(jail);
 
 		if (id < 0)
 			errx(1, "%s: no such jail", jail);

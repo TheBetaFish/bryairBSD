@@ -25,6 +25,8 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "password.h"
+
 #define SETTINGS "/etc/root.conf"
 #define REMEMBERED "/var/run/root"
 
@@ -257,21 +259,22 @@ static void
 check_password(const struct person *p)
 {
 	char prompt[128], given[256];
-	const char *hash;
-	int right;
+	bool right;
 
 	if (!*p->hash)
 		return;		/* There is none: anybody can log in. */
 	if (*p->hash == '*' || *p->hash == '!')
 		refuse(p->name, "this account can't use a password");
+	if (!password_known(p->hash))
+		refuse(p->name, "this account's password is stored in an old "
+		    "way. \"passwd\" can set it again");
 	snprintf(prompt, sizeof(prompt), "Password of %s: ", p->name);
 	for (int tries = 0; tries < 3; tries++) {
 		if (!readpassphrase(prompt, given, sizeof(given),
 		    RPP_REQUIRE_TTY))
 			refuse(p->name, "there's no terminal to ask for the "
 			    "password");
-		hash = crypt(given, p->hash);
-		right = hash && !strcmp(hash, p->hash);
+		right = password_fits(given, p->hash);
 		explicit_bzero(given, sizeof(given));
 		if (right)
 			return;

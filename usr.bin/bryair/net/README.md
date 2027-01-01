@@ -1,7 +1,8 @@
 # Getting things from the network, without FreeBSD's libraries
 
 What OpenSSL, zlib and libfetch were used for, as our own 0BSD code. Programs here compile
-the files in, and then need nothing but the C library. `update` is the first.
+the files in, and then need nothing but the C library. `update` uses all
+of them, and `root` uses `hash.c`.
 
 | Files | What |
 | --- | --- |

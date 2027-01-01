@@ -1,14 +1,13 @@
 /* SPDX-License-Identifier: 0BSD */
 #include "proc.h"
+#include "jails.h"
 
-#include <sys/jail.h>
 #include <sys/stat.h>
 
 #include <err.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
-#include <jail.h>
 #include <limits.h>
 #include <paths.h>
 #include <pwd.h>
@@ -217,7 +216,7 @@ parse_jail(const char *s)
 
 	if (!strcmp(s, "0"))
 		return 0;
-	if ((id = jail_getid(s)) < 0)
+	if ((id = jail_find(s)) < 0)
 		errx(1, "%s: no such jail", s);
 	return id;
 }

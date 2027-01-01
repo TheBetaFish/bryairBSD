@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 
 PROG=	ps
-SRCS=	ps.c proc.c
+SRCS=	ps.c proc.c jails.c
 BINDIR=	/bin
-LIBADD=	jail
 
 .include <bsd.prog.mk>

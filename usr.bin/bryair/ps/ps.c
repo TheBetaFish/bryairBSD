@@ -15,7 +15,6 @@
 #include <err.h>
 #include <grp.h>
 #include <inttypes.h>
-#include <jail.h>
 #include <limits.h>
 #include <locale.h>
 #include <paths.h>
@@ -29,6 +28,7 @@
 #include <wchar.h>
 #include <wctype.h>
 
+#include "jails.h"
 #include "proc.h"
 
 struct process {
@@ -224,10 +224,11 @@ COLUMN(c_tdname)
 
 COLUMN(c_jail)
 {
-	char *name = p->k->ki_jid ? jail_getname(p->k->ki_jid) : NULL;
+	char name[MAXHOSTNAMELEN] = "";
 
-	print_text(f, name ? name : "");
-	free(name);
+	if (p->k->ki_jid)
+		(void)jail_name(p->k->ki_jid, name);
+	print_text(f, name);
 }
 
 COLUMN(c_lim)
