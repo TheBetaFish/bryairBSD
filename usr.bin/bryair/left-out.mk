@@ -33,7 +33,7 @@ OUT_USRBIN+=	banner bsddialog bsdiff ctlstat enigma ktrdump leave lock mdo \
 # NFS, NIS and RPC servers. mount_nfs is still there.
 OUT_USRSBIN=	gssd mountd nfscbd nfsd nfsdtop nfsdumpstate nfsrevoke \
 		nfsuserd pnfsdscopymr pnfsdsfile pnfsdskill rpc.lockd \
-		rpc.statd rpc.tlsclntd rpc.tlsservd rpc.umntall \
+		rpc.statd rpc.tlsclntd rpc.tlsservd \
 		rpc.yppasswdd rpc.ypupdated rpc.ypxfrd rpcbind rwhod spray \
 		clear_locks yp_mkdb ypbind ypldap yppoll yppush ypserv ypset
 # Routers and network tests
@@ -53,7 +53,7 @@ OUT_USRSBIN+=	btxld config crunch etcupdate makefs zic
 # Menus that the settings of the desktop have, and the programs for them
 OUT_USRSBIN+=	kbdmap tzsetup
 # Others
-OUT_USRSBIN+=	binmiscctl boottrace chkgrp ckdist dconschat fifolog \
+OUT_USRSBIN+=	binmiscctl boottrace ckdist dconschat fifolog \
 		mount_smbfs prometheus_sysctl_exporter quot snapinfo trim watch
 
 OUT_LIBEXEC=	flua mknetid pppoed revnetgroup rpc.rquotad rpc.rstatd \
@@ -73,7 +73,14 @@ OUT_KRB5_LIB=	apputils kadm5clnt kadm5srv kadmin_common kdb kprop_util krad \
 # Sharing this computer's own Wi-Fi
 OUT_WPA=	hostapd hostapd_cli
 
+# Internet through a phone, with ppp
+OUT_BLUETOOTH=	rfcomm_pppd
+
 # The scripts in /etc/rc.d that start programs from above, and groups of them
-OUT_RC=		iovctl ipsec lockd mountd msgs nfscbd nfsd nfsuserd rarpd \
-		rpcbind rtadvd statd ugidfw watchdogd
+OUT_RC=		cfumass ftp-proxy iovctl ipsec lockd mountd msgs nfscbd nfsd \
+		nfsuserd quota rarpd rfcomm_pppd_server rpcbind rtadvd statd \
+		ugidfw virecover watchdogd
 OUT_RC_GROUPS=	CTL GGATED GSSD HOSTAPD KRB5 KTLS NIS PPPOED RCMDS RIP
+
+# These look after programs from above, every night.
+OUT_PERIODIC=	140.clean-rwho 210.backup-aliases 410.status-mfi

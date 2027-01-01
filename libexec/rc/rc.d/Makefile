@@ -379,7 +379,10 @@ RIP+=		routed
 .include "${SRCTOP}/usr.bin/bryair/left-out.mk"
 .for _rc in ${OUT_RC}
 CONFS:=	${CONFS:N${_rc}}
+BLUETOOTH:=	${BLUETOOTH:N${_rc}}
 NFS:=	${NFS:N${_rc}}
+PF:=	${PF:N${_rc}}
+VI:=	${VI:N${_rc}}
 .endfor
 .for _rc in ${OUT_RC_GROUPS}
 CONFGROUPS:=	${CONFGROUPS:N${_rc}}

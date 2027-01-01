@@ -74,4 +74,13 @@ ZFS+=		223.backup-zfs \
 ZFSPACKAGE=	zfs
 .endif
 
+.if ${MK_EXTRA_PROGRAMS} == "no"
+# What these look after isn't there.
+.include "${SRCTOP}/usr.bin/bryair/left-out.mk"
+.for _job in ${OUT_PERIODIC}
+CONFS:=	${CONFS:N${_job}}
+RCMDS:=	${RCMDS:N${_job}}
+.endfor
+.endif
+
 .include <bsd.prog.mk>
