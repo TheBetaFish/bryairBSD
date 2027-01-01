@@ -6,6 +6,6 @@
 
 OWN_BIN=	cat hostname kill ps
 OWN_SBIN=	mount sysctl
-OWN_USRBIN=	id killall login passwd su which
-OWN_USRSBIN=	pw pwd_mkdb
+OWN_USRBIN=	fetch id killall login passwd su which
+OWN_USRSBIN=	certctl pkg pw pwd_mkdb
 OWN_LIBEXEC=	getty

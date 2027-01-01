@@ -37,8 +37,6 @@
 #include <strings.h>
 #include <errno.h>
 #include <assert.h>
-#include <openssl/evp.h>
-#define	_OpenSSL_
 #endif
 #include <geom/eli/g_eli.h>
 

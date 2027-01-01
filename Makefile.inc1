@@ -1558,7 +1558,7 @@ distributeworld installworld stageworld: _installcheck_world .PHONY
 .endif # make(distributeworld)
 	${_+_}cd ${.CURDIR}; ${IMAKE} re${.TARGET:S/world$//}; \
 	    ${IMAKEENV} rm -rf ${INSTALLTMP}
-.if !make(packageworld) && ${MK_CAROOT} != "no" && ${MK_OPENSSL} != "no"
+.if !make(packageworld) && ${MK_CAROOT} != "no"
 	PATH=${TMPPATH:Q}:${PATH:Q} \
 	LOCALBASE=${LOCALBASE:Q} \
 	    certctl ${CERTCTLFLAGS} rehash
@@ -2841,16 +2841,9 @@ _basic_bootstrap_tools+=sbin/md5
 _basic_bootstrap_tools+=usr.sbin/tzsetup
 .endif
 
-# certctl is needed as an install tool.  libcrypto is rather heavy, so we'll
-# build that alongside it only for platforms that don't expose headers for
-# OpenSSL, like macOS, or when building on releases with OpenSSL 1.x.
-.if ${MK_CAROOT} != "no" && ${MK_OPENSSL} != "no"
-.if ${.MAKE.OS} == "Darwin" || \
-    (${.MAKE.OS} == "FreeBSD" && ${BOOTSTRAPPING} < 1400000)
-_bootstrap_libcrypto=secure/lib/libcrypto
-${_bt}-usr.sbin/certctl: ${_bt}-secure/lib/libcrypto
-.endif
-_certctl=usr.sbin/certctl
+# certctl is needed as an install tool.
+.if ${MK_CAROOT} != "no"
+_certctl=usr.bin/bryair/certctl
 .endif
 
 .if defined(BOOTSTRAP_ALL_TOOLS)
@@ -2916,7 +2909,6 @@ bootstrap-tools: ${_bt}-links .PHONY
     ${_strfile} \
     usr.bin/dtc \
     ${_cat} \
-    ${_bootstrap_libcrypto} \
     ${_certctl} \
     ${_kbdcontrol} \
     ${_elftoolchain_libs} \
@@ -3428,7 +3420,7 @@ _prebuild_libs=	${_kerberos5_lib_libasn1} \
 		lib/libutil lib/libpjdlog ${_lib_libypclnt} lib/libz lib/msun \
 		lib/libxo \
 		${_secure_lib_libcrypto} ${_secure_lib_libssl} \
-		${_lib_libldns} ${_secure_lib_libssh}
+		${_lib_libldns} ${_lib_libbryaircrypto} ${_secure_lib_libssh}
 
 .if ${MK_GOOGLETEST} != "no"
 _prebuild_libs+= lib/libregex
@@ -3544,9 +3536,11 @@ secure/lib/libcrypto__L: lib/libthr__L
 _lib_libldns= lib/libldns
 lib/libldns__L: secure/lib/libssl__L
 .endif
+.endif
 .if ${MK_OPENSSH} != "no"
+_lib_libbryaircrypto= lib/libbryaircrypto
 _secure_lib_libssh= secure/lib/libssh
-secure/lib/libssh__L: lib/libz__L secure/lib/libcrypto__L lib/libcrypt__L
+secure/lib/libssh__L: lib/libz__L lib/libbryaircrypto__L lib/libcrypt__L
 .if ${MK_LDNS} != "no"
 secure/lib/libssh__L: lib/libldns__L
 .endif
@@ -3562,7 +3556,6 @@ secure/lib/libssh__L: lib/libgssapi__L kerberos5/lib/libkrb5__L \
 .endif
 .endif
 .endif
-.endif
 _secure_lib=	secure/lib
 .endif
 
@@ -3570,8 +3563,7 @@ _secure_lib=	secure/lib
 .if ${MK_MITKRB5} != "no"
 krb5/util/et__L: krb5/util/support__L
 krb5/util/profile__L: krb5/util/et__L krb5/util/support__L
-krb5/lib/crypto__L:  krb5/util/et__L krb5/util/support__L \
-    secure/lib/libcrypto__L
+krb5/lib/crypto__L:  krb5/util/et__L krb5/util/support__L
 krb5/lib/gssapi__L: krb5/lib/krb5__L krb5/lib/crypto__L krb5/util/et__L \
     krb5/util/support__L
 krb5/lib/kadm5clnt__L: krb5/util/profile__L krb5/lib/rpc__L \

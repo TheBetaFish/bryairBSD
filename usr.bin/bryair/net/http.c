@@ -26,6 +26,7 @@ enum {
 
 struct http {
 	int fd;
+	int wait;
 	struct tls *tls;		/* or NULL */
 	unsigned char in[16384];
 	size_t at, end;
@@ -54,14 +55,15 @@ ready(int fd, short what, int seconds)
 static ssize_t
 plain_get(void *with, void *to, size_t n)
 {
-	int fd = *(const int *)with;
+	const struct http *h = with;
+	int fd = h->fd;
 	ssize_t got;
 
 	for (;;) {
 		got = recv(fd, to, n, 0);
 		if (got >= 0 || (errno != EAGAIN && errno != EINTR))
 			return got;
-		if (errno == EAGAIN && !ready(fd, POLLIN, WAIT))
+		if (errno == EAGAIN && !ready(fd, POLLIN, h->wait))
 			return -1;
 	}
 }
@@ -69,7 +71,8 @@ plain_get(void *with, void *to, size_t n)
 static bool
 plain_send(void *with, const void *p, size_t n)
 {
-	int fd = *(const int *)with;
+	const struct http *h = with;
+	int fd = h->fd;
 	const char *at = p;
 	ssize_t did;
 
@@ -79,16 +82,17 @@ plain_send(void *with, const void *p, size_t n)
 			at += did;
 			n -= (size_t)did;
 		} else if (did == 0 || (errno != EAGAIN && errno != EINTR) ||
-		    (errno == EAGAIN && !ready(fd, POLLOUT, WAIT)))
+		    (errno == EAGAIN && !ready(fd, POLLOUT, h->wait)))
 			return false;
 	}
 	return true;
 }
 
 static int
-dial(const char *host, int port)
+dial(const char *host, int port, int family, int wait)
 {
-	struct addrinfo hints = { .ai_socktype = SOCK_STREAM }, *all, *a;
+	struct addrinfo hints = { .ai_socktype = SOCK_STREAM, .ai_family = family },
+	    *all, *a;
 	char number[16];
 	int fd = -1, e;
 	socklen_t len;
@@ -106,7 +110,7 @@ dial(const char *host, int port)
 		e = errno;
 		len = sizeof(e);
 		if (e == EINPROGRESS && ready(fd, POLLOUT, a->ai_next != NULL ?
-		    5 : WAIT) && getsockopt(fd, SOL_SOCKET, SO_ERROR, &e,
+		    5 : wait) && getsockopt(fd, SOL_SOCKET, SO_ERROR, &e,
 		    &len) == 0 && e == 0)
 			break;
 		close(fd);
@@ -121,8 +125,8 @@ dial(const char *host, int port)
 static ssize_t
 fill(struct http *h)
 {
-	ssize_t n = h->tls != NULL ? tls_read(h->tls, &h->fd, h->in,
-	    sizeof(h->in)) : plain_get(&h->fd, h->in, sizeof(h->in));
+	ssize_t n = h->tls != NULL ? tls_read(h->tls, h, h->in,
+	    sizeof(h->in)) : plain_get(h, h->in, sizeof(h->in));
 
 	h->at = 0;
 	h->end = n > 0 ? (size_t)n : 0;
@@ -132,8 +136,8 @@ fill(struct http *h)
 static bool
 say(struct http *h, const char *what)
 {
-	return h->tls != NULL ? tls_write(h->tls, &h->fd, what, strlen(what)) :
-	    plain_send(&h->fd, what, strlen(what));
+	return h->tls != NULL ? tls_write(h->tls, h, what, strlen(what)) :
+	    plain_send(h, what, strlen(what));
 }
 
 /* A line without its end. False if it's too long, or none */
@@ -259,42 +263,63 @@ host_add(struct buf *b, const struct url *u, bool port)
 		buf_printf(b, ":%d", u->port);
 }
 
-/* Where https_proxy says that all goes through, if it does */
+static const char *
+setting(const char *name)
+{
+	char big[32];
+	const char *s = getenv(name);
+	size_t i;
+
+	if (s != NULL)
+		return s;
+	for (i = 0; name[i] != '\0' && i < sizeof(big) - 1; i++)
+		big[i] = name[i] >= 'a' && name[i] <= 'z' ? (char)(name[i] - 32) :
+		    name[i];
+	big[i] = '\0';
+	return getenv(big);
+}
+
+/* Where https_proxy or http_proxy says that all goes through, if it does. no_proxy has
+ * hosts that it's not for, or ends of their names. */
 static bool
 proxy_for(const struct url *u, struct url *to)
 {
-	const char *proxy = getenv("https_proxy"), *no = getenv("no_proxy");
-	size_t n;
+	const char *proxy = setting(strcmp(u->scheme, "https") == 0 ?
+	    "https_proxy" : "http_proxy"), *no = setting("no_proxy");
+	size_t n, all = strlen(u->host);
 
-	if (proxy == NULL)
-		proxy = getenv("HTTPS_PROXY");
-	if (strcmp(u->scheme, "https") != 0 || proxy == NULL || *proxy == '\0')
+	if (proxy == NULL || *proxy == '\0')
 		return false;
 	for (; no != NULL && *no != '\0'; no += n + (no[n] != '\0')) {
-		n = strcspn(no, ",");
-		if (same_n(no, n, u->host) || same_n(no, n, "*"))
+		n = strcspn(no, ", ");
+		if (same_n(no, n, u->host) || same_n(no, n, "*") || (n > 1 &&
+		    *no == '.' && n < all && same_n(no, n, u->host + all - n)))
 			return false;
 	}
 	return url_split(proxy, to) && strcmp(to->scheme, "http") == 0;
 }
 
+/* plain says that it's a proxy which wants the whole address. */
 static struct http *
-connect_to(const struct url *u, const char **why)
+connect_to(const struct url *u, const struct http_want *want, bool *plain,
+    const char **why)
 {
 	static const struct tls_way way = { plain_get, plain_send };
 	struct http *h = xcalloc(1, sizeof(*h));
 	struct buf b = { 0 };
 	struct url proxy;
 	char line[LINE_MOST];
-	bool through = proxy_for(u, &proxy), good, unsafe = false;
+	bool through = !want->direct && proxy_for(u, &proxy), good, unsafe = false;
 	int i;
 
 	*why = "There's no connection.";
+	h->wait = want->wait > 0 ? want->wait : WAIT;
 	h->fd = dial(through ? proxy.host : u->host, through ? proxy.port :
-	    u->port);
+	    u->port, want->family, h->wait);
 	if (h->fd < 0)
 		goto bad;
-	if (through) {
+	*plain = through && strcmp(u->scheme, "https") != 0;
+	if (through && !*plain) {
 		buf_str(&b, "CONNECT ");
 		host_add(&b, u, true);
 		buf_str(&b, " HTTP/1.1\r\nHost: ");
@@ -311,7 +336,7 @@ connect_to(const struct url *u, const char **why)
 	}
 	if (strcmp(u->scheme, "https") == 0) {
 		h->tls = tls_new(u->host, &way);
-		if (!tls_connect(h->tls, &h->fd)) {
+		if (!tls_connect(h->tls, h)) {
 			tls_error(h->tls, &unsafe);
 			if (unsafe)
 				*why = "The server can't prove who it is.";
@@ -335,10 +360,50 @@ value_of(const char *line, const char *name)
 	return line + strspn(line, " \t");
 }
 
+/* "Sun, 06 Nov 1994 08:49:37 GMT", or 0 if it's anything else */
+time_t
+date_read(const char *s)
+{
+	static const char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
+	int day, year, hour, minute, second;
+	int64_t y, m;
+	char month[4];
+	const char *at;
+
+	if (sscanf(s, "%*3c, %2d %3s %4d %2d:%2d:%2d GMT", &day, month, &year, &hour,
+	    &minute, &second) != 6 || strlen(month) != 3 ||
+	    (at = strstr(months, month)) == NULL || (at - months) % 3 != 0 ||
+	    day < 1 || day > 31 || year < 1970)
+		return 0;
+	/* Years begin in March here, so that a leap day is the last one. */
+	m = ((at - months) / 3 + 10) % 12;
+	y = year - (m >= 10);
+	return (time_t)(((y * 365 + y / 4 - y / 100 + y / 400 + (m * 306 + 5) / 10 +
+	    day - 1 - 719468) * 24 + hour) * 3600 + minute * 60 + second);
+}
+
+static void
+date_add(struct buf *b, int64_t when)
+{
+	static const char *const days[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri",
+	    "Sat" }, *const months[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+	    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+	time_t t = (time_t)when;
+	struct tm tm;
+
+	if (gmtime_r(&t, &tm) != NULL)
+		buf_printf(b, "%s, %02d %s %d %02d:%02d:%02d GMT", days[tm.tm_wday],
+		    tm.tm_mday, months[tm.tm_mon], tm.tm_year + 1900, tm.tm_hour,
+		    tm.tm_min, tm.tm_sec);
+}
+
 /* The answer's first lines. If it has moved, to is where, which has to be freed. */
 static bool
-heads_get(struct http *h, uint64_t offset, int *status, char **to)
+heads_get(struct http *h, const struct http_want *want, struct http_info *info,
+    char **to)
 {
+	uint64_t offset = want->offset, whole = 0;
+	bool has_whole = false;
 	char line[LINE_MOST];
 	const char *v;
 	uint64_t n, size = 0, from = 0;
@@ -351,7 +416,8 @@ heads_get(struct http *h, uint64_t offset, int *status, char **to)
 		    "HTTP/1.") || !is_digit(line[7]) || line[8] != ' ' ||
 		    !number_get(line + 9, 10, " ", &n) || n < 100 || n > 999)
 			return false;
-		*status = (int)n;
+		info->status = (int)n;
+		info->time = 0;
 		for (i = 0;; i++) {
 			if (i == LINES_MOST || !line_get(h, line))
 				return false;
@@ -374,14 +440,20 @@ heads_get(struct http *h, uint64_t offset, int *status, char **to)
 					odd = true;
 			} else if ((v = value_of(line, "Content-Range")) !=
 			    NULL) {
-				if (!starts(v, "bytes ") || !number_get(v + 6,
-				    10, "-", &from))
+				if (!starts(v, "bytes ") || (v[6] != '*' &&
+				    !number_get(v + 6, 10, "-", &from)))
 					odd = true;
+				v = strchr(v, '/');
+				has_whole = v != NULL && number_get(v + 1, 10,
+				    " \t", &whole);
+			} else if ((v = value_of(line, "Last-Modified")) !=
+			    NULL) {
+				info->time = date_read(v);
 			} else if ((v = value_of(line, "Location")) != NULL &&
 			    *to == NULL)
 				*to = xstrdup(v);
 		}
-		if (*status >= 200)
+		if (info->status >= 200)
 			break;
 		/* "Wait a little", and more to come */
 		free(*to);
@@ -389,8 +461,14 @@ heads_get(struct http *h, uint64_t offset, int *status, char **to)
 	}
 	h->kind = chunked ? CHUNKED : sized ? COUNTED : TO_END;
 	h->left = chunked ? 0 : size;
+	info->sized = has_whole || (sized && !chunked && info->status != 206);
+	info->size = has_whole ? whole : size;
+	if (want->head || info->status == 304 || info->status == 204) {
+		h->kind = COUNTED;
+		h->left = 0;
+	}
 	/* When only a part is wanted, it has to be that one. */
-	return !odd && (*status != 206 || from == offset);
+	return !odd && (info->status != 206 || from == offset);
 }
 
 /* What was sent if it doesn't know about parts */
@@ -412,14 +490,26 @@ skip(struct http *h, uint64_t n)
 struct http *
 http_get(const char *address, uint64_t offset, int *status, const char **why)
 {
+	struct http_want want = { .offset = offset };
+	struct http_info info;
+	struct http *h = http_ask(address, &want, &info, why);
+
+	*status = info.status;
+	return h;
+}
+
+struct http *
+http_ask(const char *address, const struct http_want *want, struct http_info *info,
+    const char **why)
+{
 	char *url = url_join(NULL, address), *to, *next;
 	struct http *h = NULL;
 	struct buf b = { 0 };
 	struct url u;
-	bool good, safe = false;
+	bool good, safe = false, plain;
 	int i;
 
-	*status = 0;
+	*info = (struct http_info){ 0 };
 	for (i = 0; url != NULL; i++) {
 		*why = "That address makes no sense.";
 		if (i > HOPS || !url_split(url, &u) || u.host[0] == '\0' ||
@@ -430,29 +520,42 @@ http_get(const char *address, uint64_t offset, int *status, const char **why)
 		if (safe && strcmp(u.scheme, "https") != 0)
 			break;
 		safe = strcmp(u.scheme, "https") == 0;
-		h = connect_to(&u, why);
+		h = connect_to(&u, want, &plain, why);
 		if (h == NULL)
 			break;
-		buf_str(&b, "GET ");
+		buf_str(&b, want->head ? "HEAD " : "GET ");
+		if (plain) {
+			buf_str(&b, "http://");
+			host_add(&b, &u, u.port != 80);
+		}
 		if (u.path_len == 0 || u.path[0] != '/')
 			buf_char(&b, '/');
 		buf_add(&b, u.path, u.path_len);
 		buf_str(&b, " HTTP/1.1\r\nHost: ");
 		host_add(&b, &u, u.port != (safe ? 443 : 80));
-		buf_str(&b, "\r\nUser-Agent: bryairBSD\r\nAccept: */*\r\n"
-		    "Accept-Encoding: identity\r\nConnection: close\r\n");
-		if (offset > 0)
+		buf_printf(&b, "\r\nUser-Agent: %s\r\nAccept: */*\r\n"
+		    "Accept-Encoding: identity\r\nConnection: close\r\n",
+		    want->agent != NULL ? want->agent : "bryairBSD");
+		if (want->from != NULL)
+			buf_printf(&b, "Referer: %s\r\n", want->from);
+		if (want->offset > 0)
 			buf_printf(&b, "Range: bytes=%ju-\r\n",
-			    (uintmax_t)offset);
+			    (uintmax_t)want->offset);
+		if (want->since > 0) {
+			buf_str(&b, "If-Modified-Since: ");
+			date_add(&b, want->since);
+			buf_str(&b, "\r\n");
+		}
 		buf_str(&b, "\r\n");
 		*why = "The connection broke.";
-		*status = 0;
+		info->status = 0;
 		good = strlen(b.p) == b.n && say(h, b.p) && heads_get(h,
-		    offset, status, &to);
+		    want, info, &to);
 		buf_free(&b);
 		b = (struct buf){ 0 };
-		if (good && (*status == 206 || (*status == 200 && skip(h,
-		    offset)))) {
+		if (good && (info->status == 206 || (info->status == 304 &&
+		    want->since > 0) || (info->status == 200 && (want->head ||
+		    skip(h, want->offset))))) {
 			free(to);
 			free(url);
 			return h;
@@ -464,8 +567,12 @@ http_get(const char *address, uint64_t offset, int *status, const char **why)
 			break;
 		}
 		*why = "The server doesn't have it.";
-		if (to == NULL || (*status != 301 && *status != 302 &&
-		    *status != 303 && *status != 307 && *status != 308)) {
+		if (want->stay && (info->status == 302 || info->status == 307))
+			*why = "It's somewhere else for now.";
+		if (to == NULL || (info->status != 301 && info->status != 302 &&
+		    info->status != 303 && info->status != 307 &&
+		    info->status != 308) || (want->stay &&
+		    (info->status == 302 || info->status == 307))) {
 			free(to);
 			break;
 		}

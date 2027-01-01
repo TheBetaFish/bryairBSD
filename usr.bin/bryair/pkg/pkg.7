@@ -1,0 +1,86 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt PKG 7
+.Os
+.Sh NAME
+.Nm pkg
+.Nd get the program that manages apps
+.Sh SYNOPSIS
+.Nm
+.Op Fl r Ar rootdir
+.Ar command ...
+.Nm
+.Op Fl r Ar rootdir
+.Fl N
+.Nm
+.Op Fl 46d
+.Op Fl r Ar rootdir
+.Cm bootstrap
+.Op Fl fqy
+.Op Fl r Ar repository
+.Nm
+.Op Fl d
+.Op Fl r Ar rootdir
+.Cm add
+.Op Fl fqy
+.Ar pkg.pkg
+.Sh DESCRIPTION
+.Xr install 1
+is the easy way to get apps.
+It uses
+.Xr pkg 8 ,
+which is an app, too, and doesn't come with the system.
+This starts that one, with all that it's given, and gets it first if it isn't there.
+.Bl -tag -width Ds
+.It Fl N
+Only tell whether it's there.
+.It Cm bootstrap
+Get it, and with
+.Fl f
+do so even if it's there.
+.Fl y
+doesn't ask, and
+.Fl q
+only tells what goes wrong.
+.It Cm add
+Get it out of this file, which needs its signature next to it, in
+.Ar pkg.pkg.sig .
+.It Fl d
+Tell where it looks.
+.El
+.Pp
+What it gets has to be signed by somebody that the system knows, as the
+repository's settings say.
+.Pp
+The system itself has no OpenSSL, but many apps need it.
+So with
+.Nm pkg
+the libraries come along, as an app's would: they're in
+.Pa /usr/local/lib/compat/pkg .
+.Sh ENVIRONMENT
+.Bl -tag -width Ds
+.It Ev ABI
+What to get it for, instead of this system.
+.It Ev ASSUME_ALWAYS_YES
+Don't ask.
+.It Ev FINGERPRINTS , PACKAGESITE , SIGNATURE_TYPE
+Instead of what's in the settings.
+.It Ev REPOS_DIR
+Folders with settings, with commas in between.
+.El
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa /etc/pkg , /usr/local/etc/pkg/repos
+Where apps are from: a later setting counts more.
+.It Pa /usr/share/keys/pkg
+Who may sign them.
+.El
+.Sh SEE ALSO
+.Xr install 1 ,
+.Xr update 8
+.Sh BUGS
+Of the kinds of signatures, only
+.Dq fingerprints
+is supported before
+.Xr pkg 8
+is there.

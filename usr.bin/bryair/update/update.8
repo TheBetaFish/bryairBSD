@@ -47,6 +47,11 @@ and
 .Pa /usr/local ,
 and the settings of the boot loader, are only replaced if nobody changed them.
 The accounts and passwords always stay.
+So do libraries in
+.Pa /lib
+and
+.Pa /usr/lib
+that the newer version doesn't have any more, as apps may need them.
 .Ss Who makes them
 A version has a list of its files, with a signature.
 Without one that fits a key in

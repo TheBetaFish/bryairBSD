@@ -30,7 +30,7 @@ LIBADD+=	gssapi_krb5 krb5
 LIBADD+=	wrap
 .endif
 
-LIBADD+=	crypto
+LIBADD+=	bryaircrypto
 
 .include <bsd.prog.mk>
 

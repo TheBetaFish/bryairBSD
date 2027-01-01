@@ -45,6 +45,7 @@ SRCS+=	util.c
 SRCS+=	openbsd-compat/freezero.c
 
 CFLAGS+= -I ${DIST}/src -I${SRCTOP}/contrib/libcbor/src -I${.CURDIR}/../libcbor
+CFLAGS+= -I${SRCTOP}/lib/libbryaircrypto/include
 CFLAGS+= -D_FIDO_INTERNAL
 CFLAGS+= -DHAVE_ARC4RANDOM_BUF
 CFLAGS+= -DHAVE_ASPRINTF
@@ -73,7 +74,7 @@ CFLAGS+= -D_FIDO_MAJOR=1
 CFLAGS+= -D_FIDO_MINOR=14
 CFLAGS+= -D_FIDO_PATCH=0
 
-LIBADD=	crypto z
+LIBADD=	bryaircrypto z
 
 WARNS=2
 MAN=

@@ -5,7 +5,7 @@ PROG=	ssh-keygen
 SRCS=	ssh-keygen.c sshsig.c $(SKSRCS)
 PACKAGE=	ssh
 
-LIBADD=	crypto ssh
+LIBADD=	bryaircrypto ssh
 
 .include <bsd.prog.mk>
 

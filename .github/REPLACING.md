@@ -24,10 +24,11 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Boot loader | Our own, 0BSD, for UEFI and BIOS. It's in `stand/bryair` |
 | Login screen and making accounts | Our own, 0BSD, part of the desktop. Our own `pw` writes the list of accounts |
 | Small commands | 37 replaced by toybox's, see below |
-| `cat`, `getty`, `hostname`, `id`, `kill`, `killall`, `login`, `mount`, `passwd`, `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
+| `cat`, `certctl`, `fetch`, `getty`, `hostname`, `id`, `kill`, `killall`, `login`, `mount`, `passwd`, `pkg` (that gets the real one), `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
 | `install`, which gets apps | Our own, 0BSD. The apps come from FreeBSD's packages, with its `pkg`, but another source can take its place |
 | `update`, for the system itself | Our own, 0BSD, in place of `freebsd-update` and packages of the system |
-| OpenSSL, zlib and libfetch | `update` uses our own, 0BSD, mostly from bryBrowser: see `usr.bin/bryair/net`. FreeBSD's other programs still use the old ones |
+| OpenSSL | Not in the system any more. What used it has our own, 0BSD: see `usr.bin/bryair/net` and below |
+| zlib and libfetch | `update`, `fetch` and `pkg` use our own, 0BSD. FreeBSD's other programs still use the old ones |
 | `root`, instead of `sudo` or `doas` | Our own, 0BSD |
 | `box`, which apps run in | Our own, 0BSD, on top of the kernel's jails |
 | Wi-Fi and sound | The desktop's part is our own, 0BSD. The drivers and `wpa_supplicant`, which does the encryption, aren't |
@@ -60,6 +61,33 @@ Different because of that:
 - There's no `csh`. Give accounts that use it another shell before the update:
   `pw usermod NAME -s /bin/sh`.
 
+## OpenSSL
+
+Nothing in the system uses it, and it isn't in the image. `WITH_OPENSSL=yes` builds it again, but
+that makes no difference to what's here:
+
+| What | How it does without |
+| --- | --- |
+| SSH, and security keys | `lib/libbryaircrypto`: ours, with the part of OpenSSL's interface that they need. Its functions have other names inside, so that an app's OpenSSL is never mixed up with it |
+| `fetch`, `pkg`, `certctl` | Written new |
+| Wi-Fi | `wpa_supplicant` has its own code for most, and `src/crypto/bryair_ec.c` is ours for WPA3 |
+| Encrypted disks (`geli`), and zip files with a password | Ours, next to the libraries |
+| Kerberos' libraries, which are there for apps | Kerberos' own code |
+
+Apps do use OpenSSL: a lot of them load FreeBSD's. So `install` gets its two libraries with the
+first app, out of FreeBSD's packages, like any app: see `usr.bin/bryair/install/openssl.sh`.
+
+What's no longer there because of that:
+
+- SSH can't use 3DES, nor open private keys with a password in the oldest form (with `DES-EDE3`
+  in them). `ssh-keygen -p` on a system that still can makes a newer form of it. RSA keys are made with a
+  multiple of 128 bits.
+- `fetch` has no FTP, no client certificates, and no switch to trust a server blindly.
+- `ntp-keygen`, `dumpon` with encryption, and signing EFI programs.
+- Wi-Fi with a user name and password (WPA Enterprise) only works with servers that take RSA or
+  DHE for TLS 1.2.
+- libfetch has no `https`. Few apps use it.
+
 ## What our own programs still use of FreeBSD
 
 Only its C library. Nothing else of it is linked into them.
@@ -85,7 +113,7 @@ the older kinds (MD5, DES, Blowfish), set the password again with `passwd`.
 
 ## Commands
 
-Replaced by our own: `cat` `getty` `hostname` `id` `kill` `killall` `login` `mount` `passwd` `ps` `pw`
+Replaced by our own: `cat` `certctl` `fetch` `getty` `hostname` `id` `kill` `killall` `login` `mount` `passwd` `pkg` `ps` `pw`
 `pwd_mkdb` `su` `sysctl` `which`.
 `man bryair-utils` says what's different about them.
 

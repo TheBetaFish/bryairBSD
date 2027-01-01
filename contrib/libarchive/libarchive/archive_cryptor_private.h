@@ -136,6 +136,12 @@ typedef struct {
 	unsigned	encr_pos;
 } archive_crypto_ctx;
 
+#elif defined(ARCHIVE_CRYPTO_BRYAIR)	/* lib/libarchive/bryair_crypto.c */
+
+#define AES_BLOCK_SIZE	16
+#define AES_MAX_KEY_SIZE 32
+typedef struct { void *p; } archive_crypto_ctx;
+
 #else
 
 #define AES_BLOCK_SIZE	16

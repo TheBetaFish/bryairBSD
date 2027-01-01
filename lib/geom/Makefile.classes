@@ -6,9 +6,7 @@ GEOM_CLASS_DIR?=/usr/lib${COMPAT_libcompat}/geom
 
 GEOM_CLASSES=	cache
 GEOM_CLASSES+=	concat
-.if ${MK_OPENSSL} != "no"
 GEOM_CLASSES+=	eli
-.endif
 GEOM_CLASSES+=	journal
 GEOM_CLASSES+=	label
 GEOM_CLASSES+=	mirror

@@ -457,15 +457,11 @@ MK_BLUETOOTH:=	no
 MK_NLS_CATALOGS:= no
 .endif
 
+# OpenSSH, Kerberos and pkg do without it in bryairBSD.
 .if ${MK_OPENSSL} == "no"
 MK_DMAGENT:=	no
-MK_OPENSSH:=	no
 MK_OPENSSL_KTLS:=	no
-MK_KERBEROS:=	no
-MK_KERBEROS_SUPPORT:=	no
-MK_MITKRB5:=	no
 MK_LDNS:=	no
-MK_PKGBOOTSTRAP:=	no
 MK_LOADER_ZFS:=	no
 MK_ZFS:=	no
 .endif

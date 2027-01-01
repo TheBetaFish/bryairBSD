@@ -1,7 +1,12 @@
 # Makefile for ntpd.
 
+.include <src.opts.mk>
+
 SUBDIR=	libopts libntp libntpevent libparse ntpd ntpdc ntpq ntpdate \
-	ntptime ntp-keygen sntp
+	ntptime sntp
+.if ${MK_OPENSSL} != "no"
+SUBDIR+=	ntp-keygen
+.endif
 SUBDIR+=	doc
 
 SUBDIR_DEPEND_ntpd=	libntp libopts libparse

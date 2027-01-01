@@ -687,7 +687,9 @@
 #define HAVE_OPENAT 1
 
 /* Define to 1 if you have the <openssl/cmac.h> header file. */
+#ifdef OPENSSL
 #define HAVE_OPENSSL_CMAC_H 1
+#endif
 
 /* Define to 1 if the system has the type 'pid_t'. */
 #define HAVE_PID_T 1

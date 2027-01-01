@@ -53,7 +53,7 @@ CFLAGS+=	-DLIBWRAP=1
 LIBADD+=	wrap
 .endif
 
-LIBADD+=	crypto
+LIBADD+=	bryaircrypto
 
 .include <bsd.prog.mk>
 

@@ -6,7 +6,7 @@ SRCS=	ssh-keysign.c readconf.c uidswap.c $(SKSRCS)
 MAN=	ssh-keysign.8
 BINMODE=4555
 
-LIBADD=	crypto ssh
+LIBADD=	bryaircrypto ssh
 
 .include <bsd.prog.mk>
 

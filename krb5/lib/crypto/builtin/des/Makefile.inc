@@ -11,6 +11,7 @@
 
 SRCS+=	d3_aead.c \
 	d3_kysched.c \
+	des_keys.c \
 	f_aead.c \
 	f_cksum.c \
 	f_parity.c \

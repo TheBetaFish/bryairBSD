@@ -1,0 +1,115 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt FETCH 1
+.Os
+.Sh NAME
+.Nm fetch
+.Nd get files from web servers
+.Sh SYNOPSIS
+.Nm
+.Op Fl 146AadFlMmnqRrsv
+.Op Fl i Ar file
+.Op Fl o Ar file
+.Op Fl S Ar bytes
+.Op Fl T Ar seconds
+.Op Fl w Ar seconds
+.Ar URL ...
+.Sh DESCRIPTION
+.Nm
+gets the files with these addresses, which start with
+.Li https:// ,
+.Li http://
+or
+.Li file:// .
+Each is put in this folder, with the name that's at the end of its address, and
+with the time that the server says it's from.
+How far it is can be seen in a terminal, and is told otherwise when it gets
+.Dv SIGINFO
+.Pq Ic Ctrl-T
+or
+.Dv SIGUSR1 .
+.Pp
+With
+.Li https
+the server has to show a certificate that the system trusts: see
+.Xr certctl 8 .
+There's no way around that.
+.Bl -tag -width Ds
+.It Fl 1 , -one-file
+Stop after the first one that worked.
+.It Fl 4 , -ipv4-only ; Fl 6 , -ipv6-only
+Only use this kind of address.
+.It Fl A , -no-redirect
+Don't go along when the file has moved for now.
+.It Fl a , -retry
+Try again when it stops on the way.
+.It Fl d , -direct
+Use no proxy.
+.It Fl F , -force-restart
+Go on with a file that's partly there, even if the server's isn't from the same
+time.
+.It Fl i Ar file , Fl -if-modified-since Ns = Ns Ar file
+Only get it if it's newer than this file.
+.It Fl l , -symlink
+Make a link to a
+.Li file://
+instead of a copy.
+.It Fl m , M , -mirror
+Only get it if it's another size or from another time than the one that's here.
+.It Fl n , -no-mtime
+Don't set the file's time.
+.It Fl o Ar file , Fl -output Ns = Ns Ar file
+Put it there.
+If it's a folder, it goes in there, and
+.Sq -
+is the standard output.
+.It Fl q , -quiet
+Only tell what goes wrong.
+.It Fl R , -keep-output
+Keep what's there of a file when something goes wrong.
+.It Fl r , -restart
+Go on with a file that's partly there.
+.It Fl S Ar bytes , Fl -require-size Ns = Ns Ar bytes
+Don't get it if it has another size.
+.It Fl s , -print-size
+Only tell how many bytes it has.
+.It Fl T Ar seconds , Fl -timeout Ns = Ns Ar seconds
+Give up when nothing comes for this long.
+.It Fl v , -verbose
+Tell more.
+.It Fl w Ar seconds , Fl -retry-delay Ns = Ns Ar seconds
+How long to wait before trying again.
+.It Fl -ca-cert Ns = Ns Ar file
+Trust the certificates in there instead of the system's.
+.It Fl -no-proxy Ns = Ns Ar list
+Hosts to use no proxy for, or
+.Sq *
+for all.
+.It Fl -referer Ns = Ns Ar URL , Fl -user-agent Ns = Ns Ar name
+What to tell the server about where that address is from, and what's asking.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width Ds
+.It Ev HTTP_PROXY , HTTPS_PROXY , NO_PROXY
+The proxy to use, and for which hosts there's none.
+Lowercase ones count, too.
+.It Ev HTTP_REFERER , HTTP_TIMEOUT , HTTP_USER_AGENT , SSL_CA_CERT_FILE
+As the options.
+.El
+.Sh EXIT STATUS
+.Ex -std
+With
+.Fl 1
+it's 0 if one of them worked.
+.Sh EXAMPLES
+Get a file, or go on with it if it's partly there:
+.Pp
+.Dl $ fetch -r https://example.org/big.img
+.Sh SEE ALSO
+.Xr install 1 ,
+.Xr certctl 8
+.Sh BUGS
+It doesn't know FTP, client certificates, or servers that want a password other
+than with the
+.Li Basic
+way.

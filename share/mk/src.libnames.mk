@@ -12,6 +12,7 @@ __<src.libnames.mk>__:	.NOTMAIN
 .include <src.opts.mk>
 
 _PRIVATELIBS=	\
+		bryaircrypto \
 		9p \
 		atf_c \
 		atf_cxx \
@@ -348,11 +349,7 @@ _DP_cap_syslog=	nv
 _DP_casper=	nv
 # See comment by _DP_archive above
 .if ${.MAKE.OS} == "FreeBSD" || !defined(BOOTSTRAPPING)
-.if ${MK_OPENSSL} != "no"
-_DP_archive+=	crypto
-.else
 _DP_archive+=	md
-.endif
 .endif
 _DP_ctf=	spl z
 _DP_crypt=	md
@@ -374,7 +371,7 @@ _DP_fetch=	ssl crypto
 .endif
 _DP_fetch+=	md
 .if ${MK_OPENSSH} != "no"
-_DP_fido2+=	crypto z
+_DP_fido2+=	bryaircrypto z
 .endif
 _DP_fifolog=	z
 _DP_formw=	ncursesw
@@ -431,7 +428,7 @@ _DP_rtld_db=	elf procstat
 _DP_smb=	kiconv
 _DP_sqlite3=	pthread
 _DP_ssl=	pthread crypto
-_DP_ssh=	crypto crypt z
+_DP_ssh=	bryaircrypto crypt z
 .if ${MK_LDNS} != "no"
 _DP_ssh+=	ldns
 .endif
@@ -474,7 +471,7 @@ _DP_zutil=	avl geom m
 _DP_com_err=		krb5support
 _DP_gssapi_krb5=	krb5 k5crypto com_err krb5profile krb5support
 _DP_gssrpc=		gssapi_krb5 krb5 k5crypto com_err krb5support
-_DP_k5crypto=		com_err krb5support crypto
+_DP_k5crypto=		com_err krb5support
 _DP_kadm5clnt_mit=	gssrpc gssapi_krb5 krb5 k5crypto krb5support com_err krb5profile
 _DP_kadm5srv_mit=	krb5profile gssrpc gssapi_krb5 kdb5 krb5 k5crypto krb5support com_err
 _DP_kdb5=		gssrpc krb5 k5crypto com_err krb5support gssapi_krb5 krb5profile

@@ -228,7 +228,7 @@ SUBDIR.${MK_BHYVE}+=	libvmmapi
 SUBDIR.${MK_OPENMP}+=	libomp
 .endif
 .if ${MK_USB} != "no"
-SUBDIR.${MK_OPENSSH}+=	libcbor libfido2
+SUBDIR.${MK_OPENSSH}+=	libbryaircrypto libcbor libfido2
 .endif
 SUBDIR.${MK_OPENSSL}+=	libmp
 SUBDIR.${MK_PF}+=	libpfctl

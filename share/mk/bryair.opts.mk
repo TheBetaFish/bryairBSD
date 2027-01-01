@@ -72,6 +72,12 @@ LEFT_OUT_OPTIONS+= \
 	EE \
 	FREEBSD_UPDATE
 
+# The system has its own crypto: usr.bin/bryair/net and lib/libbryaircrypto. Apps that
+# need OpenSSL get it as a package, as they get everything else.
+LEFT_OUT_OPTIONS+= \
+	OPENSSL \
+	OPENSSL_KTLS
+
 # Everything else
 LEFT_OUT_OPTIONS+= \
 	ACCT \

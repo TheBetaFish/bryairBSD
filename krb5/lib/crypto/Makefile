@@ -14,7 +14,7 @@
 LIB=		k5crypto
 # SHLIB_MAJOR=	3
 LDFLAGS+=-Wl,--no-undefined
-LIBADD=	com_err krb5support crypto
+LIBADD=	com_err krb5support
 VERSION_MAP=	${.CURDIR}/version.map
 
 # XXX The following doesn't work. Even though the pathnames are the same
@@ -25,9 +25,8 @@ VERSION_MAP=	${.CURDIR}/version.map
 
 .include "${KRB5_SRCTOP}/lib/crypto/krb/Makefile.inc"
 .include "${KRB5_SRCTOP}/lib/crypto/builtin/Makefile.inc"
-.include "${KRB5_SRCTOP}/lib/crypto/openssl/Makefile.inc"
 
-# Not normally configured to use the openssl provider
+# bryairBSD uses MIT's own ciphers, and not the openssl provider
 # .include "${KRB5_SRCTOP}/lib/crypto/openssl/Makefile.inc"
 
 CFLAGS+=-I${.CURDIR:H:H}/include \
@@ -41,7 +40,6 @@ CFLAGS+=-I${.CURDIR:H:H}/include \
 	-I${KRB5_DIR}/lib/crypto/builtin/md5 \
 	-I${KRB5_DIR}/lib/crypto/builtin/sha1 \
 	-I${KRB5_DIR}/lib/crypto/builtin/sha2 \
-	-I${SRCTOP}/crypto/openssl/include \
 	-I${KRB5_OBJTOP}/util/profile
 
 .include <bsd.lib.mk>

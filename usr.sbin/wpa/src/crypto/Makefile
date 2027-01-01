@@ -22,7 +22,17 @@ SRCS=	aes-siv.c \
 	sha512.c
 .else
 SRCS=	crypto_internal.c \
-	random.c
+	aes-siv.c \
+	random.c \
+	sha256-kdf.c \
+	sha256-tlsprf.c \
+	sha384-kdf.c \
+	sha512-kdf.c
+
+NET=	${SRCTOP}/usr.bin/bryair/net
+SRCS+=	bryair_ec.c base.c big.c hash.c nist.c
+.PATH:	${NET}
+CFLAGS.bryair_ec.c+=	-I${NET}
 .endif
 
 .if defined(TLS_FUNCS)

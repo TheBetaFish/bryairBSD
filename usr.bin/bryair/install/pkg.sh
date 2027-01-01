@@ -102,6 +102,7 @@ ready()
 		}
 		libraries
 	fi
+	/usr/libexec/bryair/openssl get > $LOG 2>&1 || tail -n 5 $LOG >&2
 	[ -z "$TTY" ] || printf '  Looking at the list of apps'
 	pkg update -q -r $FROM > $LOG 2>&1
 	good=$?
@@ -189,6 +190,7 @@ update)
 	ready
 	run upgrade -U -r $FROM
 	status=$?
+	/usr/libexec/bryair/openssl new > $LOG 2>&1 || tail -n 5 $LOG >&2
 	libraries
 	exit $status
 	;;

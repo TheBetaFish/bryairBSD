@@ -423,6 +423,22 @@ line_add(enum what what, const struct entry *e, const struct stat *st)
 	snprintf(l->path, sizeof(l->path), "%s", e->path);
 }
 
+/* Apps use the system's libraries, so those that aren't made any more stay: an app
+ * that needs one would stop working. */
+static bool
+for_apps(const char *path)
+{
+	static const char *const dirs[] = { "/lib/lib", "/usr/lib/lib" };
+	size_t i;
+
+	for (i = 0; i < nitems(dirs); i++)
+		if (strncmp(path, dirs[i], strlen(dirs[i])) == 0 &&
+		    strchr(path + strlen(dirs[i]), '/') == NULL &&
+		    strstr(path, ".so.") != NULL)
+			return strncmp(path, "/usr/lib/libprivate", 19) != 0;
+	return false;
+}
+
 /* What has to be done: the lines of the plan, and what each file needs */
 static const char *
 compare_all(void)
@@ -476,7 +492,7 @@ compare_all(void)
 
 		if (e->kind == 'd' || index_find(&there, e->path) != NULL ||
 		    lstat(at("%s", e->path), &st) < 0 || S_ISDIR(st.st_mode) ||
-		    (e->own && !as_it_was(e, &st)))
+		    (e->own && !as_it_was(e, &st)) || for_apps(e->path))
 			continue;
 		line_add(GONE, e, &st);
 	}

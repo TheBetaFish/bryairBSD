@@ -77,6 +77,10 @@ typedef EVP_MAC_CTX *archive_hmac_sha1_ctx;
 typedef	HMAC_CTX* archive_hmac_sha1_ctx;
 #endif
 
+#elif defined(ARCHIVE_CRYPTO_BRYAIR)	/* lib/libarchive/bryair_crypto.c */
+
+typedef struct { void *p; } archive_hmac_sha1_ctx;
+
 #else
 
 typedef int archive_hmac_sha1_ctx;

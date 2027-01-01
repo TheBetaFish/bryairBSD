@@ -30,7 +30,6 @@ SRCS=	archive_acl.c					\
 	archive_check_magic.c				\
 	archive_cmdline.c				\
 	archive_crc32.c					\
-	archive_cryptor.c				\
 	archive_disk_acl_freebsd.c			\
 	archive_digest.c				\
 	archive_entry.c					\
@@ -40,7 +39,6 @@ SRCS=	archive_acl.c					\
 	archive_entry_stat.c				\
 	archive_entry_strmode.c				\
 	archive_entry_xattr.c				\
-	archive_hmac.c					\
 	archive_match.c					\
 	archive_options.c				\
 	archive_pack_dev.c				\
@@ -149,6 +147,16 @@ SRCS=	archive_acl.c					\
 	archive_write_set_passphrase.c			\
 	archive_write_set_options.c			\
 	filter_fork_posix.c
+
+# bryair_crypto.c is instead of archive_cryptor.c and archive_hmac.c, which need
+# a library.
+NET=	${SRCTOP}/usr.bin/bryair/net
+.PATH:	${NET}
+SRCS+=	bryair_crypto.c base.c cipher.c hash.c
+.for _f in bryair_crypto base cipher hash
+CFLAGS.${_f}.c+=	-I${NET} -fvisibility=hidden
+.endfor
+CFLAGS.cipher.c+=	-Wno-cast-align -Wno-system-headers
 
 # Man pages to be installed.
 MAN=	archive_entry.3					\

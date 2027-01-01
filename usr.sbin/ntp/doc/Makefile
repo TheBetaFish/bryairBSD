@@ -22,7 +22,10 @@ FILES=	access.html accopt.html assoc.html audio.html authentic.html \
 .endif
 
 MAN=	ntp.conf.5 ntp.keys.5
-MAN+=	ntp-keygen.8 ntpd.8 ntpdate.8 ntpdc.8 ntpq.8 ntptime.8 sntp.8
+MAN+=	ntpd.8 ntpdate.8 ntpdc.8 ntpq.8 ntptime.8 sntp.8
+.if ${MK_OPENSSL} != "no"
+MAN+=	ntp-keygen.8
+.endif
 
 CLEANFILES=	ntp.conf.5 ntp.keys.5
 CLEANFILES+=	ntp-keygen.8 ntpd.8 ntpdc.8 ntpq.8 sntp.8

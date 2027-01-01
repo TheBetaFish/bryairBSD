@@ -14,14 +14,7 @@ CFLAGS+=	-I${_LIBARCHIVEDIR}/libarchive
 CFLAGS+=	-I${_LIBARCHIVEDIR}/libarchive_fe
 CFLAGS+=	-I${SRCTOP}/sys/contrib/zstd/lib
 
-.if ${MK_OPENSSL} != "no"
-CFLAGS+=	-DWITH_OPENSSL
-CFLAGS+=	-DOPENSSL_API_COMPAT=0x10100000L
-LIBADD+=	crypto
-CFLAGS.archive_hmac.c+=-Wno-error=cast-qual
-.else
 LIBADD+=	md
-.endif
 
 .if ${MK_ICONV} != "no"
 # TODO: This can be changed back to CFLAGS once iconv works correctly

@@ -5,7 +5,7 @@ PROG=	ssh-agent
 SRCS=	ssh-agent.c ssh-pkcs11-client.c $(SKSRCS)
 PACKAGE=	ssh
 
-LIBADD=	crypto ssh
+LIBADD=	bryaircrypto ssh
 
 .if defined(LOCALBASE)
 CFLAGS+= -DDEFAULT_PKCS11_WHITELIST='"/usr/lib*/*,${LOCALBASE}/lib*/*"'

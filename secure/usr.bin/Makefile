@@ -3,9 +3,9 @@
 SUBDIR=
 .if ${MK_OPENSSL} != "no"
 SUBDIR+=openssl
+.endif
 .if ${MK_OPENSSH} != "no"
 SUBDIR+=scp sftp ssh ssh-add ssh-agent ssh-keygen ssh-keyscan
-.endif
 .endif
 
 SUBDIR.${MK_TESTS}+= tests

@@ -22,7 +22,7 @@
 #define CONSTRUCTOR_ATTR_WORKS 1
 
 /* Define to use OpenSSL crypto library */
-#define CRYPTO_OPENSSL 1
+/* #undef CRYPTO_OPENSSL */
 
 /* Define to default ccache name */
 #define DEFCCNAME "FILE:/tmp/krb5cc_%{uid}"

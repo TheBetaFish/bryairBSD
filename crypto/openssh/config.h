@@ -525,7 +525,7 @@
 /* #undef HAVE_ETC_DEFAULT_LOGIN */
 
 /* Define to 1 if you have the 'EVP_chacha20' function. */
-#define HAVE_EVP_CHACHA20 1
+/* #undef HAVE_EVP_CHACHA20 */
 
 /* Define to 1 if you have the 'EVP_CIPHER_CTX_get_iv' function. */
 /* #undef HAVE_EVP_CIPHER_CTX_GET_IV */
@@ -2013,7 +2013,7 @@
 /* #undef USE_LINUX_AUDIT */
 
 /* Enable OpenSSL engine support */
-#define USE_OPENSSL_ENGINE 1
+/* #undef USE_OPENSSL_ENGINE */
 
 /* Define if you want to enable PAM support */
 #define USE_PAM 1

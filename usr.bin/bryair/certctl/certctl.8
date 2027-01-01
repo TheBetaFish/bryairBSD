@@ -1,0 +1,125 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt CERTCTL 8
+.Os
+.Sh NAME
+.Nm certctl
+.Nd say which certificates are trusted
+.Sh SYNOPSIS
+.Nm
+.Op Fl lv
+.Cm list
+.Nm
+.Op Fl lv
+.Cm untrusted
+.Nm
+.Op Fl BnUv
+.Op Fl D Ar destdir
+.Op Fl d Ar distbase
+.Op Fl M Ar metalog
+.Cm rehash
+.Nm
+.Op Fl nv
+.Cm untrust Ar
+.Nm
+.Op Fl nv
+.Cm trust Ar
+.Sh DESCRIPTION
+When a program connects to a server, the server shows a certificate, which is
+signed by somebody that the system trusts.
+.Nm
+makes the list of those.
+.Bl -tag -width untrusted
+.It Cm list
+Show the ones that are trusted.
+.It Cm untrusted
+Show the ones that aren't, and won't be, even if they're among the others, too.
+.It Cm rehash
+Make the lists again from the folders with certificates.
+Do this after adding or removing one there.
+.It Cm trust
+Add the ones in the files to the list.
+.It Cm untrust
+Take the ones in the files off the list, and don't trust them from now on.
+.El
+.Pp
+What
+.Cm trust
+and
+.Cm untrust
+do only lasts until the next
+.Cm rehash ,
+which an update does, too.
+To keep it, put the file into
+.Pa /usr/local/share/certs
+or
+.Pa /usr/local/share/certs/untrusted ,
+and use
+.Cm rehash .
+.Pp
+The options are:
+.Bl -tag -width "-D destdir"
+.It Fl B
+Don't write the file with all of them.
+.It Fl D Ar destdir
+Do it for the system in that folder, and not for the one that's running.
+.It Fl d Ar distbase
+The system's own files are below this, in
+.Ar destdir .
+.It Fl l
+Show which files they are in.
+.It Fl M Ar metalog
+Add what's written to this list, as
+.Xr mtree 8
+has it.
+.It Fl n
+Change nothing.
+.It Fl U
+Don't make the files root's, but say so in the list of
+.Fl M ,
+which is
+.Pa METALOG
+in
+.Ar destdir
+then, if nothing else is given.
+.It Fl v
+Say what's done.
+.El
+.Sh ENVIRONMENT
+These change where things are.
+Lists of folders have a colon between them.
+.Bl -tag -width UNTRUSTDESTDIR
+.It Ev DESTDIR , DISTBASE
+The same as
+.Fl D
+and
+.Fl d .
+.It Ev LOCALBASE
+Used in place of
+.Pa /usr/local .
+.It Ev TRUSTPATH , UNTRUSTPATH
+Where to look for certificates.
+.It Ev TRUSTDESTDIR , UNTRUSTDESTDIR
+The folders that are made from them.
+.It Ev BUNDLE
+The file that's made from them.
+.El
+.Sh FILES
+.Bl -tag -width "/usr/share/certs/untrusted" -compact
+.It Pa /usr/share/certs/trusted
+what the system comes with
+.It Pa /usr/share/certs/untrusted
+and what it doesn't trust
+.It Pa /usr/local/share/certs
+your own, and those of apps
+.It Pa /etc/ssl/cert.pem
+all that are trusted, for programs
+.It Pa /etc/ssl/certs
+the same with a file for each, which is named by whom it's for
+.It Pa /etc/ssl/untrusted
+those that aren't
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr fetch 1
