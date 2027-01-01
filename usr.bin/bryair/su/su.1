@@ -1,0 +1,107 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt SU 1
+.Os
+.Sh NAME
+.Nm su
+.Nd go on as another user
+.Sh SYNOPSIS
+.Nm
+.Op Fl
+.Op Fl flms
+.Op Fl c Ar class
+.Op Ar user Op Ar argument ...
+.Sh DESCRIPTION
+.Nm
+asks for the password of
+.Ar user
+and starts their shell.
+Without a name, that's root.
+To run a single command as root,
+.Xr root 1
+is easier, and it asks for your own password.
+.Pp
+What comes after the
+.Ar user
+is for the shell, so
+.Fl c
+there gives it a command.
+.Pp
+Only members of the group
+.Ql wheel
+can become root.
+root can become anybody without a password.
+.Pp
+The folder stays the same, and so does the environment, except for
+.Ev HOME ,
+.Ev SHELL ,
+.Ev USER
+and
+.Ev LOGNAME .
+The last two don't change for root.
+.Pp
+The options are:
+.Bl -tag -width "-c class"
+.It Fl l , Fl
+Like a new login: in the user's home folder, with the limits and the environment of their
+class in
+.Xr login.conf 5 ,
+and nothing of the old environment but
+.Ev TERM .
+.It Fl m
+Keep all of the environment, and use your own shell.
+If the user's shell isn't in
+.Xr shells 5 ,
+only root can do that.
+This is how to run something as an account that isn't for logging in.
+.It Fl c Ar class
+Take the limits of this class instead of the user's.
+Only root can do that.
+It has to come before the
+.Ar user .
+.It Fl f
+.Xr csh 1
+doesn't read
+.Pa .cshrc .
+.It Fl s
+Take on the user's label of
+.Xr mac 4
+too, and fail if that doesn't work.
+.El
+.Pp
+The later one of
+.Fl l
+and
+.Fl m
+counts.
+.Pp
+Nobody can become a user whose account is locked or has expired, or who may not log in now
+or here because of
+.Xr login.access 5
+or their class, not even root.
+.Sh FILES
+.Bl -tag -width /var/log/auth.log -compact
+.It Pa /var/log/auth.log
+who became whom, and who didn't
+.El
+.Sh EXIT STATUS
+That of the shell.
+It's 1 if
+.Nm
+fails, 127 if there's no such shell, and 126 if it can't be started.
+.Sh EXAMPLES
+Work as fred, like after a login:
+.Dl su - fred
+.Pp
+Run one command as fred:
+.Dl su fred -c 'ls -l /home/fred'
+.Pp
+and as an account without a shell:
+.Dl su -m nobody -c id
+.Sh SEE ALSO
+.Xr login 1 ,
+.Xr root 1 ,
+.Xr sh 1 ,
+.Xr group 5 ,
+.Xr login.conf 5 ,
+.Xr bryair-utils 7

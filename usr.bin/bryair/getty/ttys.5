@@ -1,0 +1,79 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt TTYS 5
+.Os
+.Sh NAME
+.Nm ttys
+.Nd which terminals there are, and what runs on them
+.Sh DESCRIPTION
+.Xr init 8
+reads
+.Pa /etc/ttys
+to know on which terminals somebody can log in.
+Each line is for one, and has these fields with blanks or tabs between them:
+.Bl -enum
+.It
+The name of the terminal in
+.Pa /dev .
+.It
+What to run there.
+That's nearly always
+.Xr getty 8
+with the kind of terminal, and has to be in quotes as it's more than one word.
+.Xr init 8
+adds the name of the terminal.
+.Ql none
+is nothing.
+.It
+The type of the terminal, which
+.Xr login 1
+puts into
+.Ev TERM .
+.It
+And then any of these words:
+.Bl -tag -width onifconsole
+.It Cm on , off
+whether it's used at all
+.It Cm onifexists
+only if there is such a device.
+.It Cm onifconsole
+only if the kernel writes its messages there
+.It Cm secure
+root can log in there.
+In single user mode, a
+.Ql console
+that isn't secure asks for the password of root.
+.It Cm insecure
+root can't.
+It's the same without either of them.
+.It Cm dialup
+it's at the end of a phone line
+.It Cm window= Ns Ar command
+run this first
+.It Cm group= Ns Ar name
+a name for several terminals together, which
+.Xr login.conf 5
+can use
+.El
+.El
+.Pp
+What's after
+.Ql #
+is a comment.
+.Pp
+To make a change work, tell
+.Xr init 8
+to read the file again:
+.Dl kill -HUP 1
+.Sh EXAMPLES
+.Bd -literal
+ttyv0	"/usr/libexec/getty Pc"		xterm	onifexists secure
+ttyu0	"/usr/libexec/getty 3wire"	vt100	onifconsole secure
+.Ed
+.Sh SEE ALSO
+.Xr login 1 ,
+.Xr getttyent 3 ,
+.Xr gettytab 5 ,
+.Xr login.conf 5 ,
+.Xr getty 8 ,
+.Xr init 8

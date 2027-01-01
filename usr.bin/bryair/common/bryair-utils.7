@@ -30,6 +30,7 @@ which is
 These took the place of the ones of
 .Fx :
 .Xr cat 1 ,
+.Xr getty 8 ,
 .Xr hostname 1 ,
 .Xr id 1 ,
 .Xr kill 1 ,
@@ -40,22 +41,31 @@ These took the place of the ones of
 .Xr ps 1 ,
 .Xr pw 8 ,
 .Xr pwd_mkdb 8 ,
+.Xr su 1 ,
 .Xr sysctl 8
 and
 .Xr which 1 .
 Those are still in
 .Pa /rescue ,
 except for
+.Cm getty ,
 .Cm killall ,
 .Cm login ,
 .Cm passwd ,
 .Cm pw ,
-.Cm pwd_mkdb
+.Cm pwd_mkdb ,
+.Cm su
 and
 .Cm which .
 .Pp
 This is different:
 .Bl -tag -width sysctl
+.It Cm getty
+It doesn't dial, answer calls, notice PPP or guess the speed, and the settings of
+.Xr gettytab 5
+for that have no effect.
+.Pa /etc/gettytab
+only has the entries that are still good for something.
 .It Cm killall
 A script is found by its own name.
 .It Cm login
@@ -115,6 +125,21 @@ Passwords of groups are stored with SHA-512.
 .It Cm pwd_mkdb
 .Fl u
 makes everything, and a time that isn't a number is an error.
+.It Cm su
+.Xr pam 8
+isn't used, so
+.Pa /etc/pam.d/su
+changes nothing.
+The shell takes the place of
+.Cm su ,
+which doesn't wait behind it.
+It has its own name, and not
+.Ql su .
+.Ev LOGNAME
+changes together with
+.Ev USER .
+Passwords and records are like with
+.Cm login .
 .It Cm sysctl
 With
 .Fl a ,

@@ -1,0 +1,196 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt GETTYTAB 5
+.Os
+.Sh NAME
+.Nm gettytab
+.Nd kinds of terminals for getty
+.Sh DESCRIPTION
+Each entry of
+.Pa /etc/gettytab
+says how
+.Xr getty 8
+treats one kind of terminal.
+The file looks like
+.Xr termcap 5 :
+names with
+.Ql |
+between them, and then settings with
+.Ql \&:
+between them.
+What an entry doesn't say is taken from the one called
+.Ql default .
+.Pp
+There are three kinds of settings:
+.Bl -tag -width "sp#9600" -compact
+.It Li np
+is switched on, and
+.Li np@
+is off, even if the default has it
+.It Li sp#9600
+is a number
+.It Li "lm=Name: "
+is a text, where
+.Ql \eE
+is escape,
+.Ql \en
+a new line,
+.Ql \er
+a return,
+.Ql ^A
+control-A and
+.Ql \e072
+a colon
+.El
+.Pp
+.Li tc=Pc
+at the end goes on with the entry
+.Ql \&Pc .
+.Ss What is shown
+.Bl -tag -width XXXX -compact
+.It Li cl
+this first, to clear the screen.
+A number at the beginning is how many milliseconds that takes.
+.It Li if
+then what's in this file
+.It Li iM
+then what this program prints
+.It Li im
+then this text
+.It Li lm
+and the question, which is
+.Ql "login: "
+.It Li co
+start a new line after the question
+.It Li de
+wait for so many seconds before all that, and forget what was typed
+.El
+.Pp
+In
+.Li if ,
+.Li im
+and
+.Li lm
+these are filled in:
+.Bl -tag -width XXXX -compact
+.It Li %h
+the name of the computer, or what
+.Li hn
+says.
+.Li he
+is a regular expression for the part of it that's shown: what's in its first
+parentheses, or all that it fits.
+.It Li %t
+the terminal
+.It Li %d
+date and time, as
+.Li df
+says in the way of
+.Xr strftime 3 ,
+in the language
+.Li Lo
+.It Li "%s %r %v %m"
+name, release and version of the system, and the kind of computer, see
+.Xr uname 1
+.It Li %%
+.Ql %
+.El
+.Ss What happens then
+.Bl -tag -width XXXX -compact
+.It Li al
+log in this user without asking anything
+.It Li to
+end after so many seconds without a name
+.It Li lo
+run this instead of
+.Pa /usr/bin/login .
+It gets
+.Fl p
+and the name, or
+.Fl fp
+if nobody was asked.
+.It Li tt
+the type of the terminal, for
+.Ev TERM .
+Without it that's the one in
+.Xr ttys 5 .
+.It Li ev
+more for the environment, such as
+.Ql TZ=UTC,EDITOR=bedit
+.It Li nx
+go on with this entry after a break.
+That's for lines whose speed isn't known.
+.El
+.Ss The line
+.Bl -tag -width XXXX -compact
+.It Li sp
+the speed.
+0 leaves it as it is.
+.Li is
+and
+.Li os
+are for only one direction.
+.It Li nc
+don't wait until the other side says that it's there
+.It Li np
+eight bits and no parity, which is also what it is if nothing is said
+.It Li "ep op ap"
+seven bits with even parity, with odd parity, and with one that isn't checked
+.It Li hw
+stop each other with the wires RTS and CTS
+.It Li mb
+stop when the other side says that it isn't there
+.It Li hc
+don't hang up at the end
+.El
+.Ss The modes
+These are how
+.Xr login 1
+finds the terminal.
+.Bl -tag -width XXXX -compact
+.It Li ht
+it knows tabs
+.It Li ec
+don't show what's typed
+.It Li xc
+don't show control characters as
+.Ql ^X
+.It Li pe
+it's a printer, so show what gets removed
+.It Li dx
+after
+.Ic ^S ,
+only
+.Ic ^Q
+goes on
+.It Li "er we kl"
+the keys that remove a letter, a word and everything
+.It Li "in qu su ds et"
+the keys to interrupt, quit, stop, stop later, and for the end
+.It Li "xf xn ln rp fl"
+the keys to hold the output, go on with it, take the next one literally, show the line
+again, and throw the output away
+.It Li bk
+one more that ends a line
+.It Li "c2 i2 l2 o2"
+all the control, input, local and output flags of
+.Xr termios 4
+as a number.
+.Ql 0x
+is before hexadecimal ones, and
+.Ql 0
+before octal ones.
+.El
+.Sh EXAMPLES
+The terminal of a shop that always belongs to the same user:
+.Bd -literal -offset indent
+shop:\e
+	:al=till:im=Welcome to %h\er\en:tc=Pc:
+.Ed
+.Sh SEE ALSO
+.Xr login 1 ,
+.Xr termios 4 ,
+.Xr termcap 5 ,
+.Xr ttys 5 ,
+.Xr bryair-utils 7 ,
+.Xr getty 8

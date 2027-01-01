@@ -26,9 +26,19 @@ long long class_number(const struct user_class *c, const char *what,
 long long class_time(const struct user_class *c, const char *what,
     long long otherwise);
 
-/* Groups, limits, priority and the rest, and then for good not root any more unless the
- * user is. What goes wrong is in the log. */
-bool user_become(const struct user_class *c, const struct passwd *pw);
+/* Besides the user ID, the groups and the name of the class */
+enum {
+	USER_LIMITS = 1,	/* and the priority and the processors */
+	USER_MASK = 2,		/* umask(2) */
+	USER_LABEL = 4,		/* of mac(4) */
+	USER_OWN = 8,		/* what ~/.login_conf changes of these */
+	USER_ALL = 15,
+};
+
+/* This process is that user's then, and for good not root's any more unless the user is.
+ * What goes wrong is in the log. */
+bool user_become(const struct user_class *c, const struct passwd *pw,
+    unsigned what);
 /* PATH, LANG and what else login.conf has for the environment, and then what the user's
  * own ~/.login_conf has. To be called as the user. */
 void user_environment(const struct user_class *c, const struct passwd *pw);

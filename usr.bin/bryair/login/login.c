@@ -31,6 +31,7 @@
 
 #include "access.h"
 #include "accounts.h"
+#include "name.h"
 #include "password.h"
 #include "user.h"
 
@@ -78,16 +79,6 @@ no_op(int signal)
 }
 
 /* ---- Who is it? ---- */
-
-/* Names with other letters can't be accounts, and would only do harm in the log. */
-static bool
-name_fits(const char *name)
-{
-	for (const char *p = name; *p; p++)
-		if (*p <= ' ' || *p > '~' || *p == ':' || *p == '/')
-			return false;
-	return *name && *name != '-' && strlen(name) < MAXLOGNAME;
-}
 
 static void
 ask_name(char *name, size_t size, const char *prompt)
@@ -394,7 +385,7 @@ run_shell(const struct user_class *c, const struct passwd *pw, bool keep,
 	sigemptyset(&all);
 	sigprocmask(SIG_SETMASK, &all, NULL);
 
-	if (!user_become(c, pw))
+	if (!user_become(c, pw, USER_ALL))
 		errx(1, "couldn't become %s", pw->pw_name);
 	/* From here on it's the user who opens things. */
 	new_environment(c, pw, keep);

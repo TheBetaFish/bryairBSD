@@ -43,7 +43,7 @@ user_fits(const char *word, const struct passwd *pw, const struct place *at)
 static bool
 place_fits(const char *word, const struct passwd *pw, const struct place *at)
 {
-	const char *from = at->host ? at->host : at->tty;
+	const char *from = at->host ? at->host : at->tty ? at->tty : "";
 	size_t n = strlen(word), m = strlen(from);
 
 	(void)pw;
@@ -205,6 +205,20 @@ class_refuses(const struct user_class *c, const char *what,
 }
 
 const char *
+access_refused_to(const struct user_class *c, const struct passwd *pw,
+    const struct place *at)
+{
+	if (pw->pw_expire && time(NULL) >= pw->pw_expire)
+		return "This account has expired.";
+	if ((at->tty && class_refuses(c, "ttys", tty_matches, at)) ||
+	    (at->host && class_refuses(c, "host", host_matches, at)))
+		return "You may not log in from here.";
+	if (class_refuses(c, "times", time_matches, at))
+		return "You may not log in at this time.";
+	return table_refuses(pw, at);
+}
+
+const char *
 access_refused(const struct user_class *c, const struct passwd *pw,
     const struct place *at)
 {
@@ -214,12 +228,5 @@ access_refused(const struct user_class *c, const struct passwd *pw,
 	if (!pw->pw_uid && (!(t = getttynam(at->tty)) || !(t->ty_status &
 	    TTY_SECURE)))
 		return "root can't log in on this terminal.";
-	if (pw->pw_expire && time(NULL) >= pw->pw_expire)
-		return "This account has expired.";
-	if (class_refuses(c, "ttys", tty_matches, at) ||
-	    (at->host && class_refuses(c, "host", host_matches, at)))
-		return "You may not log in from here.";
-	if (class_refuses(c, "times", time_matches, at))
-		return "You may not log in at this time.";
-	return table_refuses(pw, at);
+	return access_refused_to(c, pw, at);
 }

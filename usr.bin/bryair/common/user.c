@@ -326,13 +326,15 @@ open_own(struct user_class *own, const struct passwd *pw)
 }
 
 bool
-user_become(const struct user_class *c, const struct passwd *pw)
+user_become(const struct user_class *c, const struct passwd *pw, unsigned what)
 {
 	struct user_class own;
 
-	set_limits(c);
-	set_priority(c, "0");
-	set_processors(c);
+	if (what & USER_LIMITS) {
+		set_limits(c);
+		set_priority(c, "0");
+		set_processors(c);
+	}
 	if (setloginclass(c->record ? c->name : "default"))
 		syslog(LOG_WARNING, "class %s: %m", c->name);
 	if (setgid(pw->pw_gid) || initgroups(pw->pw_name, pw->pw_gid)) {
@@ -340,7 +342,7 @@ user_become(const struct user_class *c, const struct passwd *pw)
 		return false;
 	}
 	/* Last, as it can take away the right to do the others */
-	if (!set_label(c))
+	if ((what & USER_LABEL) && !set_label(c))
 		return false;
 	if (setuid(pw->pw_uid)) {
 		syslog(LOG_ERR, "becoming %s: %m", pw->pw_name);
@@ -352,7 +354,10 @@ user_become(const struct user_class *c, const struct passwd *pw)
 		syslog(LOG_ERR, "%s: still has other rights", pw->pw_name);
 		return false;
 	}
-	set_mask(c);
+	if (what & USER_MASK)
+		set_mask(c);
+	if (!(what & USER_OWN))
+		return true;
 	/* They can't give themselves more, as that's for root. */
 	open_own(&own, pw);
 	if (own.record) {

@@ -24,7 +24,7 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Boot loader | Our own, 0BSD, for UEFI and BIOS. It's in `stand/bryair` |
 | Login screen and making accounts | Our own, 0BSD, part of the desktop. Our own `pw` writes the list of accounts |
 | Small commands | 37 replaced by toybox's, see below |
-| `cat`, `hostname`, `id`, `kill`, `killall`, `login`, `mount`, `passwd`, `ps`, `pw`, `pwd_mkdb`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
+| `cat`, `getty`, `hostname`, `id`, `kill`, `killall`, `login`, `mount`, `passwd`, `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
 | `install`, which gets apps | Our own, 0BSD. The apps come from FreeBSD's packages, with its `pkg`, but another source can take its place |
 | `update`, for the system itself | Our own, 0BSD, in place of `freebsd-update` and packages of the system |
 | OpenSSL, zlib and libfetch | `update` uses our own, 0BSD, mostly from bryBrowser: see `usr.bin/bryair/net`. FreeBSD's other programs still use the old ones |
@@ -44,13 +44,14 @@ Only its C library. Nothing else of it is linked into them.
 `pw`, `passwd` and `pwd_mkdb` write the accounts with `common/people.c`. It also makes the two
 databases that the C library looks them up in, as `pwd.h` and FreeBSD's own files show them.
 `login` does what the limits and settings in `/etc/login.conf` say by itself, in
-`common/user.c`, and `root` uses the same.
+`common/user.c`, and `root` and `su` use the same. `getty` has a table of terminals of its own,
+`/etc/gettytab`, with the same names in it.
 
 Passwords are checked by our own `common/password.c`, and `common/jails.c` asks the kernel
 about jails, in `usr.bin/bryair`. toybox doesn't need them either, as its `mkpasswd` is left
 out. The two libraries are still in the system, for FreeBSD's programs that use them:
 
-- libcrypt: `init`, PAM (for `su`, `sshd` and `cron`), `chpass`, `newgrp`, `csh`, `crypt`, and its SSH
+- libcrypt: `init`, PAM (for `sshd` and `cron`), `chpass`, `newgrp`, `csh`, `crypt`, and its SSH
 - libjail: `jail`, `jls`, `jexec`, `ifconfig`, `route`, `arp`, `netstat`, `sockstat`, `top`,
   `pgrep`, `pkill`, `cpuset`, `pkg`, `zfs`, `bectl`, `ipfw` and a few rare ones
 
@@ -61,8 +62,8 @@ the older kinds (MD5, DES, Blowfish), set the password again with `passwd`.
 
 ## Commands
 
-Replaced by our own: `cat` `hostname` `id` `kill` `killall` `login` `mount` `passwd` `ps` `pw`
-`pwd_mkdb` `sysctl` `which`.
+Replaced by our own: `cat` `getty` `hostname` `id` `kill` `killall` `login` `mount` `passwd` `ps` `pw`
+`pwd_mkdb` `su` `sysctl` `which`.
 `man bryair-utils` says what's different about them.
 
 Replaced by toybox's: `basename` `comm` `cut` `dirname` `echo` `expand` `false` `fsync` `groups`

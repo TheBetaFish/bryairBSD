@@ -397,7 +397,7 @@ main(int argc, char **argv)
 		errx(1, "%s: this account has just changed", target);
 	explicit_bzero(pw->pw_passwd, strlen(pw->pw_passwd));
 	class_open(&class, pw);
-	if (!user_become(&class, pw))
+	if (!user_become(&class, pw, USER_ALL))
 		errx(1, "couldn't become %s", to.name);
 	closelog();
 	if (argc) {

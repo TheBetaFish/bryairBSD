@@ -1,0 +1,65 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 1, 2027
+.Dt GETTY 8
+.Os
+.Sh NAME
+.Nm getty
+.Nd ask for a user name on a terminal
+.Sh SYNOPSIS
+.Nm
+.Op Ar type Op Ar tty
+.Sh DESCRIPTION
+.Nm
+opens a terminal, shows which computer this is, and asks for a user name.
+Then it goes on as
+.Xr login 1 ,
+which asks for the password.
+.Pp
+.Xr init 8
+runs one on each terminal that
+.Xr ttys 5
+lists, and another one whenever that ends.
+.Pp
+.Ar tty
+is the name of the terminal in
+.Pa /dev .
+Without it, or with
+.Ql - ,
+it's the one that's the input already.
+Programs that still have a terminal open from before lose it.
+.Pp
+.Ar type
+is an entry of
+.Xr gettytab 5 ,
+which says how fast the line is and what's shown there.
+Without it, or if there's no such entry, that's the one called
+.Ql default .
+.Pp
+While a name is typed, the usual keys work:
+.Ic ^W
+removes a word,
+.Ic ^U
+everything,
+and
+.Ic ^C
+starts again.
+.Sh FILES
+.Bl -tag -width /etc/gettytab -compact
+.It Pa /etc/gettytab
+kinds of terminals
+.It Pa /etc/issue
+shown before the question, if it's there
+.It Pa /etc/ttys
+terminals, and what runs on them
+.El
+.Sh DIAGNOSTICS
+Problems are in
+.Pa /var/log/auth.log .
+.Nm
+waits for five seconds before it ends then.
+.Sh SEE ALSO
+.Xr login 1 ,
+.Xr gettytab 5 ,
+.Xr ttys 5 ,
+.Xr bryair-utils 7 ,
+.Xr init 8

@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: 0BSD
+#
+# Kinds of terminals for getty(8). gettytab(5) says what the letters mean, and ttys(5)
+# which terminal is of which kind.
+
+# What the others don't say
+default:\
+	:im=\r\nbryairBSD/%m (%h) (%t)\r\n\r\n:if=/etc/issue:sp#9600:
+
+# A screen and a keyboard
+P|Pc|Pc console:\
+	:ht:np:sp#9600:
+
+# A serial line that says when somebody is there. With "std" the speed stays as it is.
+std:\
+	:np:sp#0:
+c|std.300|300-baud:\
+	:np:sp#300:
+d|std.600|600-baud:\
+	:np:sp#600:
+f|std.1200|1200-baud:\
+	:np:sp#1200:
+6|std.2400|2400-baud:\
+	:np:sp#2400:
+7|std.4800|4800-baud:\
+	:np:sp#4800:
+2|std.9600|9600-baud:\
+	:np:sp#9600:
+g|std.19200|19200-baud:\
+	:np:sp#19200:
+std.38400|38400-baud:\
+	:np:sp#38400:
+std.57600|57600-baud:\
+	:np:sp#57600:
+std.115200|115200-baud:\
+	:np:sp#115200:
+std.230400|230400-baud:\
+	:np:sp#230400:
+
+# One with only three wires, which can't say that
+3wire:\
+	:np:nc:sp#0:
+3wire.9600|9600-3wire|local.9600:\
+	:np:nc:sp#9600:
+3wire.19200|19200-3wire:\
+	:np:nc:sp#19200:
+3wire.38400|38400-3wire:\
+	:np:nc:sp#38400:
+3wire.57600|57600-3wire:\
+	:np:nc:sp#57600:
+3wire.115200|115200-3wire:\
+	:np:nc:sp#115200:
+3wire.230400|230400-3wire:\
+	:np:nc:sp#230400:
+
+# Nobody is asked who they are. Whoever gets to this terminal is root.
+al.Pc:\
+	:al=root:tc=Pc:
+autologin|al.9600:\
+	:al=root:tc=std.9600:
+al.19200:\
+	:al=root:tc=std.19200:
+al.38400:\
+	:al=root:tc=std.38400:
+al.57600:\
+	:al=root:tc=std.57600:
+al.115200:\
+	:al=root:tc=std.115200:
+al.230400:\
+	:al=root:tc=std.230400:
