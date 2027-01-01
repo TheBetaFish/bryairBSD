@@ -21,6 +21,11 @@ SUBDIR=	build-tools compile_et .WAIT \
 .include "${SRCTOP}/usr.bin/bryair/left-out.mk"
 .for _cmd in ${OUT_KRB5_UTIL}
 SUBDIR:=	${SUBDIR:N${_cmd}}
+.for _dir in ${SUBDIR:N.WAIT} ${SUBDIR.yes}
+.if defined(SUBDIR_DEPEND_${_dir})
+SUBDIR_DEPEND_${_dir}:=	${SUBDIR_DEPEND_${_dir}:N${_cmd}}
+.endif
+.endfor
 .endfor
 .endif
 

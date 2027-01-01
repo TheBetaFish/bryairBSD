@@ -258,6 +258,11 @@ SUBDIR_PARALLEL=
 .for _cmd in ${OUT_LIB}
 SUBDIR:=	${SUBDIR:N${_cmd}}
 SUBDIR.yes:=	${SUBDIR.yes:N${_cmd}}
+.for _dir in ${SUBDIR:N.WAIT} ${SUBDIR.yes}
+.if defined(SUBDIR_DEPEND_${_dir})
+SUBDIR_DEPEND_${_dir}:=	${SUBDIR_DEPEND_${_dir}:N${_cmd}}
+.endif
+.endfor
 .endfor
 .endif
 
