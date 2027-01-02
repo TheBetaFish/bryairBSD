@@ -1447,17 +1447,21 @@ main(int argc, char **argv)
 	const char *problem;
 	int ch;
 
+	/* Programs and people start vi when they want an editor. */
+	if (!strcmp(getprogname(), "view"))
+		read_only = 1;
 	for (;;) {
 		while (argc > 1 && argv[1][0] == '+') {
 			start = strtoul(argv[1] + 1, NULL, 10);
 			argv++;
 			argc--;
 		}
-		if ((ch = getopt(argc, argv, "+nrt:")) == -1)
+		if ((ch = getopt(argc, argv, "+nrRt:")) == -1)
 			break;
 		switch (ch) {
 		case 'n': numbers = 1; break;
-		case 'r': read_only = 1; break;
+		case 'r':
+		case 'R': read_only = 1; break;
 		case 't':
 			tab_width = (int)strtonum(optarg, 1, 32, &problem);
 			if (problem)
@@ -1494,6 +1498,9 @@ main(int argc, char **argv)
 	cur.row = start < 1 ? 0 : start > nlines ? nlines - 1 : start - 1;
 	top = cur.row > 5 ? cur.row - 5 : 0;
 
+	if (!*message && (!strcmp(getprogname(), "vi") || read_only))
+		snprintf(message, sizeof(message), read_only ? "only to look at. ^Q "
+		    "quits" : "this is bedit: ^S saves, ^Q quits, F1 is help");
 	term_open(1);
 	return run();
 }

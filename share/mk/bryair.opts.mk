@@ -70,7 +70,12 @@ LEFT_OUT_OPTIONS+= \
 LEFT_OUT_OPTIONS+= \
 	BSDINSTALL \
 	EE \
-	FREEBSD_UPDATE
+	FREEBSD_UPDATE \
+	VI
+
+# For building FreeBSD's programs. Apps come as packages, and gmake and ninja are some too.
+LEFT_OUT_OPTIONS+= \
+	MAKE
 
 # The system has its own crypto: usr.bin/bryair/net and lib/libbryaircrypto. Apps that
 # need OpenSSL get it as a package, as they get everything else.

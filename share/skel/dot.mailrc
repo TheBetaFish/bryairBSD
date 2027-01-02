@@ -7,7 +7,7 @@
 set append ask autoprint 
 set indentprefix="> "
 set PAGER=less
-set EDITOR=vi
+set EDITOR=bedit
 set VISUAL=vi
 set folder=Mail
 retain bcc cc date from subject to

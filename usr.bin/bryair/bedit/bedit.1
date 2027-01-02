@@ -3,7 +3,9 @@
 .Dt BEDIT 1
 .Os
 .Sh NAME
-.Nm bedit
+.Nm bedit ,
+.Nm vi ,
+.Nm view
 .Nd edit text, with the keys of desktop programs
 .Sh SYNOPSIS
 .Nm
@@ -19,6 +21,22 @@ What you type goes into the text, and commands are Ctrl with a letter.
 The file is a hyphen to start with what comes from the standard input.
 Text is UTF-8.
 Bytes that aren't are shown in red, and saved as they were.
+.Pp
+It's also what starts as
+.Nm vi ,
+since many programs do that when they want an editor, and as
+.Nm view ,
+which is the same as
+.Fl r .
+The keys are the same then, and not those of vi.
+There are packages with that:
+.Ql install vim ,
+or nvi2.
+Set
+.Ev EDITOR
+to
+.Cm vim
+for programs to start it.
 .Pp
 The options are:
 .Bl -tag -width indent
