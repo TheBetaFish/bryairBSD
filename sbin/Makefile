@@ -95,6 +95,7 @@ SUBDIR.${MK_TESTS}+=	tests
 .include "${SRCTOP}/usr.bin/bryair/replaced.mk"
 .for _cmd in ${OWN_SBIN}
 SUBDIR:=	${SUBDIR:N${_cmd}}
+SUBDIR.yes:=	${SUBDIR.yes:N${_cmd}}
 .endfor
 .endif
 

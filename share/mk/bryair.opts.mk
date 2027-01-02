@@ -78,6 +78,13 @@ LEFT_OUT_OPTIONS+= \
 	OPENSSL \
 	OPENSSL_KTLS
 
+# KERBEROS, for logging in at a company's server, is off in bsd.opts.mk. Apps that can do that
+# get its libraries the same way.
+
+# The clock is kept right by usr.bin/bryair/ntpd.
+LEFT_OUT_OPTIONS+= \
+	NTP
+
 # Everything else
 LEFT_OUT_OPTIONS+= \
 	ACCT \

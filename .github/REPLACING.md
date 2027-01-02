@@ -24,7 +24,7 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Boot loader | Our own, 0BSD, for UEFI and BIOS. It's in `stand/bryair` |
 | Login screen and making accounts | Our own, 0BSD, part of the desktop. Our own `pw` writes the list of accounts |
 | Small commands | 37 replaced by toybox's, see below |
-| `cat`, `certctl`, `fetch`, `getty`, `hostname`, `id`, `kill`, `killall`, `login`, `mount`, `passwd`, `pkg` (that gets the real one), `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
+| `cat`, `certctl`, `fetch`, `getty`, `hostname`, `id`, `kill`, `killall`, `login`, `mount`, `ntpd`, `passwd`, `pkg` (that gets the real one), `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
 | `install`, which gets apps | Our own, 0BSD. The apps come from FreeBSD's packages, with its `pkg`, but another source can take its place |
 | `update`, for the system itself | Our own, 0BSD, in place of `freebsd-update` and packages of the system |
 | OpenSSL | Not in the system any more. What used it has our own, 0BSD: see `usr.bin/bryair/net` and below |
@@ -51,13 +51,16 @@ again. `WITH_EXTRA_PROGRAMS=yes` does that for the second list. Leaving it in ma
 to take over FreeBSD's fixes.
 
 Apps from packages load some of FreeBSD's libraries. So before a library is left out, look
-which packages need it. The libraries of Kerberos, for example, stay for Firefox.
+which packages need it. Two kinds are out of the system, and come with the first app: those of
+OpenSSL, and those of Kerberos, which Firefox needs. See below.
 
 Different because of that:
 
 - Messages from `periodic` go to `/var/log/daily.log`, `weekly.log` and `monthly.log`, and
   not to root's mail. What `cron` wants to send is dropped.
 - There's no `/rescue`. Start from the installer's USB stick to repair a system.
+- `iasl`, which writes and reads programs in a computer's ACPI tables, is a package:
+  `install acpica-tools`. `acpidump -d` needs it. `acpidb` is gone.
 - There's no `csh`. Give accounts that use it another shell before the update:
   `pw usermod NAME -s /bin/sh`.
 
@@ -72,10 +75,10 @@ that makes no difference to what's here:
 | `fetch`, `pkg`, `certctl` | Written new |
 | Wi-Fi | `wpa_supplicant` has its own code for most, and `src/crypto/bryair_ec.c` is ours for WPA3 |
 | Encrypted disks (`geli`), and zip files with a password | Ours, next to the libraries |
-| Kerberos' libraries, which are there for apps | Kerberos' own code |
 
 Apps do use OpenSSL: a lot of them load FreeBSD's. So `install` gets its two libraries with the
-first app, out of FreeBSD's packages, like any app: see `usr.bin/bryair/install/openssl.sh`.
+first app, out of FreeBSD's packages, like any app: see `usr.bin/bryair/install/libs.sh`. It
+does the same with Kerberos.
 
 What's no longer there because of that:
 
@@ -87,6 +90,14 @@ What's no longer there because of that:
 - Wi-Fi with a user name and password (WPA Enterprise) only works with servers that take RSA or
   DHE for TLS 1.2.
 - libfetch has no `https`. Few apps use it.
+
+## The clock
+
+`ntpd` is ours. It asks servers and keeps this computer's clock right, and reads the same
+`/etc/ntp.conf`. `tools/bryair/tests/ntpd.sh` tries it with days of made-up clocks and networks.
+It doesn't tell others what time it is, has no keys, and can't use a radio clock on a cable. Of
+the programs around it, `ntpd -s` shows what `ntpq -p` did, and `ntpd -gq` sets the clock once as
+`ntpdate` and `sntp` did. `ntpdc` and `ntptime` are gone.
 
 ## What our own programs still use of FreeBSD
 

@@ -1,0 +1,140 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt NTPD 8
+.Os
+.Sh NAME
+.Nm ntpd
+.Nd keep the clock right
+.Sh SYNOPSIS
+.Nm
+.Op Fl 46gnq
+.Op Fl c Ar config
+.Op Fl f Ar speed
+.Op Fl p Ar pid
+.Nm
+.Fl s
+.Sh DESCRIPTION
+.Nm
+asks servers on the network what time it is, and makes the clock of this computer
+agree with them.
+.Xr ntp.conf 5
+says which servers.
+.Pp
+At the start, and if the clock is off by more than 128 milliseconds, it's set at once.
+Otherwise it goes a little faster or slower until it's right, so that no time is
+missing and none is there twice.
+.Nm
+also finds out how much faster or slower this clock is than it should be, and makes up
+for it all the time.
+So it stays close when there's no network.
+That takes five minutes the first time.
+.Pp
+It asks once a minute in the beginning, and then less and less often, down to once in 17
+minutes.
+.Pp
+Servers can be wrong.
+.Nm
+only believes what more than half of those that answer agree on, so give it three or
+more.
+Of these, the ones that are close count for more.
+An answer that took longer than usual says less, and is only used as far as it's sure.
+.Pp
+The options are:
+.Bl -tag -width "-c config"
+.It Fl 4 , Fl 6
+Only ask servers over IPv4, or over IPv6.
+.It Fl c Ar config
+Read this file instead of
+.Pa /etc/ntp.conf .
+.It Fl f Ar speed
+Keep how fast the clock is in this file.
+.It Fl g
+Set the clock even if it's off by more than 1000 seconds.
+Without this,
+.Nm
+ends then at the start, and only says so later.
+Later on, it waits for 15 minutes even with this, to see if the servers still say so.
+.It Fl n
+Stay in the foreground, and write messages there.
+.It Fl p Ar pid
+Keep the number of the process in this file.
+.It Fl q
+Set the clock once, and end.
+.It Fl s
+Show how the one that's running is doing: how far the clock is off, and what each
+server said.
+.Ql *
+is a server that
+.Nm
+believes, and
+.Ql x
+one that it doesn't.
+.El
+.Pp
+The start script
+.Pa /etc/rc.d/ntpd
+uses
+.Xr mac_ntpd 4 ,
+so that
+.Nm
+runs as its own user, and not as root.
+These go into
+.Xr rc.conf 5 :
+.Bl -tag -width ntpd_sync_on_start
+.It Va ntpd_enable
+Run it.
+.It Va ntpd_sync_on_start
+Use
+.Fl g .
+.It Va ntpd_config
+Another file instead of
+.Pa /etc/ntp.conf .
+.It Va ntpd_flags
+More options.
+.El
+.Sh FILES
+.Bl -tag -width /usr/share/misc/leap-seconds -compact
+.It Pa /etc/ntp.conf
+the servers
+.It Pa /usr/share/misc/leap-seconds
+when there were leap seconds, for
+.Dv CLOCK_TAI
+.It Pa /var/db/ntp/ntpd.drift
+by how many parts per million the clock has to go faster
+.It Pa /var/db/ntp/ntpd.status
+what
+.Fl s
+shows
+.El
+.Sh EXIT STATUS
+.Nm
+exits 0 if it was told to stop, or if
+.Fl q
+worked, 1 after a problem, and 2 for options that it doesn't know.
+.Sh DIAGNOSTICS
+Messages are in
+.Pa /var/log/messages .
+.Sh SEE ALSO
+.Xr date 1 ,
+.Xr ntp_adjtime 2 ,
+.Xr mac_ntpd 4 ,
+.Xr ntp.conf 5 ,
+.Xr rc.conf 5
+.Sh STANDARDS
+.Nm
+asks as in RFC 5905, version 4, and gets along with servers of version 3.
+It isn't a server itself: nobody can ask it, and no port is open for that.
+There are no keys and no NTS, so somebody who controls the network can make the clock
+wrong.
+.Sh HISTORY
+This one was written for bryairBSD.
+It takes the place of the one from the NTP Project that
+.Fx
+has.
+.Nm ntpdate
+is now
+.Nm Fl gq ,
+and
+.Nm ntpq Fl p
+is
+.Nm Fl s .

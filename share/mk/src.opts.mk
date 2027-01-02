@@ -544,8 +544,8 @@ MK_${vv:H}:=	${MK_${vv:T}}
 .endif
 .endfor
 
-# The Kerberos libraries are there for apps from packages. Our own system does
-# without them.
+# WITH_KERBEROS=yes builds the libraries of Kerberos. Our own system does without them
+# even then.
 .if !defined(WITH_KERBEROS_SUPPORT)
 MK_KERBEROS_SUPPORT:=	no
 .endif

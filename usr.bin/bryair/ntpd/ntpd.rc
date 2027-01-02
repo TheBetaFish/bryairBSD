@@ -1,0 +1,45 @@
+#!/bin/sh
+# SPDX-License-Identifier: 0BSD
+
+# PROVIDE: ntpd
+# REQUIRE: DAEMON FILESYSTEMS devfs
+# BEFORE: LOGIN
+# KEYWORD: nojail resume shutdown
+
+. /etc/rc.subr
+
+name=ntpd
+desc="Keeps the clock right"
+rcvar=ntpd_enable
+command=/usr/sbin/ntpd
+pidfile=/var/db/ntp/ntpd.pid
+extra_commands=resume
+start_precmd=ntpd_prepare
+resume_cmd=ntpd_resume
+
+ntpd_prepare()
+{
+	rc_flags="-c $ntpd_config $rc_flags"
+	if checkyesno ntpd_sync_on_start; then
+		rc_flags="-g $rc_flags"
+	fi
+
+	# With this module, the user ntpd may set the clock, and nothing else that others
+	# can't. Without it, only root may.
+	if [ -z "$ntpd_user" ] && load_kld mac_ntpd &&
+	    [ "$(sysctl -qn security.mac.ntpd.enabled)" = 1 ]; then
+		_user=ntpd
+		chown -h ntpd:ntpd /var/db/ntp
+		rm -f $pidfile
+	fi
+}
+
+# The clock may have been wrong all night.
+ntpd_resume()
+{
+	run_rc_command restart
+}
+
+load_rc_config $name
+ntpd_svcj=NO
+run_rc_command "$1"

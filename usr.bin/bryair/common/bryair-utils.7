@@ -39,6 +39,7 @@ These took the place of the ones of
 .Xr killall 1 ,
 .Xr login 1 ,
 .Xr mount 8 ,
+.Xr ntpd 8 ,
 .Xr passwd 1 ,
 .Xr pkg 7 ,
 .Xr ps 1 ,
@@ -86,6 +87,24 @@ Options that a file system doesn't know by name, but the kernel does, such as
 on
 .Xr tmpfs 4 ,
 are no error.
+.It Cm ntpd
+It only asks what time it is, and nobody can ask it.
+There are no keys, and no clocks on a cable.
+Its options are others, and of
+.Pa /etc/ntp.conf
+only
+.Ic server
+and
+.Ic pool
+count.
+.Nm ntpq ,
+.Nm ntpdc ,
+.Nm ntpdate ,
+.Nm sntp
+and
+.Nm ntptime
+are gone: see
+.Xr ntpd 8 .
 .It Cm passwd
 It only knows the accounts of this computer, and neither NIS nor Kerberos.
 .It Cm pkg

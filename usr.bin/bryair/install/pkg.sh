@@ -102,7 +102,7 @@ ready()
 		}
 		libraries
 	fi
-	/usr/libexec/bryair/openssl get /usr/local/sbin/pkg-static > $LOG 2>&1 || tail -n 5 $LOG >&2
+	/usr/libexec/bryair/libs get /usr/local/sbin/pkg-static > $LOG 2>&1 || tail -n 5 $LOG >&2
 	[ -z "$TTY" ] || printf '  Looking at the list of apps'
 	pkg update -q -r $FROM > $LOG 2>&1
 	good=$?
@@ -190,13 +190,13 @@ update)
 	ready
 	run upgrade -U -r $FROM
 	status=$?
-	/usr/libexec/bryair/openssl new /usr/local/sbin/pkg-static > $LOG 2>&1 || tail -n 5 $LOG >&2
+	/usr/libexec/bryair/libs new /usr/local/sbin/pkg-static > $LOG 2>&1 || tail -n 5 $LOG >&2
 	libraries
 	exit $status
 	;;
 list)
 	pkg -N >/dev/null 2>&1 || { echo "There are no apps yet."; exit 0; }
-	pkg query -e "%a = 0 && %n != pkg && %n != bryair-openssl" "%n	%v	%c" | sort |
+	pkg query -e "%a = 0 && %n != pkg && %n !~ bryair-*" "%n	%v	%c" | sort |
 	    awk -F '\t' '{ printf "%-24s %-14s %s\n", $1, $2, $3 }'
 	;;
 find)	# those with it in their name come first
@@ -220,7 +220,7 @@ files)
 		pkg query %Fp "$1" | grep -E '^/usr/local/(s?bin|share/applications)/[^/]+$' |
 		    grep -v '/share/applications/[^/]*[.]\(cache\|list\)$'
 	}
-	pkg query -e "%a = 0 && %n != pkg && %n != bryair-openssl" %n | while read -r name; do
+	pkg query -e "%a = 0 && %n != pkg && %n !~ bryair-*" %n | while read -r name; do
 		files=$(of "$name")
 		[ -n "$files" ] || files=$(pkg query %dn "$name" |
 		    while read -r other; do of "$other"; done)

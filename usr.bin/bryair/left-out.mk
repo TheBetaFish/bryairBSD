@@ -64,11 +64,16 @@ OUT_LIB=	lib9p libbegemot libbsddialog libdevdctl libevent1 libmt \
 		libpjdlog libproc librtld_db libsmb libsqlite3 libtacplus \
 		libugidfw libvgl libyaml nss_tacplus
 
-# Kerberos servers and their tools. The libraries are for apps such as Firefox.
+# Kerberos servers and their tools. WITH_KERBEROS=yes alone only builds the libraries.
 OUT_KRB5=	libexec plugins usr.bin usr.sbin
 OUT_KRB5_UTIL=	ss verto
 OUT_KRB5_LIB=	apputils kadm5clnt kadm5srv kadmin_common kdb kprop_util krad \
 		rpc
+
+# For writing the programs that a computer's ACPI tables have in them, and for running
+# these without the computer. Both are the whole of ACPICA once more, which is in the
+# kernel too. "install acpica-tools" has them.
+OUT_ACPI=	acpidb iasl
 
 # Sharing this computer's own Wi-Fi
 OUT_WPA=	hostapd hostapd_cli

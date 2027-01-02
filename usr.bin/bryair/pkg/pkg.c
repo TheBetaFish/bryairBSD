@@ -457,14 +457,14 @@ run(char *const *args, bool silent)
 	return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 }
 
-/* Apps may need OpenSSL's libraries, which the system doesn't have, and the first one
- * that does is pkg. with is the one to get them with. */
+/* Apps may need libraries that the system doesn't have, such as OpenSSL's, and the first
+ * one that does is pkg. with is the one to get them with. */
 static void
-openssl(const char *how, const char *with)
+libraries(const char *how, const char *with)
 {
-	const char *args[] = { "/usr/libexec/bryair/openssl", how, with, NULL };
+	const char *args[] = { "/usr/libexec/bryair/libs", how, with, NULL };
 
-	if (!*root && !getenv("BRYAIR_OPENSSL") && access(args[0], X_OK) == 0 &&
+	if (!*root && !getenv("BRYAIR_LIBS") && access(args[0], X_OK) == 0 &&
 	    access("/usr/local", W_OK) == 0)
 		run((char *const *)(uintptr_t)args, false);
 }
@@ -504,7 +504,7 @@ install(const char *data, size_t n, bool again)
 			warnx("%s can't be unpacked", file);
 	}
 	if (status == 0) {
-		openssl("get", tool);
+		libraries("get", tool);
 		args[i++] = tool;
 		if (*root) {
 			args[i++] = "-r";
@@ -690,7 +690,7 @@ main(int argc, char **argv)
 			return 0;
 		}
 		if (what && (!strcmp(what, "install") || !strcmp(what, "upgrade")))
-			openssl(*what == 'i' ? "get" : "new", tool);
+			libraries(*what == 'i' ? "get" : "new", tool);
 		argv[0] = tool;
 		execv(tool, argv);
 		err(1, "%s", tool);

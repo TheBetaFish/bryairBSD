@@ -1,0 +1,57 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt NTP.CONF 5
+.Os
+.Sh NAME
+.Nm ntp.conf
+.Nd servers that know the time
+.Sh DESCRIPTION
+.Xr ntpd 8
+reads
+.Pa /etc/ntp.conf
+when it starts.
+Each line is one of these, and what comes after a
+.Ql #
+is a comment:
+.Bl -tag -width "server name"
+.It Ic pool Ar name
+A name that stands for many servers.
+.Nm ntpd
+picks four, out of all pools together, and others when these stop answering.
+.It Ic server Ar name
+One server, by its name or address.
+.El
+.Pp
+Files for the
+.Nm ntpd
+of the NTP Project work too.
+What may come after the name there, such as
+.Cm iburst ,
+makes no difference, and neither do lines like
+.Ic restrict ,
+which are for computers that others ask.
+But a server with a
+.Cm key
+is left out, with a message, as
+.Nm ntpd
+couldn't check it.
+.Sh FILES
+.Bl -tag -width /etc/ntp.conf -compact
+.It Pa /etc/ntp.conf
+.El
+.Sh EXAMPLES
+The router, and a pool:
+.Bd -literal -offset indent
+server 192.168.1.1
+pool pool.ntp.org
+.Ed
+.Pp
+Then
+.Dl service ntpd restart
+makes
+.Nm ntpd
+read it, and
+.Dl ntpd -s
+shows if they answer.
+.Sh SEE ALSO
+.Xr ntpd 8
