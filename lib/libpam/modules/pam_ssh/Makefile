@@ -9,6 +9,8 @@ MANNODEV=	pam_ssh.8
 SRCS=		pam_ssh.c
 
 WARNS?=	5
+# The headers of our own crypto, as for the rest of SSH: see secure/ssh.mk
+CFLAGS+= -I${SRCTOP}/lib/libbryaircrypto/include
 CFLAGS+= -I${SSHDIR} -include ssh_namespace.h
 SRCS+=	 ssh_namespace.h
 
