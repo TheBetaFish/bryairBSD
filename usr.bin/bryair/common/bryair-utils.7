@@ -12,7 +12,6 @@ Programs that
 .Fx
 doesn't have are used like any other:
 .Xr bedit 1 ,
-.Xr bpager 1 ,
 .Xr pidof 1 ,
 .Xr root 1 ,
 which takes the place of sudo and doas,
@@ -29,14 +28,17 @@ which is
 .Pp
 These took the place of the ones of
 .Fx :
+.Xr bzip2 1 ,
 .Xr cat 1 ,
 .Xr certctl 8 ,
+.Xr cpio 1 ,
 .Xr fetch 1 ,
 .Xr getty 8 ,
 .Xr hostname 1 ,
 .Xr id 1 ,
 .Xr kill 1 ,
 .Xr killall 1 ,
+.Xr less 1 ,
 .Xr login 1 ,
 .Xr mount 8 ,
 .Xr ntpd 8 ,
@@ -46,7 +48,9 @@ These took the place of the ones of
 .Xr pw 8 ,
 .Xr pwd_mkdb 8 ,
 .Xr su 1 ,
-.Xr sysctl 8
+.Xr sysctl 8 ,
+.Xr tar 1 ,
+.Xr unzip 1
 and
 .Xr which 1 .
 .Pp
@@ -66,6 +70,12 @@ for that have no effect.
 only has the entries that are still good for something.
 .It Cm killall
 A script is found by its own name.
+.It Cm less
+Its prompt says where one is, and it shows colours without
+.Fl R .
+There's no history file, and keys can't be changed.
+.Nm bpager
+is another name of it.
 .It Cm login
 .Xr pam 8
 isn't used, so
@@ -164,6 +174,14 @@ Passwords and records are like with
 With
 .Fl a ,
 a few more binary values are shown.
+.It Cm tar , cpio , unzip
+They're one program.
+It can't open RAR, CAB, xar, LHA and WARC files, 7-zip files with a password or PPMd,
+nor make CD images, lists for
+.Xr mtree 8 ,
+and shell archives.
+.Cm unzip
+says at the end of a list how much it is, and it's an error if a member isn't there.
 .El
 .Pp
 Error messages are worded differently.

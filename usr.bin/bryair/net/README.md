@@ -5,7 +5,7 @@ the files in, and then need nothing but the C library. These use them:
 
 - `update`, `fetch`, `pkg` and `certctl`, and `root` for its hash
 - `lib/libbryaircrypto`, with which SSH and security keys work
-- `lib/geom/eli` for encrypted disks, `lib/libarchive` for zip files with a password, and
+- `lib/geom/eli` for encrypted disks, `../tar` for zip files with a password, and
   `usr.sbin/wpa` for WPA3
 
 | Files | What |

@@ -143,6 +143,7 @@ cpio_make(struct writer *w)
 	w->end = cpio_end;
 	w->close = cpio_close;
 	w->links = true;
+	w->each = strcmp(w->kind, "newc") != 0;
 }
 
 /* ---- ar ---- */

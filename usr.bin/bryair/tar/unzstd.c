@@ -217,7 +217,7 @@ huff_read(struct huff *h, const uint8_t *p, size_t n)
 	/* The last one isn't said: it's what is missing. */
 	bits = 32 - __builtin_clz(sum);
 	left = (1 << bits) - (int)sum;
-	if (bits > HUFF_BITS || (left & (left - 1)))
+	if (bits > (int)HUFF_BITS || (left & (left - 1)))
 		return 0;
 	weight[symbols++] = (uint8_t)(32 - __builtin_clz((unsigned)left));
 	for (int i = 0; i < symbols; i++)
@@ -556,7 +556,7 @@ frame_open(struct zstd *z, struct in *from)
 	if (!(head[0] >> 5 & 1)) {
 		int bits = 10 + (head[1] >> 3);
 
-		if (bits > MOST_WINDOW)
+		if (bits > (int)MOST_WINDOW)
 			return -1;
 		z->window = (UINT64_C(1) << bits) + ((UINT64_C(1) << bits) >> 3) *
 		    (head[1] & 7);

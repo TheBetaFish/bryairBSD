@@ -1,0 +1,497 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt LESS 1
+.Os
+.Sh NAME
+.Nm less ,
+.Nm more ,
+.Nm zless ,
+.Nm bzless ,
+.Nm xzless ,
+.Nm lzless ,
+.Nm zstdless ,
+.Nm bpager
+.Nd read text a screen at a time
+.Sh SYNOPSIS
+.Nm
+.Op Fl aAeEfFgGiIJKLmMnNRsSuUVwWX~
+.Op Fl D Ar color
+.Op Fl j Ar row
+.Op Fl o Ar file
+.Op Fl p Ar pattern
+.Op Fl P Ar prompt
+.Op Fl t Ar tag
+.Op Fl T Ar file
+.Op Fl x Ar tabs
+.Op Fl z Ar rows
+.Op Fl # Ar columns
+.Op Cm + Ns Ar command
+.Op Ar
+.Sh DESCRIPTION
+.Nm
+shows files, or its standard input.
+It reads only as much as it needs, so the start of a long or endless input is
+there at once.
+Of a file, only a part is in memory, whatever its size.
+.Pp
+Bold and underlined text from manual pages is shown as such, and so are colours.
+Other control characters are made visible and don't reach the terminal.
+If the output isn't a terminal,
+.Nm
+passes the text through.
+.Pp
+.Nm zless
+and the names like it also unpack what they show, whatever it's packed with.
+.Nm more
+leaves at the end of the last file, and leaves the last screen behind.
+.Nm bpager
+tells capital letters in searches apart only if there is one in the pattern.
+.Sh COMMANDS
+Many of them take a number, which is typed before them.
+.Bl -tag -width "Left, Right" -compact
+.It Space, f, PgDn
+A screen down, or that many rows.
+.It b, PgUp
+A screen up, or that many rows.
+.It z, w
+The same two, but a number becomes the size of a screen.
+.It d, u
+Half a screen down, up.
+A number stays for the next time.
+.It j, k, arrows
+A row down, up.
+.It J
+A row down, even past the end.
+.It ESC j, ESC k
+A line down, up.
+.It g, Home
+The start, or that line.
+.It G, End
+The end, or that line.
+.It %, p
+That many percent into the file.
+.It P
+That many bytes into the file.
+.It Left, Right
+Move sideways, with long lines cut off.
+.It ESC {, ESC }
+All the way to the left, to the right.
+.It { ( \&[
+If the top line has one of these, go to the one that closes it.
+.It } ) \&]
+If the bottom line has one of these, go to the one that opens it.
+.It m Ns Ar x , M Ns Ar x
+Mark the top line, the bottom line, with a letter.
+.It ' Ns Ar x
+Go to a mark.
+.Ic ''
+goes back to where one was,
+.Ic '^
+and
+.Ic '$
+to the start and the end.
+.It ESC m Ns Ar x
+Forget a mark.
+.Pp
+.It / Ns Ar pattern
+Search down.
+.It ? Ns Ar pattern
+Search up.
+.It n, N
+Once more, and the other way.
+.It ESC n, ESC N
+Once more, in all of the files.
+.It & Ns Ar pattern
+Show only the lines that match.
+Another one leaves out more, and an empty one shows all again.
+.It ESC u
+Highlight what was found, or don't.
+.It ESC U
+Forget the pattern.
+.Pp
+.It \&:n, \&:p, \&:x
+The next file, the previous one, the first one, or the one of that number.
+.It \&:e, E
+Another file.
+.Ql %
+stands for this one, and
+.Ql #
+for the one before.
+.It \&:d
+Take the file off the list.
+.It \&:t, t, T
+A tag, the next place that has it, the previous one.
+.It F
+Wait for more text, as
+.Ql tail -f
+does.
+.It ESC f, ESC F
+The same, and ring the bell when a line matches, or stop then.
+.It =, ^G, \&:f
+Say what is shown.
+.It - Ns Ar x
+Change an option:
+.Ic -i ,
+or
+.Ic --ignore-case .
+With
+.Ic -+ ,
+it's as it was at first.
+.It _ Ns Ar x
+Show what an option is set to.
+.It S, #
+The same as
+.Ic -S
+and
+.Ic -N .
+.It v
+Open the file in an editor.
+.It \&! Ns Ar command
+Run a command.
+.Ql %
+and
+.Ql #
+are as with
+.Ic \&:e ,
+and
+.Ic \&!\&!
+is the last one again.
+.It | Ns Ar x Ar command
+Give a command the lines from here to mark
+.Ar x ,
+or to
+.Ic ^
+or
+.Ic $ ,
+or with
+.Ic \&.
+those on the screen.
+.It s Ar file
+Save what came through a pipe.
+.It r, ^L
+Draw the screen again.
+.It R
+Read the file again.
+.It ^C
+Stop reading a long input.
+.It h
+Help.
+.It q, \&:q, ZZ
+Quit.
+.El
+.Pp
+Patterns are extended regular expressions; see
+.Xr re_format 7 .
+Before one,
+.Ic \&!
+means lines that don't match,
+.Ic *
+all of the files,
+.Ic @
+from the first file's start on,
+.Ic ^R
+that it's ordinary text and not a pattern,
+.Ic ^W
+to go on at the other end, and
+.Ic ^K
+to highlight it without going there.
+While typing, the arrows up and down bring back what was typed before.
+.Sh OPTIONS
+They also come from the variable
+.Ev LESS .
+Those with long names can be shortened as long as it's clear which is meant.
+.Bl -tag -width indent
+.It Fl a , -search-skip-screen
+Searches leave out what is on the screen.
+.It Fl D Ar xcolor , Fl -color Ns = Ns Ar xcolor
+The colour of a part:
+.Ic d
+is bold text,
+.Ic u
+underlined, and
+.Ic s
+text that stands out.
+.Ic N
+(line numbers),
+.Ic P
+(the prompt),
+.Ic E
+(messages),
+.Ic S
+(what was found),
+.Ic M
+(marks),
+.Ic R
+and
+.Ic T
+(the signs for cut lines and after the end) need
+.Fl -use-color .
+The colour is one or two of
+.Ic krgybmcw
+for the text and what's behind it, as capitals if brighter, or two numbers up to
+255 with a dot between them.
+.Ic * ,
+.Ic _
+and
+.Ic ~
+after that are bold, underlined, and reversed.
+With
+.Ic +
+before the colour, the text stays bold or underlined as well.
+.It Fl e , -quit-at-eof
+Leave when moving on from the end.
+.It Fl E , -QUIT-AT-EOF
+Leave as soon as the end is seen.
+.It Fl f , -force
+Open devices, and don't ask about files that aren't text.
+.It Fl F , -quit-if-one-screen
+Print the text and leave, if it fits on one screen.
+.It Fl g , -hilite-search
+Highlight only the line that was found.
+.It Fl G , -HILITE-SEARCH
+Highlight nothing.
+.It Fl i , -ignore-case
+Capital letters are only told apart from small ones if the pattern has one.
+.It Fl I , -IGNORE-CASE
+Never tell them apart.
+.It Fl j Ar row , Fl -jump-target Ns = Ns Ar row
+Where lines go that were looked for: a row, a negative one from the bottom, or a part
+of the screen, such as
+.Ic .5 .
+.It Fl J , -status-column
+Show marks, and lines that match, at the left.
+.It Fl K , -quit-on-intr
+^C leaves, with status 2.
+.It Fl L , -no-lessopen
+Don't use
+.Ev LESSOPEN .
+.It Fl m , -long-prompt ; Fl M , -LONG-PROMPT
+Prompts like those of other systems, short and long.
+.It Fl n , -line-numbers
+No line numbers in the prompt.
+.It Fl N , -LINE-NUMBERS
+Show line numbers.
+.It Fl o Ar file , Fl -log-file Ns = Ns Ar file
+Keep a copy of what comes through a pipe.
+.Fl O
+replaces the file.
+.It Fl p Ar pattern , Fl -pattern Ns = Ns Ar pattern
+Start at the first line that matches.
+.It Fl P Ar prompt , Fl -prompt Ns = Ns Ar prompt
+The prompt; see below.
+.It Fl s , -squeeze-blank-lines
+Show several empty lines in a row as one.
+.It Fl S , -chop-long-lines
+Cut long lines off and don't wrap them.
+.It Fl t Ar tag , Fl -tag Ns = Ns Ar tag
+Open the file that has a tag, which
+.Xr ctags 1
+has put into the file
+.Pa tags .
+.Fl T
+is for another one.
+.It Fl U , -UNDERLINE-SPECIAL
+Show what makes text bold, and tabs, as control characters.
+.It Fl V , -version
+Print the version.
+.It Fl w , -hilite-unread
+Show which line is the first new one after a screen.
+.It Fl x Ar n , Ns Ar ... , Fl -tabs Ns = Ns Ar n , Ns Ar ...
+Where tabs go.
+.It Fl X , -no-init
+Use the ordinary screen, and leave the text there afterwards.
+.It Fl z Ar rows , Fl -window Ns = Ns Ar rows , Fl Ns Ar rows
+How many rows a screen is.
+A negative number is that many less than there are.
+.It Fl ~ , -tilde
+Nothing after the end, in place of
+.Ic ~ .
+.It Fl # Ar columns , Fl -shift Ns = Ns Ar columns
+How far Left and Right go.
+.It Fl -cmd Ns = Ns Ar command , Cm + Ns Ar command
+Do this first.
+A number alone is a line.
+With
+.Ic ++ ,
+in every file.
+.It Fl -exit-follow-on-close
+.Ic F
+stops when a pipe has ended.
+.It Fl -file-size
+Read all of it first, so that the prompt knows how long it is.
+.It Fl -follow-name
+.Ic F
+goes on with a new file of the same name.
+.It Fl -header Ns = Ns Ar lines , Ns Ar columns , Ns Ar first
+Lines and columns that always stay.
+.It Fl -line-num-width Ns = Ns Ar n
+How wide line numbers are.
+.It Fl -mouse
+The wheel moves the text, by
+.Fl -wheel-lines Ns = Ns Ar n .
+.It Fl -redraw-on-quit
+Leave the last screen behind.
+.It Fl -search-options Ns = Ns Ar letters
+What
+.Ic ^E ,
+.Ic ^F ,
+.Ic ^K ,
+.Ic ^N ,
+.Ic ^R ,
+and
+.Ic ^W
+do before a pattern, for every search.
+.It Fl -use-backslash
+A backslash before
+.Ic $
+makes it a part of an option's value in
+.Ev LESS .
+.It Fl -use-color
+Use the colours of
+.Fl D .
+.It Fl -wordwrap
+Wrap between words.
+.El
+.Pp
+These are taken, and do nothing, because there's no need or it's always so:
+.Fl b , B , c , C , d , h , k , q , Q , r , R , u , y , \&" ,
+and among the long ones those for the history file, key files, paste, bells, tabs and
+returns, and modelines.
+.Sh PROMPTS
+In a prompt,
+.Ql %
+and a letter stand for:
+.Bl -tag -width "%bX" -compact
+.It %f , %F
+The file's name, and its last part.
+.It %i , %m
+Which file it is, and how many there are.
+.It %x
+The next one.
+.It %l Ns Ar x , %b Ns Ar x
+The number of a line, and the byte it ends at.
+.Ar x
+is
+.Ic t
+for the top line,
+.Ic m
+the middle one,
+.Ic b
+the bottom one,
+.Ic B
+the one after it, and
+.Ic j
+the one of
+.Fl j .
+.It %p Ns Ar x , %P Ns Ar x
+How many percent that is, in bytes and in lines.
+.It %d Ns Ar x , %D
+On which page it is, and how many there are.
+.It %L , %s
+How many lines and bytes there are.
+.It %c
+The first column that's shown.
+.It %t
+Leave out spaces before this.
+.It %g , %E
+The name for a shell, and the editor.
+.El
+.Pp
+.Ql ?
+with such a letter begins a part that's there only if that is known;
+.Ic ?a
+if there's something before it,
+.Ic ?e
+at the end,
+.Ic ?m
+with several files, and
+.Ic ?n
+when the file is new.
+.Ql \&:
+begins what's there otherwise, and
+.Ql \&.
+ends it.
+.Fl P
+sets the usual prompt,
+.Fl Pm
+and
+.Fl PM
+those of
+.Fl m
+and
+.Fl M ,
+.Fl P=
+what
+.Ic =
+says, and
+.Fl Pw
+what
+.Ic F
+says.
+.Sh ENVIRONMENT
+.Bl -tag -width indent
+.It Ev LESS
+Options.
+.Ic $
+ends a value.
+.Nm more
+uses
+.Ev MORE .
+.It Ev LESSOPEN
+A command that's asked about each file, with its name for
+.Ic %s :
+it can print the name of another file to show.
+After
+.Ic | ,
+what it prints is shown; if that's nothing, the file itself is.
+.Ic ||
+shows nothing then, if the command said it went well.
+A
+.Ic -
+after that is for the standard input, too.
+.Xr lesspipe.sh 1
+unpacks files:
+.Ql LESSOPEN=\&"|lesspipe.sh %s\&" .
+.It Ev LESSCLOSE
+A command for afterwards.
+It gets the name and that of the other file.
+.It Ev LESSEDIT
+The command for
+.Ic v ,
+made like a prompt.
+.It Ev VISUAL , Ev EDITOR
+The editor.
+It is
+.Xr bedit 1
+if neither is set.
+.It Ev LESSSECURE
+If it's 1, nothing but reading the files is possible.
+.Ev LESSSECURE_ALLOW
+is a list of what is anyway:
+.Ic edit , examine , lessopen , logfile , pipe , shell , stop ,
+and
+.Ic tags .
+.It Ev LESS_IS_MORE
+If it's 1, this is
+.Nm more .
+.It Ev LESS_TERMCAP_md , LESS_TERMCAP_us , LESS_TERMCAP_so
+What bold, underlined, and other marked text looks like, as an escape sequence.
+.It Ev SHELL
+Runs the commands.
+.El
+.Sh EXIT STATUS
+0, 1 if a file couldn't be read, and 2 after ^C with
+.Fl K .
+.Sh SEE ALSO
+.Xr bedit 1 ,
+.Xr bsdcat 1 ,
+.Xr cat 1
+.Sh STANDARDS
+.Nm more
+does what
+.St -p1003.1-2008
+asks for, and some more.
+.Sh CAVEATS
+A line of more than 65536 bytes is cut into several, and a match across such a cut
+isn't found.
+There's no history file, and no key files.

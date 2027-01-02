@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: 0BSD
 #
-# Gets libraries that apps need and the system hasn't got: OpenSSL's, pkg(8) being the
-# first to want them, and those of Kerberos. They're out of FreeBSD's packages, but go
+# Gets libraries that apps need and the system hasn't got: libarchive and OpenSSL's,
+# pkg(8) being the first to want them, and those of Kerberos. They're out of FreeBSD's packages, but go
 # with the apps, in packages of their own: pkg only lets an app in if it knows who has its
 # libraries.
 #
@@ -87,6 +87,8 @@ get()
 
 get /usr/bin/openssl FreeBSD-openssl-lib bryair-openssl APACHE20 \
     https://www.openssl.org/ OpenSSL
+get /usr/include/archive.h FreeBSD-libarchive bryair-libarchive BSD2CLAUSE \
+    https://www.libarchive.org/ libarchive
 # These need OpenSSL's.
 get /usr/include/krb5.h FreeBSD-kerberos-lib bryair-kerberos MIT \
     https://web.mit.edu/kerberos/ Kerberos

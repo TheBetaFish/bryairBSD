@@ -64,6 +64,11 @@ OUT_LIB=	lib9p libbegemot libbsddialog libdevdctl libevent1 libmt \
 		libpjdlog libproc librtld_db libsmb libsqlite3 libtacplus \
 		libugidfw libvgl libyaml nss_tacplus
 
+# Our own tar reads and writes archives by itself. Apps that load libarchive get it with
+# them: see install/libs.sh. lessecho was for FreeBSD's less.
+OUT_LIB+=	libarchive
+OUT_USRBIN+=	lessecho
+
 # Kerberos servers and their tools. WITH_KERBEROS=yes alone only builds the libraries.
 OUT_KRB5=	libexec plugins usr.bin usr.sbin
 OUT_KRB5_UTIL=	ss verto

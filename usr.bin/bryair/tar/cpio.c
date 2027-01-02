@@ -230,7 +230,7 @@ show(const struct entry *e)
 	if (verbose) {
 		char *link = e->link ? safe(e->link) : NULL;
 
-		show_long(stdout, e, numeric);
+		show_long(stdout, e, numeric, true);
 		(void)printf(e->link && !e->hard ? "%s -> %s\n" : "%s\n", name, link);
 		free(link);
 	} else
@@ -407,6 +407,7 @@ cpio_main(int argc, char **argv)
 			o = pack_open(o, kind);
 		out = writer_open(o, format);
 		walker.links = out->links;
+		walker.each = out->each;
 		walker.holes = out->sparse;
 		walker.file = add;
 		walk_all(&walker);

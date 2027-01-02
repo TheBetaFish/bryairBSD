@@ -233,7 +233,7 @@ mtree_next(struct reader *r, struct entry *e)
 			word_use(e, &said, m->always[i].key, m->always[i].value);
 		back_open(key);
 		relative = !strchr(key, '/');	/* to the folder before it */
-		if (!relative || !*m->folder)
+		if (!relative || !*m->folder || !strcmp(m->folder, "."))
 			e->path = copy(key);
 		else
 			e->path = text("%s/%s", m->folder, key);

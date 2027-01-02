@@ -202,7 +202,9 @@ match_here(const char *p, const char *s)
 
 				p = slashes(p);
 				s = slashes(s);
-				if (end && *p)
+				if (!*p)
+					return true;
+				if (end)
 					return false;
 				continue;
 			}
@@ -294,7 +296,7 @@ safe(const char *s)
 }
 
 void
-show_long(FILE *f, const struct entry *e, bool numeric)
+show_long(FILE *f, const struct entry *e, bool numeric, bool wide)
 {
 	static const char kinds[] = "?pc?d?b?-?l?s???", bits[] = "rwxrwxrwx";
 	static int user_width = 6, size_width = 13;
@@ -340,7 +342,11 @@ show_long(FILE *f, const struct entry *e, bool numeric)
 	/* The time of day isn't that interesting after half a year. */
 	(void)strftime(when, sizeof(when), t > now - 15778800 && t < now + 15778800 ?
 	    "%b %e %H:%M" : "%b %e  %Y", &tm);
-	(void)fprintf(f, "%s %2ju %-*s %s%*s %s ", mode, (uintmax_t)e->links, user_width,
+	if (wide)
+		(void)fprintf(f, "%s %3ju %-8s %-8s %12s %s ", mode,
+		    (uintmax_t)e->links, u, g, size, when);
+	else
+		(void)fprintf(f, "%s %2ju %-*s %s%*s %s ", mode, (uintmax_t)e->links, user_width,
 	    u, g, size_width - (int)strlen(g), size, when);
 }
 

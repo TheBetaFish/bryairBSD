@@ -430,7 +430,7 @@ change_all(struct entry *e)
 	}
 	if (uid >= 0) {
 		e->uid = uid;
-		if (!uname && mode != 't') {
+		if (!uname) {
 			struct passwd *pw = mode == 'x' ? NULL : getpwuid((uid_t)uid);
 
 			set_text(&e->uname, pw ? pw->pw_name : NULL);
@@ -438,7 +438,7 @@ change_all(struct entry *e)
 	}
 	if (gid >= 0) {
 		e->gid = gid;
-		if (!gname && mode != 't') {
+		if (!gname) {
 			struct group *gr = mode == 'x' ? NULL : getgrgid((gid_t)gid);
 
 			set_text(&e->gname, gr ? gr->gr_name : NULL);
@@ -475,7 +475,7 @@ say(FILE *f, char what, const struct entry *e)
 
 	(void)fprintf(f, "%c ", what);
 	if (verbose > 1)
-		show_long(f, e, false);
+		show_long(f, e, false, false);
 	(void)fputs(name, f);
 	free(name);
 }
@@ -690,6 +690,7 @@ walker_start(void)
 	walker.want = want;
 	walker.file = add;
 	walker.links = out->links;
+	walker.each = out->each;
 	walker.holes = walker.holes && out->sparse;
 }
 
@@ -791,7 +792,7 @@ show(const struct entry *e)
 	char *name = safe(e->path), *link = e->link ? safe(e->link) : NULL;
 
 	if (verbose)
-		show_long(f, e, false);
+		show_long(f, e, false, false);
 	(void)fputs(name, f);
 	if (verbose && link)
 		(void)fprintf(f, e->hard ? " link to %s" : " -> %s", link);
@@ -842,11 +843,9 @@ use(const char *path, const char *program, struct extract *x, const char *folder
 		if (!is_chosen(e.path) || !in_time(e.mtime, e.ctime))
 			continue;
 		if (mode == 't') {
-			if (!change_all(&e))
-				continue;
 			show(&e);
-			if (to_stdout && !put_data(STDOUT_FILENO, &e, r))
-				continue;
+			if (to_stdout)
+				(void)put_data(STDOUT_FILENO, &e, r);
 			continue;
 		}
 		if (!change_all(&e))

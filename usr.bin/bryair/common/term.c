@@ -19,7 +19,7 @@
 
 int term_rows = 24, term_cols = 80;
 
-static int tty = -1, is_open, on_alternate;
+static int tty = -1, is_open, on_alternate, mouse;
 static struct termios before;
 static volatile sig_atomic_t resized, dying;
 
@@ -95,7 +95,18 @@ term_open(int alternate)
 	get_size();
 	/* Second screen, bracketed paste. */
 	term_puts(alternate ? "\033[?1049h\033[?2004h" : "\033[?2004h");
+	if (mouse)
+		term_mouse(1);
 	term_flush();
+}
+
+/* The wheel: clicks come as well, and are left out. */
+void
+term_mouse(int on)
+{
+	mouse = on;
+	if (is_open)
+		term_puts(on ? "\033[?1000h\033[?1006h" : "\033[?1006l\033[?1000l");
 }
 
 void
@@ -103,6 +114,8 @@ term_close(void)
 {
 	if (!is_open)
 		return;
+	if (mouse)
+		term_puts("\033[?1006l\033[?1000l");
 	term_puts("\033[m\033[?25h\033[?2004l");
 	if (on_alternate)
 		term_puts("\033[?1049l");
@@ -322,7 +335,7 @@ read_csi(void)
 		{ 23, KEY_F1 + 10 }, { 24, KEY_F1 + 11 },
 		{ 200, KEY_PASTE }, { 201, KEY_PASTE_END },
 	};
-	int arg[4] = { 0 }, n = 0, mod;
+	int arg[4] = { 0 }, n = 0, mod, at_mouse;
 	size_t i = 2;
 
 	for (;; i++) {
@@ -341,7 +354,11 @@ read_csi(void)
 	}
 	i = in[i] == '[' && i == 2 && fill(4, 50) ? 3 : i;
 	n = in[i];
+	at_mouse = in[2] == '<';
 	use(i + 1);
+	if (at_mouse)
+		return (arg[0] & ~28) == 64 ? KEY_WHEEL_UP : (arg[0] & ~28) == 65 ?
+		    KEY_WHEEL_DOWN : KEY_NONE;
 	mod = modifiers(arg[1]);
 	switch (n) {
 	case 'A': return KEY_UP | mod;
@@ -439,6 +456,32 @@ term_key(int ms, int other)
 int
 term_ask(const char *question, char *buf, size_t size)
 {
+	return term_ask_past(question, buf, size, NULL);
+}
+
+static void
+past_add(struct term_past *past, const char *s)
+{
+	int last = (int)(sizeof(past->text) / sizeof(*past->text)) - 1, i;
+	char *copy;
+
+	if (!past || !*s || !(copy = strdup(s)))
+		return;
+	for (i = 0; i < past->count && strcmp(past->text[i], s); i++)
+		;
+	if (i == past->count && i <= last)
+		past->count++;
+	if (i > last)
+		i = last;
+	free(past->text[i]);
+	memmove(past->text + 1, past->text, (size_t)i * sizeof(*past->text));
+	past->text[0] = copy;
+}
+
+int
+term_ask_past(const char *question, char *buf, size_t size, struct term_past *past)
+{
+	int back = -1;
 	size_t len = strlen(buf);
 	int fresh = len > 0;	/* The first key typed replaces what was there. */
 
@@ -468,7 +511,17 @@ term_ask(const char *question, char *buf, size_t size)
 		switch (key) {
 		case '\r':
 		case '\n':
+			past_add(past, buf);
 			return 1;
+		case KEY_UP:
+		case KEY_DOWN:
+			if (!past || (key == KEY_UP ? back + 1 >= past->count :
+			    back < 0))
+				continue;
+			back += key == KEY_UP ? 1 : -1;
+			(void)strlcpy(buf, back < 0 ? "" : past->text[back], size);
+			len = strlen(buf);
+			break;
 		case '\033':
 		case CTRL_KEY('c'):
 		case CTRL_KEY('g'):

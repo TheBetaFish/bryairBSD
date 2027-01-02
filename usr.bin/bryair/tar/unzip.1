@@ -1,0 +1,73 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt UNZIP 1
+.Os
+.Sh NAME
+.Nm unzip ,
+.Nm bsdunzip
+.Nd get files out of a zip file
+.Sh SYNOPSIS
+.Nm
+.Op Fl aCcfjLlnopqtuvy
+.Op Fl d Ar folder
+.Op Fl O Ar encoding
+.Op Fl P Ar password
+.Op Fl x Ar pattern
+.Op Fl Z1
+.Ar file Ns Op .zip
+.Op Ar member ...
+.Sh DESCRIPTION
+.Nm
+gets everything out, or only the members that match one of the patterns.
+The options are:
+.Bl -tag -width indent
+.It Fl a
+Change the ends of lines in text files to those here.
+.It Fl C
+Capital and small letters are the same in patterns.
+.It Fl c
+Write it to the standard output, with the names.
+.It Fl d Ar folder
+Put it there.
+.It Fl f
+Only files that are there and older.
+.It Fl j
+All into one folder.
+.It Fl L
+Make names small letters.
+.It Fl l
+List what's in it.
+.Fl v
+says more.
+.It Fl n
+Never replace files.
+.It Fl O Ar encoding , Fl I Ar encoding
+What the names are written in, if it isn't UTF-8.
+.It Fl o
+Replace files without asking.
+.It Fl P Ar password
+The password.
+Others can see it with
+.Xr ps 1 ;
+without it, there's a question.
+.It Fl p
+Write it to the standard output, and nothing else.
+.It Fl q
+Say less.
+.It Fl t
+See if all of it is all right.
+.It Fl u
+Only files that are newer, or not there.
+.It Fl x Ar pattern
+Not these.
+.It Fl y
+Years with four digits.
+.It Fl Z1
+Only the names.
+.El
+.Sh EXIT STATUS
+0, 1 if something went wrong, and 11 if a member isn't in there.
+.Sh SEE ALSO
+.Xr tar 1 ,
+which also makes zip files:
+.Ql tar caf new.zip file .

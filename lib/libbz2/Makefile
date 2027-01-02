@@ -1,19 +1,14 @@
+# SPDX-License-Identifier: 0BSD
+# bryairBSD's own: the same functions as the library of that name from elsewhere.
+
 PACKAGE=	bzip2
 LIB_PACKAGE=
 
-BZ2DIR=	${SRCTOP}/contrib/bzip2
-.PATH: ${BZ2DIR}
-
 LIB=		bz2
 SHLIB_MAJOR=	4
-SRCS=		bzlib.c blocksort.c compress.c crctable.c decompress.c \
-		huffman.c randtable.c
+SRCS=		common.c compress.c decompress.c file.c sort.c
 INCS=		bzlib.h
-CFLAGS+=	-I${BZ2DIR}
-
-WARNS?=		3
-
-BZIP2_VERSION!=	sed -n '/bzip2\/libbzip2 version /{s/.*version //;s/ of.*//p;q;}' ${BZ2DIR}/bzlib.h
+WARNS?=		6
 
 bzip2.pc: bzip2.pc.in
 	sed -e 's,@prefix@,/usr,g ; \
@@ -21,7 +16,7 @@ bzip2.pc: bzip2.pc.in
 		s,@libdir@,${LIBDIR},g ; \
 		s,@sharedlibdir@,${SHLIBDIR},g ; \
 		s,@includedir@,${INCLUDEDIR},g ; \
-		s,@VERSION@,${BZIP2_VERSION},g ;' \
+		s,@VERSION@,1.0.8,g ;' \
 		${.ALLSRC} > ${.TARGET}
 
 PCFILES=	bzip2.pc

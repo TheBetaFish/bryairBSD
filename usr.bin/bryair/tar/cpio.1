@@ -1,0 +1,119 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt CPIO 1
+.Os
+.Sh NAME
+.Nm cpio ,
+.Nm bsdcpio
+.Nd archives of the files whose names come in
+.Sh SYNOPSIS
+.Nm
+.Fl o
+.Op Ar options
+.No < Ar names No > Ar archive
+.Nm
+.Fl i
+.Op Ar options
+.Op Ar pattern ...
+.No < Ar archive
+.Nm
+.Fl p
+.Op Ar options
+.Ar folder
+.No < Ar names
+.Sh DESCRIPTION
+.Nm
+is for archives like those of
+.Xr tar 1 .
+The names of files come from the standard input, one in each line, as from
+.Xr find 1 .
+.Bl -tag -width indent
+.It Fl o
+Makes an archive.
+.It Fl i
+Gets files out, of any kind of archive that
+.Xr tar 1
+knows.
+.It Fl p
+Copies files into a folder.
+.El
+.Pp
+The options are:
+.Bl -tag -width indent
+.It Fl 0
+Names end with a zero byte.
+.It Fl 6 , Fl 7 , Fl c
+The formats pwb, bin and odc.
+.It Fl a
+Files that are read keep the time when they last were.
+.It Fl C Ar bytes , Fl B
+The size of blocks.
+.Fl B
+is 5120.
+.It Fl d
+Make folders where they're needed.
+.It Fl E Ar file
+Patterns, one in each line.
+.It Fl F Ar file , Fl I Ar file , Fl O Ar file
+The archive.
+.It Fl f Ar pattern
+Not these.
+.It Fl H Ar format
+As
+.Fl -format
+of
+.Xr tar 1 .
+It's
+.Cm odc
+otherwise, and
+.Cm newc
+is for files of over 8 GB, and for more users.
+.It Fl -insecure
+Names can begin with
+.Ql /
+or have
+.Ql ..
+in them, and go through links.
+.It Fl J , j , y , Z , z , Fl -lz4 , -lzma , -zstd , -lzop , -lrzip , -grzip , -b64encode , -uuencode
+Pack it: xz, bzip2, bzip2, compress, gzip, and so on.
+.It Fl L
+Follow links.
+.It Fl l
+With
+.Fl p ,
+make links and don't copy.
+.It Fl m
+Keep the times.
+.It Fl n
+Numbers, and not names, of users.
+.It Fl R Ar user : Ns Ar group
+Another owner.
+.It Fl r
+Ask for another name for each.
+Nothing leaves it out, and
+.Ql \&.
+keeps it.
+.It Fl t
+List only.
+.Fl v
+says more.
+.It Fl u
+Replace newer files, too.
+.It Fl V
+A dot for each file.
+.It Fl v
+The name of each file.
+.It Fl -quiet
+Don't say how much it was.
+.It Fl -preserve-owner , -no-preserve-owner
+Keep owners, or don't.
+Root does.
+.El
+.Sh EXIT STATUS
+0, or 1 if something went wrong.
+.Sh EXAMPLES
+.Dl find . | cpio -oz -H newc > ../all.cpio.gz
+.Dl find . | cpio -pdm /backup
+.Sh SEE ALSO
+.Xr find 1 ,
+.Xr tar 1

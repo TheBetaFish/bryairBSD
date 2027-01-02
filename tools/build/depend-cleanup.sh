@@ -344,6 +344,10 @@ if [ -f "$OBJTOP"/usr.sbin/moused/moused ]; then
         run rm -fv "$OBJTOP"/usr.sbin/moused/moused
 fi
 
+# 20270102  bryairBSD: libbz2 is our own, and two of its files have the names of old ones
+clean_dep   lib/libbz2 compress c "contrib/bzip2"
+clean_dep   lib/libbz2 decompress c "contrib/bzip2"
+
 if [ ${MACHINE} = riscv ]; then
 	# 20251031  563efdd3bd5d  libc: scalar memchr() in RISC-V assembly
 	clean_dep   lib/libc memchr c

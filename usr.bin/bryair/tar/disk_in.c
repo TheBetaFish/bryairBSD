@@ -213,8 +213,10 @@ visit(struct walk *w, int folder, const char *name, const char *path, dev_t disk
 			s->n = (uint64_t)st.st_nlink;
 		} else {
 			e.hard = true;
-			e.has_size = false;
-			e.size = 0;
+			if (!w->each) {
+				e.has_size = false;
+				e.size = 0;
+			}
 			free(e.link);
 			e.link = copy(s->s);
 		}

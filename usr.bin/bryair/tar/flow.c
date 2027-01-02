@@ -42,7 +42,8 @@ copy_n(const char *s, size_t n)
 {
 	char *p = get(n + 1);
 
-	memcpy(p, s, n);
+	if (n)
+		memcpy(p, s, n);
 	return p;
 }
 
@@ -72,7 +73,8 @@ bytes_add(struct bytes *b, const void *p, size_t n)
 {
 	if (b->room - b->n < n)
 		b->p = get_more(b->p, b->room = (b->n + n) * 2);
-	memcpy(b->p + b->n, p, n);
+	if (n)
+		memcpy(b->p + b->n, p, n);
 	b->n += n;
 }
 
@@ -159,7 +161,8 @@ look(struct in *in, size_t n, bool keep)
 		in->p = in->seam + at;
 	} else
 		seam_room(in, BEHIND + have);
-	memmove(in->seam + BEHIND - behind, in->p - behind, behind + have);
+	if (behind + have)
+		memmove(in->seam + BEHIND - behind, in->p - behind, behind + have);
 	while (have < n) {
 		in->start = in->p += in->n;
 		if (!in_next(in))

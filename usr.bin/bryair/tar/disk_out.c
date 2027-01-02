@@ -95,8 +95,7 @@ again:
 				goto again;
 			}
 			if (S_ISLNK(st.st_mode) && x->secure)
-				return "it would go through a link to another place "
-				    "(-P allows that, and -U replaces the link)";
+				return "it would go through a link to another place";
 			return "something that isn't a folder is in its way";
 		}
 		return strerror(e);
@@ -381,7 +380,7 @@ extract(struct extract *x, struct entry *e, struct reader *r)
 	if (!*e->path)
 		return "it has no name";
 	if (x->secure && goes_up(e->path))
-		return "its name goes up with \"..\" (-P allows that)";
+		return "its name goes up with \"..\"";
 	if (!x->modes)
 		mode &= 0777u & ~x->mask;
 	error = folder_open(x, e->path, !x->no_folders, &folder, &name);
@@ -604,9 +603,12 @@ extract_end(struct extract *x)
 			name = *own ? own : ".";
 			fd = openat(folder, name, O_RDONLY | O_DIRECTORY | O_CLOEXEC |
 			    (x->secure ? O_NOFOLLOW : 0));
-			if (fd < 0)
-				bad = strerror(errno);
-			else {
+			if (fd < 0) {
+				/* Something else could have taken its place. */
+				if (errno != ENOTDIR && errno != ENOENT && errno !=
+				    ELOOP && errno != EMLINK)
+					bad = strerror(errno);
+			} else {
 				if (l->has_mode && fchmod(fd, l->mode))
 					bad = strerror(errno);
 				if (l->has_times && futimens(fd, l->times))

@@ -117,7 +117,8 @@ struct writer {
 	void (*end)(struct writer *);
 	void (*close)(struct writer *);
 	bool sparse;			/* It can leave out holes, */
-	bool links;			/* and have more names for one file. */
+	bool links;			/* have more names for one file, */
+	bool each;			/* and wants its data with each of them. */
 };
 
 struct writer *writer_open(struct out *out, const char *format);
@@ -158,7 +159,7 @@ char *to_utf8(const char *s, size_t n, const char *charset);
 
 struct walk {
 	bool follow_first, follow, recurse, one_disk, nodump, holes, keep_atime;
-	bool notes, acls, fflags, links;
+	bool notes, acls, fflags, links, each;
 	/* NOT leaves out all that's below it, too. */
 	enum want { NOT, WANTED, ONLY_BELOW } (*want)(const char *path,
 	    const struct stat *st);
@@ -215,7 +216,7 @@ bool matches(const char *pattern, const char *path, bool anywhere);
 
 /* For the terminal: nothing in it can do anything to that. Returns a new one. */
 char *safe(const char *s);
-void show_long(FILE *f, const struct entry *e, bool numeric);
+void show_long(FILE *f, const struct entry *e, bool numeric, bool wide);
 /* Times in many forms. Returns false if it isn't one. */
 bool time_read(const char *s, struct stamp *t);
 

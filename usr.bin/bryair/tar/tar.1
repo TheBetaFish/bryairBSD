@@ -1,0 +1,287 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt TAR 1
+.Os
+.Sh NAME
+.Nm tar ,
+.Nm bsdtar
+.Nd put files into one file, and get them out again
+.Sh SYNOPSIS
+.Nm
+.Fl x
+.Op Ar options
+.Op Fl f Ar archive
+.Op Ar pattern ...
+.Nm
+.Fl t
+.Op Ar options
+.Op Fl f Ar archive
+.Op Ar pattern ...
+.Nm
+.Fl c
+.Op Ar options
+.Op Fl f Ar archive
+.Op Ar file | @archive ...
+.Nm
+.Fl r | u
+.Op Ar options
+.Fl f Ar archive
+.Op Ar file | @archive ...
+.Sh DESCRIPTION
+.Nm
+works with archives of many kinds: a file, a pipe with
+.Fl f Cm - ,
+or the one that
+.Ev TAPE
+names.
+.Bl -tag -width indent
+.It Fl x
+Gets files out.
+What kind of archive it is, and what it's packed with, is found out by itself.
+.It Fl t
+Lists what's in it.
+.Fl v
+says more, and
+.Fl vv
+says what kind it is as well.
+.It Fl c
+Makes an archive of files and folders.
+What's in another archive, or in a list that
+.Xr mtree 8
+has made, goes in with
+.Ar @archive ,
+and
+.Cm @-
+is the standard input.
+.It Fl r
+Adds files to the end of an archive that isn't packed.
+.It Fl u
+Adds only those that are newer than in the archive.
+.El
+.Pp
+The letters can also be in one word without a
+.Ql - ,
+with their values after it in the same order:
+.Ql tar xzf file.tgz .
+.Ss Kinds of archives
+.Bl -column "ar (BSD, GNU)" "reads" "writes, and its name for --format"
+.It Sy Kind Ta Sy Reads Ta Sy Writes, with Fl -format
+.It tar Ta yes Ta Cm pax , ustar , gnutar , v7
+.It cpio Ta yes Ta Cm odc , newc , bin , pwb
+.It zip Ta yes Ta Cm zip
+.It 7-zip Ta yes Ta Cm 7zip
+.It ar Ta yes Ta Cm arbsd , argnu
+.It CD images Ta yes Ta no
+.It rpm, deb Ta yes Ta no
+.It mtree lists Ta yes Ta no
+.El
+.Pp
+Without
+.Fl -format ,
+it's ustar, and pax for what ustar can't store.
+.Pp
+It unpacks gzip, bzip2, xz, lzma, lzip, lz4, zstd, compress, uuencode and base64, one in
+another too, and lzop, lrzip and grzip if their programs are installed.
+.Ss Which files
+.Bl -tag -width indent
+.It Fl C Ar folder
+Go there first.
+With
+.Fl c ,
+it can be between the files.
+.It Fl -exclude Ar pattern , Fl X Ar file
+Leave files out.
+The file has a pattern in each line.
+.It Fl -exclude-vcs
+Leave out what programs such as git keep for themselves.
+.It Fl -include Ar pattern
+Only these.
+.It Fl T Ar file
+The names of files, one in each line.
+.Fl -null
+says they end with a zero byte.
+.It Fl -newer Ar date , Fl -newer-mtime Ar date , Fl -newer-than Ar file , Fl -newer-mtime-than Ar file
+Only files that changed after this.
+There's
+.Fl -older
+and the others as well.
+.It Fl n
+Not what's in folders.
+.It Fl -one-file-system
+Don't go into other file systems.
+.It Fl -nodump
+Leave out files with the flag
+.Ic nodump .
+.It Fl H , L
+Follow links that are named, or all of them.
+.It Fl q
+Stop after the first file for each pattern.
+.It Fl w
+Ask about each one.
+.El
+.Ss Changes
+.Bl -tag -width indent
+.It Fl s Ar /old/new/flags
+Change names, as
+.Xr sed 1
+does.
+.Ic g
+is for each place,
+.Ic p
+shows it,
+.Ic H , S ,
+and
+.Ic R
+leave out hard links, other links, and ordinary files.
+.It Fl -strip-components Ar n
+Take so many folders off the front of names.
+.It Fl -owner Ar name : Ns Ar id , Fl -group Ar name : Ns Ar id
+Other owners.
+.Fl -uid , -uname , -gid ,
+and
+.Fl -gname
+are for one part of it.
+.It Fl -mode Ar mode
+Other permissions, as with
+.Xr chmod 1 .
+.It Fl -mtime Ar date
+Another time.
+With
+.Fl -clamp-mtime ,
+only if it's later.
+.It Fl -numeric-owner
+Numbers, and not names, of users.
+.El
+.Ss Getting files out
+.Bl -tag -width indent
+.It Fl k
+Leave files alone that are there.
+.It Fl -keep-newer-files
+Leave them alone if they're newer.
+.It Fl m
+Not the times from the archive.
+.It Fl O
+Write what's in files to the standard output.
+.It Fl o
+They belong to who does this, and not to who made them.
+That's how it is without
+.Fl o
+too, except for root.
+.It Fl P
+Believe the archive: names can begin with
+.Ql /
+or have
+.Ql ..
+in them, and go through links.
+Don't do this with archives from others.
+.It Fl p
+All of the permissions, even those that
+.Xr umask 2
+takes away, with flags and ACLs.
+Root has this on.
+.It Fl -safe-writes
+Put each file in place when it's done.
+.It Fl U
+Remove files before, so that links aren't followed.
+.It Fl -chroot
+Lock it in the folder of
+.Fl C .
+.It Fl -acls , -fflags , -xattrs
+ACLs, flags, and attributes, also when making archives.
+With
+.Cm no-
+before it, not.
+.El
+.Ss Packing
+.Bl -tag -width indent
+.It Fl a
+As the archive's name ends.
+.It Fl z , j , J , Z
+gzip, bzip2, xz, and compress.
+.It Fl -lz4 , -lzip , -lzma , -zstd , -lzop , -lrzip , -grzip
+These.
+The last four have their own programs do it.
+.It Fl -uuencode , -b64encode
+As text.
+.It Fl -use-compress-program Ar command
+Another program, which gets
+.Fl d
+to unpack.
+.It Fl b Ar n
+Write blocks of so many times 512 bytes.
+.It Fl -passphrase Ar password
+For zip files.
+Others can see it with
+.Xr ps 1 ;
+without it, there's a question.
+.It Fl -options Ar list
+More, with commas in between:
+.Cm compression-level= Ns Ar n ,
+.Cm threads= Ns Ar n
+for xz,
+.Cm \&!timestamp
+for gzip files that are always the same,
+.Cm hdrcharset= Ns Ar name
+for names in another encoding,
+.Cm zip:encryption= Ns Ar zipcrypt , aes128 , aes256 ,
+.Cm zip:compression= Ns Ar store , deflate ,
+.Cm 7zip:compression= Ns Ar lzma2 , lzma1 , bzip2 , deflate , store ,
+.Cm read_concatenated_archives ,
+and
+.Cm \&!rockridge
+and
+.Cm \&!joliet
+for CD images.
+.El
+.Ss Others
+.Bl -tag -width indent
+.It Fl v
+Say what it does.
+.It Fl -totals
+Say how much it was.
+.It Fl l
+Warn of hard links that aren't all in the archive.
+.It Fl -ignore-zeros
+Go on after the end of the archive.
+.It Fl B
+Does nothing.
+.El
+.Pp
+Patterns are as in the shell, and
+.Ql *
+also stands for
+.Ql / .
+One that matches a folder is for all that's in it.
+.Sh ENVIRONMENT
+.Bl -tag -width indent
+.It Ev TAPE
+The archive without
+.Fl f .
+.It Ev TAR_READER_OPTIONS , Ev TAR_WRITER_OPTIONS
+As
+.Fl -options .
+.It Ev TMPDIR
+Where zip and 7-zip archives are put for a moment, if they come from a pipe.
+.El
+.Sh EXIT STATUS
+0, or 1 if something went wrong.
+.Sh EXAMPLES
+.Dl tar czf photos.tgz Pictures
+.Dl tar xf photos.tgz -C /tmp
+.Dl tar caf photos.zip Pictures
+.Dl tar cf - . | ssh other tar xf - -C /backup
+.Sh SEE ALSO
+.Xr bsdcat 1 ,
+.Xr bzip2 1 ,
+.Xr cpio 1 ,
+.Xr gzip 1 ,
+.Xr unzip 1 ,
+.Xr xz 1
+.Sh STANDARDS
+.Xr pax 1
+archives are as in
+.St -p1003.1-2001 .
+.Sh CAVEATS
+It can't open RAR, Windows cabinet, xar and LHA files, 7-zip files with a password, and
+what's packed with PPMd.
+The package 7-zip does those.
