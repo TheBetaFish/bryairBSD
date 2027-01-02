@@ -38,6 +38,9 @@ bryair_update_look()
 	# has when the system has been on for this long.
 	checkyesno bde_enable || /usr/sbin/update worked
 	while :; do
+		# A version before this one had OpenSSL for the apps that are there.
+		[ ! -x /usr/local/sbin/pkg-static ] ||
+		    /usr/libexec/bryair/openssl get >>/var/log/update.log 2>&1
 		/usr/sbin/update auto >>/var/log/update.log 2>&1
 		sleep 21600
 	done

@@ -67,7 +67,8 @@ keep(const char *path, const char *as)
 		return true;
 	if (!folders_for(as) || !flags_set(path, 0))
 		return false;
-	return link(path, as) == 0;
+	/* link() would take what a symbolic link leads to, which may be gone. */
+	return linkat(AT_FDCWD, path, AT_FDCWD, as, 0) == 0;
 }
 
 /* ---- The new version ---- */

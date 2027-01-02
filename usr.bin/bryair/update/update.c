@@ -431,7 +431,7 @@ for_apps(const char *path)
 	static const char *const dirs[] = { "/lib/lib", "/usr/lib/lib" };
 	size_t i;
 
-	for (i = 0; i < nitems(dirs); i++)
+	for (i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++)
 		if (strncmp(path, dirs[i], strlen(dirs[i])) == 0 &&
 		    strchr(path + strlen(dirs[i]), '/') == NULL &&
 		    strstr(path, ".so.") != NULL)

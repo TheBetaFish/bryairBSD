@@ -8,3 +8,6 @@ include		GENERIC-NODEBUG
 ident		BRYAIR
 
 options 	DEV_SPLASH
+
+# Encryption with OpenSSL's code. aesni(4) does the same without it.
+makeoptions	WITHOUT_MODULES="ossl"
