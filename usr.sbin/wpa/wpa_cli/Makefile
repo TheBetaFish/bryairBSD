@@ -29,6 +29,6 @@ LIBADD+=wpacommon \
 	wpatls \
 	wpacrypto \
 	wpautils
-LIBADD+=	pcap util
+LIBADD+=	util
 
 .include <bsd.prog.mk>

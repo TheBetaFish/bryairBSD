@@ -24,9 +24,10 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Boot loader | Our own, 0BSD, for UEFI and BIOS. It's in `stand/bryair` |
 | Login screen and making accounts | Our own, 0BSD, part of the desktop. Our own `pw` writes the list of accounts |
 | Small commands | 37 replaced by toybox's, see below |
-| `bsdcat`, `bzip2`, `cat`, `certctl`, `cpio`, `fetch`, `getty`, `hostname`, `id`, `kill`, `killall`, `less`, `login`, `mount`, `ntpd`, `passwd`, `pkg` (that gets the real one), `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `tar`, `unzip`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
+| `bsdcat`, `bzip2`, `cat`, `certctl`, `cpio`, `fetch`, `getty`, `hostname`, `id`, `kill`, `killall`, `less`, `login`, `man`, `mount`, `ntpd`, `passwd`, `pkg` (that gets the real one), `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `tar`, `unzip`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
 | `install`, which gets apps | Our own, 0BSD. The apps come from FreeBSD's packages, with its `pkg`, but another source can take its place |
 | `update`, for the system itself | Our own, 0BSD, in place of `freebsd-update` and packages of the system |
+| Wi-Fi's own part for raw packets | Ours, `usr.sbin/wpa/src/l2_packet/bryair_l2.c`, instead of libpcap |
 | OpenSSL | Not in the system any more. What used it has our own, 0BSD: see `usr.bin/bryair/net` and below |
 | zlib and libfetch | `update`, `fetch` and `pkg` use our own, 0BSD. FreeBSD's other programs still use the old ones |
 | libarchive and libbz2 | `tar` does without the first. The second is our own, 0BSD, with the same functions, so that apps and `gzip` can use it |
@@ -52,8 +53,9 @@ again. `WITH_EXTRA_PROGRAMS=yes` does that for the second list. Leaving it in ma
 to take over FreeBSD's fixes.
 
 Apps from packages load some of FreeBSD's libraries. So before a library is left out, look
-which packages need it. Three are out of the system, and come with the first app: libarchive, and
-those of OpenSSL and of Kerberos, which Firefox needs. See below.
+which packages need it. Five are out of the system. Libarchive and those of OpenSSL and of Kerberos,
+which Firefox needs, come with the first app: see below. Libpcap, and the ones for InfiniBand that
+qemu loads, come with an app that needs them.
 
 Different because of that:
 
@@ -62,6 +64,11 @@ Different because of that:
 - There's no `/rescue`. Start from the installer's USB stick to repair a system.
 - `iasl`, which writes and reads programs in a computer's ACPI tables, is a package:
   `install acpica-tools`. `acpidump -d` needs it. `acpidb` is gone.
+- `vi` and `view` start `bedit`, which is no vi: it says so, and ^Q quits. For a real one there's
+  `install vim` or `install nvi2`. `ex` is gone.
+- There's no `make`, as FreeBSD's isn't for much but building FreeBSD. `install gmake` and
+  `install ninja` have those that most other programs are built with.
+- `pflogd` is gone, which wrote down what the firewall logs.
 - There's no `csh`. Give accounts that use it another shell before the update:
   `pw usermod NAME -s /bin/sh`.
 
@@ -111,6 +118,20 @@ What FreeBSD's could and this can't:
 `less` has `more`, `zless` and `bpager` as other names. It has no history file, keys can't be
 changed with `lesskey`, and it doesn't open links.
 
+## Manual pages
+
+`man`, `mandoc`, `apropos`, `whatis`, `manpath` and `makewhatis` are one program, in
+`usr.bin/bryair/man`. It reads both languages that pages are written in, with their tables and
+equations, and writes text or web pages. Of the system's 3,405 pages, 3,369 come out exactly as
+from FreeBSD's `mandoc`. The others have another blank or break somewhere, mostly in tables.
+
+The list that `apropos` looks in is a text file now. What takes more than names, such as
+`apropos Ev=EDITOR`, reads the pages.
+
+What FreeBSD's could and this can't: PostScript, PDF and Markdown, turning one of the languages into the
+other, and most of its advice about style. The pages about these languages, such as `man mdoc`, are still
+FreeBSD's.
+
 ## The clock
 
 `ntpd` is ours. It asks servers and keeps this computer's clock right, and reads the same
@@ -145,8 +166,8 @@ the older kinds (MD5, DES, Blowfish), set the password again with `passwd`.
 
 ## Commands
 
-Replaced by our own: `bsdcat` `bzip2` `bzip2recover` `cat` `certctl` `cpio` `fetch` `getty` `hostname` `id` `kill` `killall` `less` `login` `mount` `passwd` `pkg` `ps` `pw`
-`pwd_mkdb` `su` `sysctl` `tar` `unzip` `which`.
+Replaced by our own: `apropos` `bsdcat` `bzip2` `bzip2recover` `cat` `certctl` `cpio` `fetch` `getty` `hostname` `id` `kill` `killall` `less` `login` `makewhatis` `man` `mandoc` `mount` `passwd` `pkg` `ps` `pw`
+`pwd_mkdb` `su` `sysctl` `tar` `unzip` `whatis` `which`.
 `man bryair-utils` says what's different about them.
 
 Replaced by toybox's: `basename` `comm` `cut` `dirname` `echo` `expand` `false` `fsync` `groups`

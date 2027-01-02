@@ -32,7 +32,7 @@ CFLAGS+=-I${.CURDIR:H}/wpa_supplicant \
 CFLAGS+= -DCONFIG_IPV6
 .endif
 #CFLAGS+= -g
-LIBADD+=	pcap util \
+LIBADD+=	util \
 		wpadrivers wpaap wpal2_packet wpaeap_server \
 		wpaeapol_auth wpaeap_common \
 		wparadius wpatls wpawps wpacommon wpacrypto wpautils \

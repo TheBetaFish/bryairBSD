@@ -7,9 +7,8 @@
 LIB=	wpal2_packet
 INTERNALLIB=
 
-.PATH:	${WPA_DISTDIR}/src/l2_packet
-
-SRCS=	l2_packet_freebsd.c
+# bryairBSD's, which does without libpcap
+SRCS=	bryair_l2.c
 
 CFLAGS+=-DIEEE8021X_EAPOL
 

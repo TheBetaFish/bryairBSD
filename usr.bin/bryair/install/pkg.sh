@@ -90,6 +90,13 @@ run()
 	return 1
 }
 
+# The libraries that apps need and the system doesn't have
+libs()
+{
+	/usr/libexec/bryair/libs $1 /usr/local/sbin/pkg-static > $LOG 2>&1 ||
+	    tail -n 5 $LOG >&2
+}
+
 # The first time, pkg itself has to be fetched.
 ready()
 {
@@ -102,7 +109,7 @@ ready()
 		}
 		libraries
 	fi
-	/usr/libexec/bryair/libs get /usr/local/sbin/pkg-static > $LOG 2>&1 || tail -n 5 $LOG >&2
+	libs get
 	[ -z "$TTY" ] || printf '  Looking at the list of apps'
 	pkg update -q -r $FROM > $LOG 2>&1
 	good=$?
@@ -162,6 +169,7 @@ plan)
 	;;
 add)
 	run install -U -r $FROM "$@" || exit 1
+	libs get
 	pkg set -y -A 0 "$@" >/dev/null 2>&1
 	libraries
 	;;
@@ -190,7 +198,7 @@ update)
 	ready
 	run upgrade -U -r $FROM
 	status=$?
-	/usr/libexec/bryair/libs new /usr/local/sbin/pkg-static > $LOG 2>&1 || tail -n 5 $LOG >&2
+	libs new
 	libraries
 	exit $status
 	;;

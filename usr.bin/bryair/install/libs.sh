@@ -6,7 +6,8 @@
 # with the apps, in packages of their own: pkg only lets an app in if it knows who has its
 # libraries.
 #
-# "libs get" does so if they aren't there, and "libs new" if there are newer ones.
+# "libs get" does so if they aren't there, and "libs new" if there are newer ones. Others only come
+# if there's an app that needs them, so "libs get" is done once more after new apps.
 # The next argument is the pkg to do it with. This is for root, or for a user in a box,
 # where /usr/local is their own.
 
@@ -30,12 +31,13 @@ fail()
 }
 
 # What's in the system if it was made with them, FreeBSD's package, ours, the license, the
-# website, and the name
+# website, and the name. Then, which of its files, if not all libraries.
 get()
 {
-	local has in_system license mine name version www
+	local has in_system only license mine name version www
 
 	in_system=$1 name=$2 mine=$3 license=$4 www=$5 title=$6
+	only=${7:-lib*.so.*}
 	[ ! -e "$in_system" ] || return 0
 	has=$("$pkg" query %v $mine 2>/dev/null)
 	[ "$how" = new ] || [ -z "$has" ] || return 0
@@ -54,7 +56,7 @@ get()
 	"$pkg" fetch -q -y -U -r $FROM -o "$tmp" $name || fail "they don't come"
 	file=$(find "$tmp" -type f -name '*.pkg' | head -n 1)
 	mkdir -p "$tmp/all" "$tmp/new$TO"
-	tar -xf "$file" -C "$tmp/all" 2>/dev/null || fail "they can't be unpacked"
+	tar -xf "$file" -C "$tmp/all" --no-fflags --include "*/$only" 2>/dev/null || fail "they can't be unpacked"
 
 	{
 		cat <<-END
@@ -70,7 +72,7 @@ get()
 		licenses: [$license]
 		files: {
 		END
-		for lib in "$tmp"/all/lib/lib*.so.* "$tmp"/all/usr/lib/lib*.so.*; do
+		for lib in "$tmp"/all/lib/$only "$tmp"/all/usr/lib/$only; do
 			[ -f "$lib" ] && [ ! -L "$lib" ] || continue
 			cp "$lib" "$tmp/new$TO/" || exit 1
 			echo "	$TO/${lib##*/}: {uname: root, gname: wheel, perm: 0444}"
@@ -92,3 +94,13 @@ get /usr/include/archive.h FreeBSD-libarchive bryair-libarchive BSD2CLAUSE \
 # These need OpenSSL's.
 get /usr/include/krb5.h FreeBSD-kerberos-lib bryair-kerberos MIT \
     https://web.mit.edu/kerberos/ Kerberos
+
+# Few apps need these: for networks with InfiniBand, which qemu would know, and for looking at
+# what goes through a network. The second needs the first.
+needed=$("$pkg" query %B 2>/dev/null | sort -u)
+! echo "$needed" | grep -q '^lib\(pcap[.]so[.]8\|ibverbs[.]so[.]1\|rdmacm[.]so[.]1\)$' ||
+	get /usr/include/infiniband/verbs.h FreeBSD-rdma-lib bryair-rdma BSD2CLAUSE \
+	    https://www.openfabrics.org/ OFED
+! echo "$needed" | grep -q '^libpcap[.]so[.]8$' ||
+	get /usr/include/pcap.h FreeBSD-utilities bryair-pcap BSD3CLAUSE \
+	    https://www.tcpdump.org/ libpcap 'libpcap.so.*'

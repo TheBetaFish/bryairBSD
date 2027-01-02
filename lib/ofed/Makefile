@@ -1,5 +1,3 @@
-.include <src.opts.mk>
-
 SUBDIR= \
 	include \
 	libibverbs \
@@ -16,14 +14,6 @@ SUBDIR= \
 	libirdma \
 	libibnetdisc \
 	libopensm
-
-.if ${MK_OFED} == "no"
-# QEMU and others from packages load these two, even on a computer without
-# InfiniBand.
-SUBDIR=	include \
-	libibverbs \
-	librdmacm
-.endif
 
 SUBDIR_DEPEND_libibcm= libibverbs
 SUBDIR_DEPEND_librdmacm= libibverbs

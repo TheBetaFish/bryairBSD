@@ -9,6 +9,6 @@ PROG=	wpa_priv
 SRCS=	os_unix.c eloop.c common.c wpa_debug.c wpabuf.c wpa_priv.c \
 	l2_packet_freebsd.c
 
-LIBADD+=pcap wpadrivers
+LIBADD+=wpadrivers
 
 .include <bsd.prog.mk>

@@ -9,11 +9,12 @@
 # domainname is for NIS, and chio for tape robots.
 OUT_BIN=	chio domainname
 
-# Repairing a file system by hand, backups onto tape, disks over the network,
+# A log of packets for tcpdump, which can look at pflog0 itself,
+# repairing a file system by hand, backups onto tape, disks over the network,
 # tunnels, IPsec, and network switches
 OUT_SBIN=	clri comcontrol decryptcore dump etherswitchcfg ffsinfo fsdb \
 		fsirand ggate mknod nfsiod nos-tun pfilctl pflowctl \
-		recoverdisk restore setkey umbctl
+		pflogd recoverdisk restore setkey umbctl
 
 # Who uses which computer in the building, NIS, NFS servers, and Windows 2000
 OUT_USRBIN=	rpcinfo rup ruptime rusers rwall rwho showmount nfsstat \
@@ -68,6 +69,9 @@ OUT_LIB=	lib9p libbegemot libbsddialog libdevdctl libevent1 libmt \
 # them: see install/libs.sh. lessecho was for FreeBSD's less.
 OUT_LIB+=	libarchive
 OUT_USRBIN+=	lessecho
+# wpa_supplicant was the last to use this one, and has a part of our own for it. Apps that do
+# get it too.
+OUT_LIB+=	libpcap
 
 # Kerberos servers and their tools. WITH_KERBEROS=yes alone only builds the libraries.
 OUT_KRB5=	libexec plugins usr.bin usr.sbin
@@ -88,7 +92,7 @@ OUT_BLUETOOTH=	rfcomm_pppd
 
 # The scripts in /etc/rc.d that start programs from above, and groups of them
 OUT_RC=		cfumass ftp-proxy iovctl ipsec lockd mountd msgs nfscbd nfsd \
-		nfsuserd quota rarpd rfcomm_pppd_server rpcbind rtadvd statd \
+		nfsuserd pflog quota rarpd rfcomm_pppd_server rpcbind rtadvd statd \
 		ugidfw virecover watchdogd
 OUT_RC_GROUPS=	CTL GGATED GSSD HOSTAPD KRB5 KTLS NIS PPPOED RCMDS RIP
 
