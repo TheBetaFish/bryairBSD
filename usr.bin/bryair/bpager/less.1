@@ -76,9 +76,9 @@ That many bytes into the file.
 Move sideways, with long lines cut off.
 .It ESC {, ESC }
 All the way to the left, to the right.
-.It { ( \&[
+.It "{ (\& ["
 If the top line has one of these, go to the one that closes it.
-.It } ) \&]
+.It "} )\& ]"
 If the bottom line has one of these, go to the one that opens it.
 .It m Ns Ar x , M Ns Ar x
 Mark the top line, the bottom line, with a letter.
@@ -383,9 +383,9 @@ the one after it, and
 .Ic j
 the one of
 .Fl j .
-.It %p Ns Ar x , %P Ns Ar x
+.It %p Ns Ar x , \&%P Ns Ar x
 How many percent that is, in bytes and in lines.
-.It %d Ns Ar x , %D
+.It %d Ns Ar x , \&%D
 On which page it is, and how many there are.
 .It %L , %s
 How many lines and bytes there are.
@@ -442,7 +442,7 @@ A command that's asked about each file, with its name for
 .Ic %s :
 it can print the name of another file to show.
 After
-.Ic | ,
+.Ic \&| ,
 what it prints is shown; if that's nothing, the file itself is.
 .Ic ||
 shows nothing then, if the command said it went well.
