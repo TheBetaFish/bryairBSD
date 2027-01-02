@@ -180,6 +180,11 @@ usual_dirs(struct words *w, const char *conf)
 			add_dir(w, s, "PATH");
 		}
 	}
+	/* Apps that were installed only for this person: see install(1). */
+	if (getenv("HOME") && *getenv("HOME") == '/') {
+		snprintf(s, sizeof(s), "%s/.apps/local/share/man", getenv("HOME"));
+		add_dir(w, s, "apps of your own");
+	}
 	both(w, &locales, conf);
 	words_free(&path);
 	words_free(&locales);
