@@ -1,0 +1,97 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt BZIP2 1
+.Os
+.Sh NAME
+.Nm bzip2 ,
+.Nm bunzip2 ,
+.Nm bzcat ,
+.Nm bzip2recover
+.Nd make files smaller, and back again
+.Sh SYNOPSIS
+.Nm
+.Op Fl cdfkqstvz123456789
+.Op Ar
+.Nm bunzip2
+.Op Fl cfkqtv
+.Op Ar
+.Nm bzcat
+.Op Ar
+.Nm bzip2recover
+.Ar file
+.Sh DESCRIPTION
+.Nm
+replaces each file by a smaller one that ends in
+.Pa .bz2 ,
+and
+.Nm bunzip2
+does the reverse.
+The file's owner, permissions and time stay the same.
+.Nm bzcat
+writes what's in the files to the standard output, and leaves them alone.
+Without a file, or for
+.Ql - ,
+it goes from the standard input to the standard output.
+.Pp
+A file can be several
+.Pa .bz2
+files one after another.
+What's in them comes out as one.
+.Pp
+The options are:
+.Bl -tag -width "-1 to -9"
+.It Fl c , -stdout
+Write to the standard output, and leave the files alone.
+.It Fl d , -decompress
+Unpack.
+.It Fl z , -compress
+Pack, whatever the name of the program is.
+.It Fl t , -test
+See if a file is all right, and write nothing.
+.It Fl f , -force
+Replace files that are there already, and take links, too.
+With
+.Fl dc ,
+files that aren't from
+.Nm
+are passed on as they are.
+.It Fl k , -keep
+Keep the files.
+.It Fl q , -quiet
+Say less.
+.It Fl v , -verbose
+Say how much smaller each file became.
+.It Fl 1 No to Fl 9 , Fl -fast , Fl -best
+Work on pieces of 100,000 to 900,000 bytes.
+Bigger ones come out smaller, and need more memory.
+It's
+.Fl 9
+if nothing else is said.
+.It Fl s , -small
+Does nothing.
+.El
+.Pp
+.Nm bzip2recover
+is for damaged files.
+It makes a file out of each piece that it can find in them, in the same folder:
+.Pa rec00001file.bz2
+and so on.
+.Sh ENVIRONMENT
+.Bl -tag -width BZIP2
+.It Ev BZIP2 , Ev BZIP
+Options that come before those on the command line.
+.El
+.Sh EXIT STATUS
+0 if all went well, 1 if a file couldn't be read or written, and 2 if one is damaged.
+.Sh SEE ALSO
+.Xr gzip 1 ,
+.Xr tar 1 ,
+.Xr xz 1 ,
+.Xr zstd 1
+.Sh HISTORY
+Julian Seward's
+.Nm
+appeared in 1996.
+This one is written new for bryairBSD.
+It doesn't unpack files from versions before 0.9.5, of 1999, that were shuffled because
+they had long repetitions in them.
