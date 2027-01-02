@@ -15,8 +15,11 @@ MLINKS+=	gzip.1 gunzip.1 \
 		gzip.1 gzcat.1 \
 		gzip.1 zcat.1 \
 		zdiff.1 zcmp.1 \
-		zdiff.1 xzdiff.1 \
-		zmore.1 zless.1
+		zdiff.1 xzdiff.1
+.if ${MK_BRYAIR_UTILS} == "no"
+# zless is a name of bryairBSD's less otherwise.
+MLINKS+=	zmore.1 zless.1
+.endif
 
 LINKS+=		${BINDIR}/gzip ${BINDIR}/gunzip \
 		${BINDIR}/gzip ${BINDIR}/gzcat \

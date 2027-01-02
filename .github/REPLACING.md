@@ -24,15 +24,16 @@ only whoever wrote them could do that. So pieces are replaced as a whole, by cod
 | Boot loader | Our own, 0BSD, for UEFI and BIOS. It's in `stand/bryair` |
 | Login screen and making accounts | Our own, 0BSD, part of the desktop. Our own `pw` writes the list of accounts |
 | Small commands | 37 replaced by toybox's, see below |
-| `cat`, `certctl`, `fetch`, `getty`, `hostname`, `id`, `kill`, `killall`, `login`, `mount`, `ntpd`, `passwd`, `pkg` (that gets the real one), `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
+| `bsdcat`, `bzip2`, `cat`, `certctl`, `cpio`, `fetch`, `getty`, `hostname`, `id`, `kill`, `killall`, `less`, `login`, `mount`, `ntpd`, `passwd`, `pkg` (that gets the real one), `ps`, `pw`, `pwd_mkdb`, `su`, `sysctl`, `tar`, `unzip`, `which` | Our own, 0BSD. They're in `usr.bin/bryair` |
 | `install`, which gets apps | Our own, 0BSD. The apps come from FreeBSD's packages, with its `pkg`, but another source can take its place |
 | `update`, for the system itself | Our own, 0BSD, in place of `freebsd-update` and packages of the system |
 | OpenSSL | Not in the system any more. What used it has our own, 0BSD: see `usr.bin/bryair/net` and below |
 | zlib and libfetch | `update`, `fetch` and `pkg` use our own, 0BSD. FreeBSD's other programs still use the old ones |
+| libarchive and libbz2 | `tar` does without the first. The second is our own, 0BSD, with the same functions, so that apps and `gzip` can use it |
 | `root`, instead of `sudo` or `doas` | Our own, 0BSD |
 | `box`, which apps run in | Our own, 0BSD, on top of the kernel's jails |
 | Wi-Fi and sound | The desktop's part is our own, 0BSD. The drivers and `wpa_supplicant`, which does the encryption, aren't |
-| Compression with xz | FreeBSD already uses XZ Utils, whose library and main commands are 0BSD |
+| Compression with xz | FreeBSD already uses XZ Utils, whose library and main commands are 0BSD. `tar` uses it too |
 | Other commands, start scripts, C library | FreeBSD's |
 | Kernel | FreeBSD's, about 10 million lines with its drivers. This comes last, if ever |
 | Compiler | LLVM, under the Apache license. It's a tool to build with, and isn't in the disk image |
@@ -51,8 +52,8 @@ again. `WITH_EXTRA_PROGRAMS=yes` does that for the second list. Leaving it in ma
 to take over FreeBSD's fixes.
 
 Apps from packages load some of FreeBSD's libraries. So before a library is left out, look
-which packages need it. Two kinds are out of the system, and come with the first app: those of
-OpenSSL, and those of Kerberos, which Firefox needs. See below.
+which packages need it. Three are out of the system, and come with the first app: libarchive, and
+those of OpenSSL and of Kerberos, which Firefox needs. See below.
 
 Different because of that:
 
@@ -74,11 +75,11 @@ that makes no difference to what's here:
 | SSH, and security keys | `lib/libbryaircrypto`: ours, with the part of OpenSSL's interface that they need. Its functions have other names inside, so that an app's OpenSSL is never mixed up with it |
 | `fetch`, `pkg`, `certctl` | Written new |
 | Wi-Fi | `wpa_supplicant` has its own code for most, and `src/crypto/bryair_ec.c` is ours for WPA3 |
-| Encrypted disks (`geli`), and zip files with a password | Ours, next to the libraries |
+| Encrypted disks (`geli`), and zip files with a password | Ours, next to the library, and in `tar` |
 
 Apps do use OpenSSL: a lot of them load FreeBSD's. So `install` gets its two libraries with the
 first app, out of FreeBSD's packages, like any app: see `usr.bin/bryair/install/libs.sh`. It
-does the same with Kerberos.
+does the same with Kerberos and libarchive.
 
 What's no longer there because of that:
 
@@ -91,6 +92,25 @@ What's no longer there because of that:
   DHE for TLS 1.2.
 - libfetch has no `https`. Few apps use it.
 
+## Archives
+
+`tar`, `cpio`, `unzip` and `bsdcat` are one program of 300 KB, in `usr.bin/bryair/tar`, and take the
+options of FreeBSD's. It reads tar, cpio, zip, 7-zip, ar, deb, rpm, CD images and lists of `mtree`, and
+writes all but the last four. What's packed is unpacked by our own code, except for xz, lzma and lzip,
+which the 0BSD library of XZ Utils does. `tools/bryair/tests/tar.py` sends archives to the
+programs of others and back, and opens damaged and nasty ones.
+
+What FreeBSD's could and this can't:
+
+- Reading RAR, Windows cabinet, xar, LHA and WARC files, 7-zip files with a password, and the PPMd method.
+  `install 7-zip` has a program that can.
+- Writing CD images, lists for `mtree`, and shell archives.
+- `zstd`, `lzop`, `lrzip` and `grzip` files are made by the programs of that name. `zstd` is in the
+  system.
+
+`less` has `more`, `zless` and `bpager` as other names. It has no history file, keys can't be
+changed with `lesskey`, and it doesn't open links.
+
 ## The clock
 
 `ntpd` is ours. It asks servers and keeps this computer's clock right, and reads the same
@@ -101,7 +121,8 @@ the programs around it, `ntpd -s` shows what `ntpq -p` did, and `ntpd -gq` sets 
 
 ## What our own programs still use of FreeBSD
 
-Only its C library. Nothing else of it is linked into them.
+Its C library. `tar` and `bzip2` also use our own libbz2, and `tar` the 0BSD one of XZ Utils. Nothing else is
+linked into them.
 
 `pw`, `passwd` and `pwd_mkdb` write the accounts with `common/people.c`. It also makes the two
 databases that the C library looks them up in, as `pwd.h` and FreeBSD's own files show them.
@@ -124,8 +145,8 @@ the older kinds (MD5, DES, Blowfish), set the password again with `passwd`.
 
 ## Commands
 
-Replaced by our own: `cat` `certctl` `fetch` `getty` `hostname` `id` `kill` `killall` `login` `mount` `passwd` `pkg` `ps` `pw`
-`pwd_mkdb` `su` `sysctl` `which`.
+Replaced by our own: `bsdcat` `bzip2` `bzip2recover` `cat` `certctl` `cpio` `fetch` `getty` `hostname` `id` `kill` `killall` `less` `login` `mount` `passwd` `pkg` `ps` `pw`
+`pwd_mkdb` `su` `sysctl` `tar` `unzip` `which`.
 `man bryair-utils` says what's different about them.
 
 Replaced by toybox's: `basename` `comm` `cut` `dirname` `echo` `expand` `false` `fsync` `groups`

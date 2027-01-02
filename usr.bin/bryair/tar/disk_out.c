@@ -21,6 +21,8 @@ struct late {
 	mode_t mode;
 	bool has_mode, has_times;
 	struct timespec times[2];
+	dev_t dev;		/* For a file: which one it was */
+	ino_t ino;
 };
 
 char *
@@ -560,8 +562,19 @@ times:
 			bad = strerror(errno);
 		free(real);
 	}
-	if (x->fflags && e->fflags && !bad)
-		bad = flags_write(fd, folder, name, e->fflags);
+	if (x->fflags && e->fflags && !bad) {
+		if (!strstr(e->fflags, "chg") && !strstr(e->fflags, "app"))
+			bad = flags_write(fd, folder, name, e->fflags);
+		else if (fd >= 0 ? fstat(fd, &st) : fstatat(folder, name, &st,
+		    AT_SYMLINK_NOFOLLOW))
+			bad = strerror(errno);
+		else {
+			/* Nothing could be linked to it with these, so they come last. */
+			late_add(x, e, false, false);
+			x->late[x->late_count - 1].dev = st.st_dev;
+			x->late[x->late_count - 1].ino = st.st_ino;
+		}
+	}
 out:
 	if (fd >= 0 && close(fd) && !bad)
 		bad = strerror(errno);
@@ -600,7 +613,15 @@ extract_end(struct extract *x)
 		bad = folder_open(x, l->path, false, &folder, &name);
 		own = copy_n(name, strcspn(name, "/"));
 		if (!bad) {
+			struct stat st;
+
 			name = *own ? own : ".";
+			if (l->ino) {
+				if (!fstatat(folder, name, &st, AT_SYMLINK_NOFOLLOW) &&
+				    st.st_ino == l->ino && st.st_dev == l->dev)
+					bad = flags_write(-1, folder, name, l->fflags);
+				goto next;
+			}
 			fd = openat(folder, name, O_RDONLY | O_DIRECTORY | O_CLOEXEC |
 			    (x->secure ? O_NOFOLLOW : 0));
 			if (fd < 0) {
@@ -618,6 +639,7 @@ extract_end(struct extract *x)
 				(void)close(fd);
 			}
 		}
+next:
 		if (bad)
 			complain("%s: %s", l->path, bad);
 		free(own);
