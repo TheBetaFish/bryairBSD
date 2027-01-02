@@ -1,0 +1,47 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt MAN.CONF 5
+.Os
+.Sh NAME
+.Nm man.conf
+.Nd where manual pages are
+.Sh DESCRIPTION
+.Pa /etc/man.conf
+and the files
+.Pa /usr/local/etc/man.d/*.conf
+tell
+.Xr man 1 ,
+.Xr apropos 1
+and
+.Xr makewhatis 8
+where there are more manual pages.
+Every line has a name and a value.
+Those that begin with
+.Ql #
+are comments.
+.Bl -tag -width MANLOCALE
+.It Li MANPATH
+A directory with pages.
+There can be many such lines.
+.It Li MANCONFIG
+Files to read after this one, instead of
+.Pa /usr/local/etc/man.d/*.conf .
+It can be a pattern.
+.It Li MANLOCALE
+A locale that there are pages for.
+.Xr manpath 1
+prints them.
+.El
+.Pp
+Lines that say which programs to lay out pages with do nothing, as
+.Xr man 1
+does all of that itself.
+.Sh EXAMPLES
+An app that has its pages in an unusual place:
+.Bd -literal -offset indent
+# Pages of Perl
+MANPATH	/usr/local/lib/perl5/site_perl/man
+.Ed
+.Sh SEE ALSO
+.Xr man 1 ,
+.Xr manpath 1

@@ -1,0 +1,186 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt MANDOC 1
+.Os
+.Sh NAME
+.Nm mandoc
+.Nd lay out manual pages
+.Sh SYNOPSIS
+.Nm
+.Op Fl ac
+.Op Fl I Cm os= Ns Ar name
+.Op Fl K Ar encoding
+.Op Fl mdoc | man
+.Op Fl O Ar options
+.Op Fl T Ar output
+.Op Fl W Ar level
+.Op Ar
+.Sh DESCRIPTION
+.Nm
+reads the source of manual pages, which is written in
+.Xr mdoc 7
+or
+.Xr man 7 ,
+and can have
+.Xr roff 7
+requests, tables of
+.Xr tbl 7
+and equations of
+.Xr eqn 7 .
+It writes them as text for a terminal, or as a web page.
+Without files, it reads what comes in.
+.Pp
+The options are:
+.Bl -tag -width Ds
+.It Fl a
+Show the pages with
+.Xr less 1 ,
+if this is a terminal.
+.It Fl c
+Don't do that, which is usual.
+.It Fl I Cm os= Ns Ar name
+The name of the system that pages have at the bottom
+.It Fl K Ar encoding
+What the files are written in:
+.Cm utf-8 , iso-8859-1
+or
+.Cm us-ascii .
+Usually that's found out.
+.It Fl mdoc | man
+The language that they're written in.
+Usually that's found out too.
+.It Fl O Ar options
+More about the output, with commas between them.
+See below.
+.It Fl T Ar output
+One of these:
+.Bl -tag -width locale
+.It Cm ascii
+Text with ASCII characters only
+.It Cm html
+A web page
+.It Cm lint
+Nothing but the problems with the source
+.It Cm locale
+.Cm utf8
+or
+.Cm ascii ,
+as the locale says.
+This is usual.
+.It Cm utf8
+Text with all characters
+.El
+.It Fl W Ar level
+Tell about problems that are at least that bad:
+.Cm base , style , warning , error
+or
+.Cm unsupp .
+.Cm all
+is the same as
+.Cm base .
+With
+.Cm stop ,
+as in
+.Fl W Cm error,stop ,
+pages with such problems aren't shown, and nothing after them is.
+.El
+.Pp
+.Fl f , h , k , l
+and
+.Fl w
+do what they do in
+.Xr man 1 .
+.Ss Text
+Bold characters are written twice with a backspace in between, and others that stand out have an
+underscore and a backspace before them.
+.Xr less 1
+shows them as they should be.
+.Dq col -b
+takes that away.
+.Pp
+The options for
+.Fl O
+are:
+.Bl -tag -width "width=columns"
+.It Cm indent= Ns Ar columns
+How far in text is, usually 5
+.It Cm tag Ns Op = Ns Ar word
+Begin where this
+.Ar word
+is explained, if the page is shown with
+.Xr less 1 .
+.It Cm width= Ns Ar columns
+How wide the page is, usually 78
+.El
+.Ss Web pages
+.Bl -tag -width "man=format"
+.It Cm fragment
+Only what belongs into
+.Li <body> ,
+to put into other pages
+.It Cm includes= Ns Ar format
+Where links to header files lead.
+.Ql \&%I
+is the name of the file.
+.It Cm man= Ns Ar format
+Where links to other manual pages lead.
+.Ql \&%N
+is the name and
+.Ql \&%S
+the section.
+.It Cm style= Ns Ar address
+Another style sheet, instead of the one that pages have in them
+.It Cm toc
+Put a table of contents in front.
+.El
+.Sh ENVIRONMENT
+.Ev LC_ALL , LC_CTYPE , LANG , MANPAGER
+and
+.Ev PAGER
+as in
+.Xr man 1 .
+.Sh EXIT STATUS
+.Bl -tag -width 3n -compact
+.It 0
+There was no problem, or none that was asked for with
+.Fl W .
+.It 1
+There's something about the style.
+.It 2
+There was a warning.
+.It 3
+There was an error.
+.It 4
+Something isn't supported.
+.It 5
+The command line was wrong, or a file couldn't be read.
+.It 6
+The system had a problem.
+.El
+.Sh EXAMPLES
+Look for mistakes in a page:
+.Pp
+.Dl $ mandoc -T lint new.1
+.Pp
+Make a web page that has links to others next to it:
+.Pp
+.Dl $ mandoc -T html -O man=%N.%S.html new.1 > new.1.html
+.Sh DIAGNOSTICS
+Problems are written as
+.D1 mandoc: Ar file : Ns Ar line : Ns Ar column : LEVEL: problem
+.Sh SEE ALSO
+.Xr man 1 ,
+.Xr eqn 7 ,
+.Xr man 7 ,
+.Xr mandoc_char 7 ,
+.Xr mdoc 7 ,
+.Xr roff 7 ,
+.Xr tbl 7
+.Sh HISTORY
+It takes the place of the
+.Nm
+by Kristaps Dzonsons and Ingo Schwarze, and was written from scratch for bryairBSD.
+.Sh CAVEATS
+Theirs could also write PostScript, PDF, Markdown,
+.Xr man 7
+and trees, and knows many more kinds of problems.

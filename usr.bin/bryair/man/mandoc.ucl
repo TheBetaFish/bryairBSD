@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: 0BSD
+# pkg runs this after it has changed manual pages of the system.
+path_glob: [ "/usr/share/man/*", "/usr/share/openssl/man/*" ]
+
+trigger: {
+	type: lua
+	sandbox: false
+	script: <<EOD
+	for _, dir in ipairs({ "/usr/share/man", "/usr/share/openssl/man" }) do
+		if pkg.stat(dir) then
+			pkg.exec({ "/usr/bin/makewhatis", dir })
+		end
+	end
+EOD
+}

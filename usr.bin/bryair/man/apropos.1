@@ -1,0 +1,151 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt APROPOS 1
+.Os
+.Sh NAME
+.Nm apropos ,
+.Nm whatis
+.Nd find manual pages
+.Sh SYNOPSIS
+.Nm
+.Op Fl afkw
+.Op Fl C Ar file
+.Op Fl M Ar path
+.Op Fl m Ar path
+.Op Fl O Ar key
+.Op Fl S Ar arch
+.Op Fl s Ar section
+.Ar expression ...
+.Nm whatis
+.Op Ar the same
+.Ar name ...
+.Sh DESCRIPTION
+.Nm
+lists the manual pages that have to do with something.
+It looks at their names, and at the line that says what they're about.
+Words are patterns, as in
+.Xr re_format 7 ,
+and capitals don't matter.
+With several of them, pages need only one.
+.Pp
+.Nm whatis
+lists those that have exactly this name.
+.Pp
+The options are:
+.Bl -tag -width Ds
+.It Fl a
+Show the pages themselves, like
+.Xr man 1 .
+.It Fl C Ar file
+Read this instead of
+.Pa /etc/man.conf .
+.It Fl f
+Look for whole names, like
+.Nm whatis .
+.It Fl k
+Look for expressions, like
+.Nm .
+.It Fl M Ar path
+Directories with pages, with colons between them, instead of the usual ones.
+.It Fl m Ar path
+Directories to look in before the usual ones.
+.It Fl O Ar key
+Show what the pages have for this key, instead of what they're about.
+.It Fl S Ar arch
+Leave out pages that are only for other kinds of computers.
+.It Fl s Ar section
+Look only in this section, or in several with colons between them.
+.It Fl w
+Show where the pages are.
+.El
+.Ss Expressions
+.Bl -tag -width "expression -a expression"
+.It Ar word
+A pattern for the name, or for what it's about
+.It Cm = Ns Ar text
+The same with text instead of a pattern
+.It Cm ~ Ns Ar pattern
+A pattern where capitals matter.
+With
+.Fl i
+before it, they don't.
+.It Ar key Ns Oo , Ns Ar key ... Oc Ns Cm = Ns Ar text
+.It Ar key Ns Oo , Ns Ar key ... Oc Ns Cm ~ Ns Ar pattern
+Something that's marked with one of these keys in the page
+.It Ar expression Fl a Ar expression
+Both of them
+.It Ar expression Oo Fl o Oc Ar expression
+One or both of them
+.It Cm \&( Ar expression Cm \&)
+Parts that belong together
+.El
+.Pp
+The keys are the macros of
+.Xr mdoc 7 .
+These are the most useful ones:
+.Pp
+.Bl -tag -width 6n -offset indent -compact
+.It Cm \&Nm
+Names
+.It Cm \&Nd
+What the page is about
+.It Cm \&sec
+Its section
+.It Cm \&arch
+The kind of computer it's for, or
+.Li any
+.It Cm \&Ar
+Arguments of commands
+.It Cm \&Er
+Names of errors
+.It Cm \&Ev
+Environment variables
+.It Cm \&Fl
+Options
+.It Cm \&Fn
+Functions
+.It Cm \&In
+Header files
+.It Cm \&Pa
+Files
+.It Cm \&Sh , \&Ss
+Headings
+.It Cm \&Xr
+Other pages that it mentions
+.It Cm \&any
+All of them
+.El
+.Pp
+For all but the first four, the pages have to be read, which takes a moment.
+.Sh FILES
+.Bl -tag -width "/etc/man.conf" -compact
+.It Pa mandoc.db
+The list of pages that
+.Xr makewhatis 8
+makes in every directory.
+Without one, the pages are read.
+.It Pa /etc/man.conf
+See
+.Xr man.conf 5 .
+.El
+.Sh EXIT STATUS
+These commands exit with 0 if they found something, and with another number if not.
+.Sh EXAMPLES
+What's there for copying?
+.Pp
+.Dl $ apropos copy
+.Pp
+Commands that look at the variable
+.Ev EDITOR :
+.Pp
+.Dl $ apropos -s 1:8 Ev=EDITOR
+.Pp
+Functions that can fail with
+.Er EMFILE
+and have to do with files:
+.Pp
+.Dl $ apropos -s 2:3 Er=EMFILE -a file
+.Sh SEE ALSO
+.Xr man 1 ,
+.Xr re_format 7 ,
+.Xr makewhatis 8

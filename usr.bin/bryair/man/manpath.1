@@ -1,0 +1,58 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt MANPATH 1
+.Os
+.Sh NAME
+.Nm manpath
+.Nd show where manual pages are looked for
+.Sh SYNOPSIS
+.Nm
+.Op Fl Ldq
+.Sh DESCRIPTION
+.Nm
+prints the directories that
+.Xr man 1
+looks in, with colons between them.
+These are
+.Pa /usr/share/man ,
+those that belong to the directories in
+.Ev PATH ,
+and those in
+.Xr man.conf 5 .
+.Pp
+What belongs to
+.Pa /usr/local/bin
+is the first one that's there of
+.Pa /usr/local/bin/man , /usr/local/bin/MAN , /usr/local/share/man
+and
+.Pa /usr/local/man .
+.Pp
+The options are:
+.Bl -tag -width Ds
+.It Fl d
+Tell where each of them comes from.
+.It Fl L
+Print the locales from
+.Xr man.conf 5
+instead.
+.It Fl q
+Don't warn when an environment variable says what to print.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width MANLOCALES
+.It Ev MANLOCALES
+What
+.Fl L
+prints
+.It Ev MANPATH
+The directories.
+.Xr man 1
+tells how the usual ones can be among them.
+.It Ev PATH
+Directories with programs
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr man 1 ,
+.Xr man.conf 5

@@ -1,0 +1,201 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt MAN 1
+.Os
+.Sh NAME
+.Nm man
+.Nd show manual pages
+.Sh SYNOPSIS
+.Nm
+.Op Fl adho
+.Op Fl w
+.Op Fl M Ar path
+.Op Fl m Ar arch Ns Op : Ns Ar machine
+.Op Fl P Ar pager
+.Op Fl S Ar sections
+.Op Ar section
+.Ar page | file ...
+.Nm
+.Fl l
+.Ar file ...
+.Nm
+.Fl f | k | K
+.Op Fl w
+.Ar expression ...
+.Sh DESCRIPTION
+.Nm
+shows the manual page with the name
+.Ar page .
+With a
+.Ar section ,
+it looks only there.
+On a terminal, pages are shown with
+.Xr less 1 ,
+where
+.Ic q
+quits and
+.Ic /
+searches.
+.Pp
+The sections are:
+.Pp
+.Bl -tag -width 4n -offset indent -compact
+.It 1
+Commands for everyone
+.It 2
+System calls
+.It 3
+Functions of libraries
+.It 4
+Hardware and other parts of the kernel
+.It 5
+Files and what's in them
+.It 6
+Games
+.It 7
+Other things
+.It 8
+Commands to look after the computer
+.It 9
+Functions of the kernel
+.El
+.Pp
+The name can have its section with it, as in
+.Li printf.3
+or
+.Li printf(3) .
+Names with a
+.Ql /
+are files.
+.Pp
+The options are:
+.Bl -tag -width Ds
+.It Fl a
+Show all pages that have the name, and not only the first.
+.It Fl d
+Tell where pages are looked for instead of showing one.
+Given twice, it tells more.
+.It Fl f
+Show the lines of
+.Xr whatis 1 .
+.It Fl h
+Show how
+.Nm
+is used.
+.It Fl K
+Look through the whole text of all pages for a pattern, as in
+.Xr re_format 7 ,
+and show those that have it.
+.It Fl k
+Search like
+.Xr apropos 1 .
+.It Fl l
+All names are files.
+.It Fl M Ar path
+Directories with pages, with colons between them.
+.It Fl m Ar arch Ns Op : Ns Ar machine
+Show pages that are for another kind of computer.
+.It Fl o
+Don't look for pages in the language of the locale.
+.It Fl P Ar pager
+Show pages with another program.
+.It Fl S Ar sections
+Sections to look in, one after another, with colons between them.
+Usually it's
+.Li 1:8:2:3:3lua:n:4:5:6:7:9:l .
+.It Fl w
+Show where the pages are.
+Without a
+.Ar page ,
+show the directories.
+.El
+.Pp
+.Fl p
+is there for scripts that use it.
+Tables and equations always work.
+For pages on paper, which
+.Fl t
+was for, there's
+.Dq install groff .
+.Ss Other languages and computers
+In every directory,
+.Nm
+first looks for pages in the language of the locale.
+If that's
+.Li de_AT.UTF-8 ,
+these are
+.Pa de_AT.UTF-8 , de.UTF-8 , de
+and
+.Pa en.UTF-8 .
+.Pp
+In each section, pages for this kind of computer come first, such as those in
+.Pa man4/aarch64
+and
+.Pa man4/arm64 .
+.Sh ENVIRONMENT
+.Bl -tag -width "MACHINE_ARCH"
+.It Ev LC_ALL , LC_CTYPE , LANG
+The first that's set is the locale.
+Without UTF-8 in it, pages only have ASCII characters.
+.It Ev MACHINE_ARCH , MACHINE
+The kind of computer
+.It Ev MANPAGER , PAGER
+The program that shows pages, instead of
+.Dq less -s
+.It Ev MANPATH
+The same as
+.Fl M .
+Where there's a colon at the start, at the end, or next to another, the usual directories
+are put in.
+.It Ev MANSECT
+The same as
+.Fl S
+.It Ev MANWIDTH
+How many columns pages have, or
+.Li tty
+for all there are.
+Usually it's 78, or less if the terminal is smaller.
+.El
+.Sh FILES
+.Bl -tag -width "/usr/local/etc/man.d/*.conf" -compact
+.It Pa /usr/share/man
+Pages of the system
+.It Pa /usr/local/share/man
+Pages of apps
+.It Pa /etc/man.conf
+Settings, see
+.Xr man.conf 5
+.It Pa /usr/local/etc/man.d/*.conf
+More of them, from apps
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Show the page of
+.Xr ls 1 :
+.Pp
+.Dl $ man ls
+.Pp
+Show the one for the C function
+.Fn printf ,
+and not the command:
+.Pp
+.Dl $ man 3 printf
+.Pp
+Find out which commands have to do with copying:
+.Pp
+.Dl $ man -k copy
+.Pp
+Look at a page that's being written:
+.Pp
+.Dl $ man ./new.1
+.Sh SEE ALSO
+.Xr apropos 1 ,
+.Xr less 1 ,
+.Xr mandoc 1 ,
+.Xr manpath 1 ,
+.Xr whatis 1 ,
+.Xr man.conf 5 ,
+.Xr makewhatis 8
+.Sh HISTORY
+This one was written from scratch for bryairBSD.

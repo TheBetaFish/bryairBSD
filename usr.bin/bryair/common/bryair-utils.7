@@ -1,5 +1,5 @@
 .\" SPDX-License-Identifier: 0BSD
-.Dd January 1, 2027
+.Dd January 2, 2027
 .Dt BRYAIR-UTILS 7
 .Os
 .Sh NAME
@@ -40,6 +40,7 @@ These took the place of the ones of
 .Xr killall 1 ,
 .Xr less 1 ,
 .Xr login 1 ,
+.Xr man 1 ,
 .Xr mount 8 ,
 .Xr ntpd 8 ,
 .Xr passwd 1 ,
@@ -84,6 +85,13 @@ changes nothing.
 Passwords have to be stored with SHA-512 or SHA-256.
 Logins aren't in the records of
 .Xr audit 4 .
+.It Cm man
+It lays out pages by itself, and so does
+.Xr mandoc 1 ,
+which writes text and web pages but no PostScript, PDF or Markdown.
+The list that
+.Xr apropos 1
+uses is a text file.
 .It Cm mount
 There is no
 .Fl -libxo .

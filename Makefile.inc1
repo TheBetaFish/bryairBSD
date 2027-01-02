@@ -2779,8 +2779,6 @@ ${_bt}-${_tool}: ${_bt}-usr.bin/yacc ${_bt_lex_depend}
 .endfor
 .endif
 
-${_bt}-usr.bin/mandoc: ${_bt}-lib/libopenbsd
-
 # The tools listed in _basic_bootstrap_tools will generally not be
 # bootstrapped unless BOOTSTRAP_ALL_TOOL is set. However, when building on a
 # Linux or MacOS host the host versions are incompatible so we need to build
@@ -2919,7 +2917,7 @@ bootstrap-tools: ${_bt}-links .PHONY
     lib/libopenbsd \
     lib/libucl \
     lib/libyaml \
-    usr.bin/mandoc \
+    usr.bin/bryair/man \
     usr.bin/rpcgen \
     ${_yacc} \
     ${_m4} \
@@ -2970,11 +2968,6 @@ bootstrap-tools: ${_bt}-${_tool}
 ${_bt}-usr.bin/sort: ${_bt}-lib/libmd
 ${_bt}-usr.bin/xinstall: ${_bt}-lib/libmd
 ${_bt}-sbin/md5: ${_bt}-lib/libmd
-.endif
-.if target(${_bt}-lib/libz)
-# If we are bootstrapping libz (e.g. when building on macOS/Linux) add the
-# necessary dependency:
-${_bt}-usr.bin/mandoc: ${_bt}-lib/libz
 .endif
 
 
@@ -3451,9 +3444,6 @@ lib/ofed/libibmad__L:	lib/ofed/libibumad__L
 lib/ofed/complib__L:	lib/libthr__L
 lib/ofed/libbnxtre__L:	lib/ofed/libibverbs__L lib/libthr__L
 lib/ofed/libmlx5__L:	lib/ofed/libibverbs__L lib/libthr__L
-.else
-# For lib/ofed/librdmacm
-_prebuild_libs+=	lib/ofed/libibverbs
 .endif
 
 lib/ofed/libibverbs__L:	lib/libthr__L

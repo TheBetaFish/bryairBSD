@@ -1,0 +1,92 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd January 2, 2027
+.Dt MAKEWHATIS 8
+.Os
+.Sh NAME
+.Nm makewhatis
+.Nd list manual pages for searches
+.Sh SYNOPSIS
+.Nm
+.Op Fl aDnp
+.Op Fl C Ar file
+.Op Ar dir ...
+.Nm
+.Op Fl Dn
+.Fl d Ar dir
+.Op Ar
+.Nm
+.Op Fl Dn
+.Fl u Ar dir
+.Op Ar
+.Nm
+.Fl t
+.Ar
+.Sh DESCRIPTION
+.Nm
+reads the manual pages in every
+.Ar dir ,
+and writes their names and what they're about into the file
+.Pa mandoc.db
+there, for
+.Xr apropos 1 ,
+.Xr whatis 1
+and
+.Xr man 1 .
+Without a
+.Ar dir ,
+it does so where
+.Xr man 1
+looks for pages.
+.Pp
+Pages are the files
+.Pa manSECTION/NAME.SECTION
+and
+.Pa manSECTION/ARCH/NAME.SECTION .
+They can be compressed.
+.Pp
+This happens by itself when the system is updated, and once a week.
+.Pp
+The options are:
+.Bl -tag -width Ds
+.It Fl a
+Read the pages for other languages too, such as those in
+.Pa de/man1 .
+.It Fl C Ar file
+Read this instead of
+.Pa /etc/man.conf .
+.It Fl D
+Tell which pages are added or taken out.
+.It Fl d Ar dir
+Only read these files, and put them into the list that's there.
+.It Fl n
+Print the list instead of writing it.
+.It Fl p
+Tell about problems with pages.
+.It Fl t
+Look for problems in these files, and do nothing else.
+.It Fl u Ar dir
+Take these files out of the list.
+.El
+.Pp
+.Fl Q
+and
+.Fl T
+are there for scripts that use them.
+.Sh FILES
+.Pa mandoc.db
+is text.
+Every line has the names with commas between them, the section, the kind of computer, the file, and
+what the page is about, with tabs between these.
+.Sh EXIT STATUS
+.Bl -tag -width 3n -compact
+.It 0
+Everything was read and written.
+.It 5
+The command line was wrong.
+.It 6
+A file or directory couldn't be read or written.
+.El
+.Sh SEE ALSO
+.Xr apropos 1 ,
+.Xr man 1 ,
+.Xr man.conf 5
