@@ -1,6 +1,10 @@
 .include <src.opts.mk>
 
-SUBDIR= libpkgecc
+# libpkgecc is for FreeBSD's pkg, and usr.bin/bryair has one that needs no library.
+SUBDIR=
+.if ${MK_BRYAIR_UTILS} == "no"
+SUBDIR+=libpkgecc
+.endif
 .if ${MK_OPENSSL} != "no"
 SUBDIR+=libcrypto libssl
 .endif
